@@ -1,4 +1,5 @@
-import { Play, Shield, Zap, Globe } from 'lucide-react'
+import { Play, Shield, Zap, Globe, GraduationCap } from 'lucide-react'
+import type { AppMode } from '../../domain/models/StreamConfig'
 
 const FPS_OPTIONS = [
   { value: 15, label: '15 FPS', desc: 'Eco' },
@@ -6,7 +7,13 @@ const FPS_OPTIONS = [
   { value: 60, label: '60 FPS', desc: 'Fluido' },
 ]
 
+const MODE_OPTIONS: { value: AppMode; label: string; desc: string }[] = [
+  { value: 'normal', label: 'Padrão', desc: 'Livre / Senha' },
+  { value: 'institutional', label: 'Institucional', desc: 'Matrícula' },
+]
+
 export const StreamSettingsBar = ({
+  appMode,
   fps,
   password,
   isStreaming,
@@ -14,11 +21,13 @@ export const StreamSettingsBar = ({
   canStart,
   networkInterfaces,
   serverIp,
+  onChangeAppMode,
   onChangeFps,
   onChangePassword,
   onSetNetwork,
   onStartStream,
 }: {
+  appMode: AppMode
   fps: number
   password: string
   isStreaming: boolean
@@ -26,6 +35,7 @@ export const StreamSettingsBar = ({
   canStart: boolean
   networkInterfaces: { name: string; ip: string }[]
   serverIp: string
+  onChangeAppMode: (mode: AppMode) => void
   onChangeFps: (fps: number) => void
   onChangePassword: (password: string) => void
   onSetNetwork: (ip: string, network: string) => void
@@ -43,6 +53,42 @@ export const StreamSettingsBar = ({
         backdropFilter: 'blur(20px)',
       }}
     >
+      {/* Mode Segmented Control */}
+      <div className="flex flex-col gap-1.5">
+        <label
+          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
+          style={{ color: 'var(--vs-text-muted)' }}
+        >
+          <GraduationCap className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
+          Modo da Sala
+        </label>
+        <div
+          className="flex rounded-xl overflow-hidden"
+          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+        >
+          {MODE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={isStreaming}
+              onClick={() => onChangeAppMode(opt.value)}
+              className="px-3.5 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
+              style={{
+                background: appMode === opt.value ? 'var(--vs-accent)' : 'transparent',
+                color: appMode === opt.value ? '#fff' : 'var(--vs-text-muted)',
+                boxShadow: appMode === opt.value ? 'var(--vs-glow-sm)' : 'none',
+              }}
+            >
+              <span className="block leading-none">{opt.label}</span>
+              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
+
       {/* FPS Segmented Control */}
       <div className="flex flex-col gap-1.5">
         <label
@@ -59,9 +105,10 @@ export const StreamSettingsBar = ({
           {FPS_OPTIONS.map((opt) => (
             <button
               key={opt.value}
+              type="button"
               disabled={isStreaming}
               onClick={() => onChangeFps(opt.value)}
-              className="px-4 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
+              className="px-3.5 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
               style={{
                 background: fps === opt.value ? 'var(--vs-accent)' : 'transparent',
                 color: fps === opt.value ? '#fff' : 'var(--vs-text-muted)',
@@ -79,7 +126,7 @@ export const StreamSettingsBar = ({
       <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
 
       {/* Network Select */}
-      <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
+      <div className="flex flex-col gap-1.5 flex-1 min-w-[150px] max-w-xs">
         <label
           className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
           style={{ color: 'var(--vs-text-muted)' }}
@@ -111,8 +158,8 @@ export const StreamSettingsBar = ({
       </div>
 
       {/* Password Input — Hidden in institutional mode; protected against autofill in normal mode */}
-      {import.meta.env.VITE_APP_MODE !== 'institutional' && (
-        <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
+      {appMode !== 'institutional' && (
+        <div className="flex flex-col gap-1.5 flex-1 min-w-[140px] max-w-xs">
           <label
             className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
             style={{ color: 'var(--vs-text-muted)' }}
@@ -141,6 +188,7 @@ export const StreamSettingsBar = ({
           </div>
         </div>
       )}
+
 
 
       {/* CTA — always at right */}

@@ -1,8 +1,11 @@
+export type AppMode = 'normal' | 'institutional';
+
 // Configurações que o transmissor define
 export interface StreamConfig {
-  fps: 30 | 60;
+  fps: 30 | 60 | number;
   hasPassword: boolean;
   producerId?: string;
+  appMode?: AppMode;
 }
 
 // O estado atual da sala que o servidor transmite
@@ -10,6 +13,7 @@ export interface RoomState {
   isStreaming: boolean;
   connectedCount: number;
   activeViewersCount: number;
+  appMode: AppMode;
   config: StreamConfig | null;
 }
 
@@ -25,10 +29,11 @@ export interface MediasoupEvents {
 
 // Eventos que o Cliente (Transmissor ou Espectador) envia para o Servidor
 export interface ClientToServerEvents extends MediasoupEvents {
-  "host:start_stream": (payload: { config: StreamConfig, password?: string }) => void;
+  "host:start_stream": (payload: { config: StreamConfig, password?: string, appMode?: AppMode }) => void;
   "host:stop_stream": () => void;
+  "host:set_mode": (payload: { appMode: AppMode }) => void;
   "host:frame"?: (frameData: string) => void; // Legado para fallback se necessário
-  "viewer:join": (payload: { password?: string }) => void;
+  "viewer:join": (payload: { password?: string, viewerEnrollment?: string, viewerName?: string }) => void;
   "viewer:visibility_change": (isVisible: boolean) => void;
 }
 
@@ -38,7 +43,16 @@ export interface ServerToClientEvents {
   "room:frame"?: (frameData: string) => void; // Legado
   "mediasoup:newProducer": (payload: { producerId: string }) => void;
   "error": (message: string) => void;
-  "server:info": (data: { ip: string, network: string, port: number }) => void;
+  "server:info": (data: {
+    ip: string;
+    network: string;
+    port: number;
+    hostname?: string;
+    ipUrl?: string;
+    mdnsUrl?: string;
+    mdnsActive?: boolean;
+    appMode?: AppMode;
+  }) => void;
   "viewer:authorized": () => void;
 }
 
@@ -83,6 +97,46 @@ export const validateName = (input: string): string | null => {
 
   if (SUSPICIOUS_NAME_PATTERN.test(value)) {
     return 'Nome inválido. Informe seu nome real'
+  }
+
+  return null
+}
+
+export const validateViewerIdentity = (
+  mode: AppMode,
+  name: string,
+  enrollment?: string
+): string | null => {
+  const cleanName = normalizeName(name || '')
+  const cleanEnrollment = (enrollment || '').trim().toUpperCase()
+
+  if (mode === 'institutional') {
+    if (!cleanEnrollment) {
+      return 'Preencha a matrícula para continuar'
+    }
+
+    if (!cleanEnrollment.startsWith('VIS-')) {
+      const enrollmentError = validateEnrollment(cleanEnrollment)
+      if (enrollmentError) {
+        return enrollmentError
+      }
+    } else if (cleanEnrollment.length < 5) {
+      return 'Matrícula inválida. Use o padrão AAAA999LLLL9999'
+    }
+
+    return validateName(cleanName)
+  }
+
+  if (cleanName.length < 2) {
+    return 'Nome deve ter pelo menos 2 caracteres'
+  }
+
+  if (cleanName.length > 80) {
+    return 'Nome muito longo'
+  }
+
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9' ._-]+$/.test(cleanName) || !/[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(cleanName)) {
+    return 'Nome inválido. Use letras ou números'
   }
 
   return null

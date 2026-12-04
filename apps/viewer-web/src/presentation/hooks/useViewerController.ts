@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createViewerCompositionRoot } from '../../application/compositionRoot'
-import type { RoomState } from '../../domain/models/RoomState'
+import type { AppMode, RoomState } from '../../domain/models/RoomState'
 
 const ENROLLMENT_PATTERN = /^(\d{4})(\d{3})([A-Z]{4})(\d{4})$/
 const SUSPICIOUS_NAME_PATTERN = /\b(teste|test|asdf|qwerty|admin|usuario|nome|zoado)\b/i
@@ -49,6 +49,24 @@ const validateName = (input: string): string | null => {
   return null
 }
 
+const validateNormalName = (input: string): string | null => {
+  const value = normalizeName(input)
+
+  if (value.length < 2) {
+    return 'Informe um nome com pelo menos 2 caracteres'
+  }
+
+  if (value.length > 80) {
+    return 'Nome muito longo'
+  }
+
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9' ._-]+$/.test(value) || !/[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(value)) {
+    return 'Nome inválido. Use letras ou números'
+  }
+
+  return null
+}
+
 export const useViewerController = () => {
   const deps = useMemo(() => createViewerCompositionRoot(), [])
 
@@ -71,6 +89,11 @@ export const useViewerController = () => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const isConsumingRef = useRef(false)
   const isJoiningRef = useRef(false)
+  const guestIdRef = useRef<string>('')
+  const autoLoginEvaluatedModeRef = useRef<AppMode | null>(null)
+
+  const isInstitutional = roomState?.appMode === 'institutional'
+
 
   const syncVisibility = () => {
     deps.signaling.reportVisibility(document.visibilityState === 'visible' && document.hasFocus())
@@ -79,20 +102,28 @@ export const useViewerController = () => {
   // Lida com mudanças de visibilidade da aba e inicialização client-side
   useEffect(() => {
     setIsClient(true)
-    
+
     // Inicializa localStorage com segurança (evita erro no Safari Private Mode)
     try {
-      const savedEnrollment = localStorage.getItem('vs_viewer_enrollment') ?? ''
-      const savedName       = localStorage.getItem('vs_viewer_name') ?? ''
+      const savedEnrollment = (localStorage.getItem('vs_viewer_enrollment') ?? '').trim().toUpperCase()
+      const savedGuestId = (localStorage.getItem('vs_viewer_guest_id') ?? '').trim().toUpperCase()
+      const savedName = normalizeName(localStorage.getItem('vs_viewer_name') ?? '')
 
-      if (savedEnrollment !== '' && savedName !== '' && ENROLLMENT_PATTERN.test(savedEnrollment)) {
-        setViewerEnrollment(savedEnrollment)
+      if (savedGuestId && /^ALU-[A-Z0-9]{4,}$/.test(savedGuestId)) {
+        guestIdRef.current = savedGuestId
+      }
+
+      if (savedName && validateNormalName(savedName) === null) {
         setViewerName(savedName)
-        setHasViewerIdentity(true)
+      }
+
+      if (savedEnrollment && validateEnrollment(savedEnrollment) === null) {
+        setViewerEnrollment(savedEnrollment)
       }
     } catch (err) {
       console.warn('localStorage indisponível (modo privado?):', err)
     }
+
 
     const handleVisibility = () => syncVisibility()
     const handleFocus = () => syncVisibility()
@@ -144,10 +175,12 @@ export const useViewerController = () => {
     const unsubError = deps.signaling.onError((err) => {
       setError(err)
       isJoiningRef.current = false
-      if (err.toLowerCase().includes('senha') && process.env.NEXT_PUBLIC_APP_MODE !== 'institutional') {
+      const lower = err.toLowerCase()
+      if (lower.includes('senha') || lower.includes('matrícula') || lower.includes('nome')) {
         setHasViewerIdentity(false)
       }
     })
+
     // Fullscreen
     const onFsChange = () => {
       setIsFullScreen(
@@ -177,25 +210,72 @@ export const useViewerController = () => {
     }
   }, [deps])
 
+  // Auto-login e revalidação dinâmica quando o modo da sala ('normal' | 'institutional') chega ou muda
+  useEffect(() => {
+    if (!roomState) return
+    const currentMode: AppMode = roomState.appMode === 'institutional' ? 'institutional' : 'normal'
+    const roomNeedsPassword = currentMode === 'normal' && Boolean(roomState.config?.hasPassword)
+
+    if (currentMode === 'institutional') {
+      const hasValidInstIdentity =
+        validateEnrollment(viewerEnrollment) === null && validateName(viewerName) === null
+
+      if (hasViewerIdentity && !hasValidInstIdentity) {
+        setHasViewerIdentity(false)
+        return
+      }
+
+      if (!hasViewerIdentity && autoLoginEvaluatedModeRef.current !== 'institutional') {
+        autoLoginEvaluatedModeRef.current = 'institutional'
+        if (hasValidInstIdentity) {
+          setHasViewerIdentity(true)
+        }
+      }
+      return
+    }
+
+    // Modo normal
+    if (roomNeedsPassword && !inputPassword.trim() && !isAuthenticated) {
+      if (hasViewerIdentity) {
+        setHasViewerIdentity(false)
+      }
+      autoLoginEvaluatedModeRef.current = 'normal'
+      return
+    }
+
+    if (!hasViewerIdentity && autoLoginEvaluatedModeRef.current !== 'normal') {
+      autoLoginEvaluatedModeRef.current = 'normal'
+      if (validateNormalName(viewerName) === null && !roomNeedsPassword) {
+        setHasViewerIdentity(true)
+      }
+    }
+  }, [roomState, viewerEnrollment, viewerName, hasViewerIdentity, inputPassword, isAuthenticated])
+
   useEffect(() => {
     if (!hasViewerIdentity) return
     if (!roomState?.isStreaming) return
     if (isAuthenticated || isJoiningRef.current) return
 
+    const effectiveEnrollment = isInstitutional
+      ? viewerEnrollment.trim()
+      : viewerEnrollment.trim() || guestIdRef.current || ''
+
     isJoiningRef.current = true
     deps.signaling.joinRoom(inputPassword, {
-      enrollment: viewerEnrollment.trim(),
+      enrollment: effectiveEnrollment,
       name: viewerName.trim(),
     })
   }, [
     deps,
     hasViewerIdentity,
     isAuthenticated,
+    isInstitutional,
     roomState?.isStreaming,
     inputPassword,
     viewerEnrollment,
     viewerName,
   ])
+
 
   // Dispara o consumo quando o viewer é autenticado e há um producer ativo
   useEffect(() => {
@@ -243,20 +323,23 @@ export const useViewerController = () => {
   }, [isAuthenticated, activeProducerId])
 
   const joinRoom = () => {
-    if (roomState?.config?.hasPassword && !inputPassword.trim()) {
+    if (!isInstitutional && roomState?.config?.hasPassword && !inputPassword.trim()) {
       setError('Digite a senha da sala')
       return
     }
 
+    const effectiveEnrollment = isInstitutional
+      ? viewerEnrollment.trim()
+      : viewerEnrollment.trim() || guestIdRef.current || ''
+
     isJoiningRef.current = true
     deps.signaling.joinRoom(inputPassword, {
-      enrollment: viewerEnrollment.trim(),
+      enrollment: effectiveEnrollment,
       name: viewerName.trim(),
     })
   }
 
   const submitViewerIdentity = () => {
-    const isInstitutional = process.env.NEXT_PUBLIC_APP_MODE === 'institutional'
     const normalizedEnrollment = viewerEnrollment.trim().toUpperCase()
     const normalizedName = normalizeName(viewerName)
 
@@ -276,29 +359,57 @@ export const useViewerController = () => {
         setIdentityError(enrollmentError)
         return
       }
-    }
 
-    const nameError = validateName(normalizedName)
-    if (nameError) {
-      setIdentityError(nameError)
+      const nameError = validateName(normalizedName)
+      if (nameError) {
+        setIdentityError(nameError)
+        return
+      }
+
+      setViewerEnrollment(normalizedEnrollment)
+      setViewerName(normalizedName)
+      setIdentityError('')
+      setError('')
+      setHasViewerIdentity(true)
+
+      try {
+        localStorage.setItem('vs_viewer_enrollment', normalizedEnrollment)
+        localStorage.setItem('vs_viewer_name', normalizedName)
+      } catch {
+        // Ignora erro em modo privado
+      }
       return
     }
 
-    const finalEnrollment = normalizedEnrollment || `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+    const normalNameError = validateNormalName(normalizedName)
+    if (normalNameError) {
+      setIdentityError(normalNameError)
+      return
+    }
 
-    setViewerEnrollment(finalEnrollment)
+    if (roomState?.config?.hasPassword && !inputPassword.trim()) {
+      setIdentityError('Digite a senha da sala')
+      return
+    }
+
+    if (!guestIdRef.current) {
+      guestIdRef.current = `ALU-${Math.random().toString(36).substring(2, 7).toUpperCase()}`
+    }
+
     setViewerName(normalizedName)
     setIdentityError('')
+    setError('')
     setHasViewerIdentity(true)
 
-    // ── Persiste no localStorage para evitar redigitar na próxima visita ──
+    // ── Persiste no localStorage para auto-login apenas com nome no modo padrão ──
     try {
-      localStorage.setItem('vs_viewer_enrollment', finalEnrollment)
       localStorage.setItem('vs_viewer_name', normalizedName)
-    } catch (e) {
+      localStorage.setItem('vs_viewer_guest_id', guestIdRef.current)
+    } catch {
       // Ignora erro em modo privado
     }
   }
+
 
   const onViewerEnrollmentChange = (value: string) => {
     setViewerEnrollment(value.toUpperCase().replace(/\s+/g, ''))
@@ -339,8 +450,10 @@ export const useViewerController = () => {
   return {
     isClient,
     isConnected,
+    isInstitutional,
     networkName,
     roomState,
+
     isAuthenticated,
     hasViewerIdentity,
     viewerName,

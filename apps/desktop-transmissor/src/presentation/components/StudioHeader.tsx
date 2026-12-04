@@ -7,6 +7,9 @@ export const StudioHeader = ({
   networkName,
   serverIp,
   serverPort,
+  mdnsUrl,
+  ipUrl,
+  mdnsActive,
   onStopStream,
 }: {
   isConnected: boolean
@@ -14,18 +17,23 @@ export const StudioHeader = ({
   networkName?: string
   serverIp?: string
   serverPort?: number
+  mdnsUrl?: string
+  ipUrl?: string
+  mdnsActive?: boolean
   onStopStream?: () => void
 }) => {
-  const [copied, setCopied] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<'mdns' | 'ip' | null>(null)
   const showAddress = isConnected && serverIp && serverIp !== 'Carregando...'
-  const url = `http://${serverIp}:${serverPort}`
+  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
+  const effectiveMdnsUrl = mdnsUrl || `http://viewsync.local:${serverPort || 3000}`
 
-  const copyUrl = () => {
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+  const copyAddress = (target: string, key: 'mdns' | 'ip') => {
+    navigator.clipboard.writeText(target).then(() => {
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(null), 2000)
     }).catch(() => {})
   }
+
 
   return (
     <header
@@ -55,40 +63,62 @@ export const StudioHeader = ({
         </div>
       </div>
 
-      {/* Center — Server Address com botão de copiar */}
+      {/* Center — Dual Server Addresses (mDNS + IP) com botões de copiar */}
       {showAddress && !isStreaming && (
         <div
-          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-xl"
+          className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl"
           style={{
             background: 'rgba(99,102,241,0.08)',
             border: '1px solid var(--vs-border-accent)',
           }}
         >
           <Globe className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--vs-accent)' }} />
-          <span className="text-xs font-bold" style={{ color: 'var(--vs-text-muted)' }}>
-            Acesso:{' '}
-          </span>
+          {mdnsActive !== false && (
+            <>
+              <span
+                className="text-xs font-black"
+                style={{ color: 'var(--vs-neon)', fontFamily: 'var(--font-mono)' }}
+              >
+                {effectiveMdnsUrl}
+              </span>
+              <button
+                type="button"
+                onClick={() => copyAddress(effectiveMdnsUrl, 'mdns')}
+                title={copiedKey === 'mdns' ? 'Copiado!' : 'Copiar link viewsync.local'}
+                className="p-1 rounded-md cursor-pointer transition-all duration-200 active:scale-90"
+                style={{
+                  background: copiedKey === 'mdns' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+                  color: copiedKey === 'mdns' ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
+                  border: `1px solid ${copiedKey === 'mdns' ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
+                }}
+              >
+                {copiedKey === 'mdns' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              </button>
+              <span className="text-[10px] opacity-30">|</span>
+            </>
+          )}
           <span
-            className="text-xs font-black"
-            style={{ color: 'var(--vs-neon)', fontFamily: 'var(--font-mono)' }}
+            className="text-xs font-bold"
+            style={{ color: 'var(--vs-text-muted)', fontFamily: 'var(--font-mono)' }}
           >
-            {url}
+            {effectiveIpUrl}
           </span>
-          {/* Botão copiar */}
           <button
-            onClick={copyUrl}
-            title={copied ? 'Copiado!' : 'Copiar endereço'}
+            type="button"
+            onClick={() => copyAddress(effectiveIpUrl, 'ip')}
+            title={copiedKey === 'ip' ? 'Copiado!' : 'Copiar IP numérico'}
             className="p-1 rounded-md cursor-pointer transition-all duration-200 active:scale-90"
             style={{
-              background: copied ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-              color: copied ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
-              border: `1px solid ${copied ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
+              background: copiedKey === 'ip' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
+              color: copiedKey === 'ip' ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
+              border: `1px solid ${copiedKey === 'ip' ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
             }}
           >
-            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            {copiedKey === 'ip' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
           </button>
         </div>
       )}
+
 
       {/* Right side */}
       <div className="flex items-center gap-2 flex-shrink-0">

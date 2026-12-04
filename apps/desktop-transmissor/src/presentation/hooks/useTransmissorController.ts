@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
+import type { AppMode } from '../../domain/models/StreamConfig'
 import { refreshSources } from '../../application/usecases/RefreshSources'
 import { startStream } from '../../application/usecases/StartStream'
 import { stopStream } from '../../application/usecases/StopStream'
@@ -8,22 +9,41 @@ import { switchSource } from '../../application/usecases/SwitchSource'
 import { createDesktopTransmissorCompositionRoot } from '../../app/compositionRoot'
 import type { ScreenAccessStatus } from '../../infrastructure/types/window'
 
+const HOST_MODE_STORAGE_KEY = 'vs_host_app_mode'
+
+const readPersistedAppMode = (): AppMode => {
+  try {
+    const saved = localStorage.getItem(HOST_MODE_STORAGE_KEY)
+    if (saved === 'institutional' || saved === 'normal') return saved
+  } catch {}
+  return 'normal'
+}
+
+export type CopyTarget = 'mdns' | 'ip' | 'admin' | null
+
 export const useTransmissorController = () => {
   const deps = useMemo(() => createDesktopTransmissorCompositionRoot(), [])
+
+  const initialPort =
+    (typeof window !== 'undefined' && (window as any).mirrorAPI?.signalingPort) || 3000
 
   const [sources, setSources] = useState<DesktopSource[]>([])
   const [selectedSource, setSelectedSource] = useState<string | null>(null)
   const [isStreaming, setIsStreaming] = useState(false)
+  const [appMode, setAppModeState] = useState<AppMode>(readPersistedAppMode)
   const [password, setPassword] = useState('')
   const [fps, setFps] = useState(30)
   const [serverIp, setServerIp] = useState('Carregando...')
-  const [serverPort, setServerPort] = useState(3000)
+  const [serverPort, setServerPort] = useState<number>(initialPort)
+  const [serverHostname, setServerHostname] = useState('viewsync.local')
+  const [mdnsActive, setMdnsActive] = useState(true)
   const [networkName, setNetworkName] = useState('Detectando...')
   const [networkInterfaces, setNetworkInterfaces] = useState<{ name: string; ip: string }[]>([])
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
   const [roomState, setRoomState] = useState<RoomState>({ connectedCount: 0, activeViewersCount: 0, viewers: [] })
   const [isConnected, setIsConnected] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copiedTarget, setCopiedTarget] = useState<CopyTarget>(null)
   const [isStarting, setIsStarting] = useState(false)
   const [adminToken, setAdminToken] = useState<string | null>(null)
   const [streamReport, setStreamReport] = useState<any | null>(null)
@@ -32,6 +52,11 @@ export const useTransmissorController = () => {
   const videoRef = useRef<HTMLVideoElement>(null)
   const isStartingRef = useRef(false)
   const privacyTrackRef = useRef<MediaStreamTrack | null>(null)
+  const appModeRef = useRef<AppMode>(appMode)
+
+  const ipUrl = `http://${serverIp}:${serverPort}`
+  const mdnsUrl = `http://${serverHostname}:${serverPort}`
+
 
   useEffect(() => {
     if (videoRef.current && localStream) {
@@ -53,17 +78,22 @@ export const useTransmissorController = () => {
   useEffect(() => {
     const unsubConnect = deps.signaling.onConnectChange((connected) => {
       setIsConnected(connected)
-      // Ao conectar, pede os dados da sala: garante o adminToken mesmo se o
-      // 'server:info' inicial tiver chegado antes deste listener existir.
-      if (connected) deps.signaling.requestServerInfo?.()
+      // Ao conectar, sincroniza o modo salvo do host e pede os dados da sala
+      if (connected) {
+        deps.signaling.hostSetMode(appModeRef.current)
+        deps.signaling.requestServerInfo?.()
+      }
     })
     const unsubServerInfo = deps.signaling.onServerInfo((info) => {
       setServerIp(info.ip)
       setServerPort(info.port)
+      if (info.hostname) setServerHostname(info.hostname)
+      if (typeof info.mdnsActive === 'boolean') setMdnsActive(info.mdnsActive)
       setNetworkName(info.network || 'Rede Local')
       setNetworkInterfaces(info.interfaces || [])
       if (info.adminToken) setAdminToken(info.adminToken)
     })
+
     const unsubRoomState = deps.signaling.onRoomState(setRoomState)
     let unsubReport: (() => void) | undefined
     if (deps.signaling.onStreamReport) {
@@ -183,11 +213,25 @@ export const useTransmissorController = () => {
     void window.mirrorAPI?.restartApp?.()
   }
 
-  const copyUrl = async () => {
+  const setAppMode = (mode: AppMode) => {
+    appModeRef.current = mode
+    setAppModeState(mode)
     try {
-      await deps.clipboard.copy(`http://${serverIp}:${serverPort}`)
+      localStorage.setItem(HOST_MODE_STORAGE_KEY, mode)
+    } catch {}
+    deps.signaling.hostSetMode(mode)
+  }
+
+  const copyUrl = async (targetUrl?: string, target: CopyTarget = 'ip') => {
+    try {
+      const valueToCopy = targetUrl || ipUrl
+      await deps.clipboard.copy(valueToCopy)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      setCopiedTarget(target)
+      window.setTimeout(() => {
+        setCopied(false)
+        setCopiedTarget(null)
+      }, 2000)
     } catch {}
   }
 
@@ -198,12 +242,12 @@ export const useTransmissorController = () => {
     setIsStarting(true)
 
     try {
-      const effectivePassword = import.meta.env.VITE_APP_MODE === 'institutional' ? '' : password
+      const effectivePassword = appMode === 'institutional' ? '' : password
       const { stream, adminToken } = await startStream({
         signaling: deps.signaling,
         screenCapture: deps.screenCapture,
         producer: deps.producer,
-        params: { sourceId: selectedSource, fps, password: effectivePassword },
+        params: { sourceId: selectedSource, fps, password: effectivePassword, appMode },
       })
 
       setLocalStream(stream)
@@ -229,9 +273,15 @@ export const useTransmissorController = () => {
   }
 
   return {
+    appMode,
+    setAppMode,
     copied,
+    copiedTarget,
     copyUrl,
     fps,
+    ipUrl,
+    mdnsUrl,
+    mdnsActive,
     isConnected,
     isStarting,
     isStreaming,
@@ -260,4 +310,5 @@ export const useTransmissorController = () => {
     videoRef,
   }
 }
+
 

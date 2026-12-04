@@ -1,13 +1,18 @@
 import { BrowserWindow, desktopCapturer, ipcMain } from 'electron'
 import { getScreenAccessStatus, requestScreenAccess, restartApp } from './macPermissions'
 
-export const registerIpcHandlers = (): void => {
+export const registerIpcHandlers = (
+  getSignalingPort: () => number = () => Number(process.env.SIGNALING_PORT || 3000),
+): void => {
   ipcMain.removeHandler('get-desktop-sources')
   ipcMain.removeHandler('get-network-info')
+  ipcMain.removeHandler('get-signaling-port')
   ipcMain.removeHandler('set-content-protection')
   ipcMain.removeHandler('get-screen-access-status')
   ipcMain.removeHandler('request-screen-access')
   ipcMain.removeHandler('restart-app')
+
+  ipcMain.handle('get-signaling-port', () => getSignalingPort())
 
   ipcMain.handle('get-desktop-sources', async () => {
     // No macOS, cada chamada a desktopCapturer.getSources() sem permissão faz o

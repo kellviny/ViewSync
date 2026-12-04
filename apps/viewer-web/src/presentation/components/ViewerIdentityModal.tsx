@@ -1,6 +1,7 @@
 import { BadgeCheck, IdCard, UserRound } from 'lucide-react'
 
 export const ViewerIdentityModal = ({
+  isInstitutional,
   viewerEnrollment,
   viewerName,
   error,
@@ -11,6 +12,7 @@ export const ViewerIdentityModal = ({
   onPasswordChange,
   onContinue,
 }: {
+  isInstitutional: boolean
   viewerEnrollment: string
   viewerName: string
   error: string
@@ -43,18 +45,18 @@ export const ViewerIdentityModal = ({
           <BadgeCheck className="w-7 h-7" style={{ color: 'var(--vs-neon)' }} />
         </div>
         <h2 className="text-xl font-black text-white tracking-tight">
-          {process.env.NEXT_PUBLIC_APP_MODE === 'institutional' ? 'Identificação Institucional' : 'Entrar na Transmissão'}
+          {isInstitutional ? 'Identificação Institucional' : 'Entrar na Transmissão'}
         </h2>
         <p className="text-sm mt-1.5 font-medium" style={{ color: 'var(--vs-text-muted)' }}>
-          {process.env.NEXT_PUBLIC_APP_MODE === 'institutional'
+          {isInstitutional
             ? 'Informe sua matrícula e nome completo'
             : 'Digite seu nome ou apelido para continuar'}
         </p>
       </div>
 
       <div className="space-y-3">
-        {/* Matrícula (exibida apenas no Modo Institucional ou se opcional) */}
-        {process.env.NEXT_PUBLIC_APP_MODE === 'institutional' && (
+        {/* Matrícula (exibida apenas no Modo Institucional) */}
+        {isInstitutional && (
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
               <IdCard className="w-3.5 h-3.5" />
@@ -76,22 +78,22 @@ export const ViewerIdentityModal = ({
         <div className="space-y-1.5">
           <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
             <UserRound className="w-3.5 h-3.5" />
-            {process.env.NEXT_PUBLIC_APP_MODE === 'institutional' ? 'Nome completo' : 'Seu Nome / Apelido'}
+            {isInstitutional ? 'Nome completo' : 'Seu Nome / Apelido'}
           </label>
           <input
             type="text"
-            placeholder={process.env.NEXT_PUBLIC_APP_MODE === 'institutional' ? 'Nome completo' : 'Ex: João Silva'}
+            placeholder={isInstitutional ? 'Nome completo' : 'Ex: João Silva'}
             className="vs-input"
             value={viewerName}
             onChange={(event) => onNameChange(event.target.value)}
             onKeyDown={(event) => event.key === 'Enter' && onContinue()}
             maxLength={80}
-            autoFocus={process.env.NEXT_PUBLIC_APP_MODE !== 'institutional'}
+            autoFocus={!isInstitutional}
           />
         </div>
 
         {/* Campo de Senha (apenas no modo normal se a sala possuir senha) */}
-        {process.env.NEXT_PUBLIC_APP_MODE !== 'institutional' && roomHasPassword && (
+        {!isInstitutional && roomHasPassword && (
           <div className="space-y-1.5 animate-scale-in">
             <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
               <span className="w-3.5 h-3.5 flex items-center justify-center font-bold text-lg" style={{ color: 'var(--vs-text-muted)', lineHeight: 1 }}>*</span>
@@ -107,6 +109,7 @@ export const ViewerIdentityModal = ({
             />
           </div>
         )}
+
 
         {error && (
           <div
