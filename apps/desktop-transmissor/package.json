@@ -2,29 +2,31 @@
   "name": "view-sync-desktop",
   "private": true,
   "version": "1.1.4",
-  "description": "ViewSync - Transmissor de Tela",
+  "description": "ViewSync - Transmissor de Tela em Rede Local",
   "author": "Kellviny",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
-    "build": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder",
-    "build:win": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --win",
-    "build:mac": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --mac",
-    "build:mac:arm64": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-rebuild -f -w mediasoup --arch=arm64 && electron-builder --mac dmg --arm64",
-    "build:linux": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --linux",
+    "build": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --publish never",
+    "build:win": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --win --publish never",
+    "build:mac": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --mac --publish never",
+    "build:mac:arm64": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-rebuild -f -w mediasoup --arch=arm64 && electron-builder --mac dmg --arm64 --publish never",
+    "build:linux": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --linux --publish never",
     "rebuild": "npm run rebuild:native",
     "rebuild:native": "electron-rebuild -f -w mediasoup",
     "clean:native": "node -e \"require('fs').rmSync('node_modules/mediasoup/worker/out', { recursive: true, force: true })\" && npm run rebuild:native",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "build:mac:x64": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-rebuild -f -w mediasoup --arch=x64 && electron-builder --mac dmg --x64",
-    "build:mac:arm64:dir": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --mac --arm64 --dir"
+    "build:mac:x64": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-rebuild -f -w mediasoup --arch=x64 && electron-builder --mac dmg --x64 --publish never",
+    "build:mac:arm64:dir": "cd ../viewer-web && npm run build && cd ../desktop-transmissor && tsc && vite build && electron-builder --mac --arm64 --dir --publish never"
   },
   "dependencies": {
     "@fontsource/fira-code": "^5.2.7",
     "@fontsource/fira-sans": "^5.2.7",
+    "bonjour-service": "^1.4.4",
     "bufferutil": "^4.1.0",
     "depd": "^2.0.0",
+    "electron-updater": "^6.8.11",
     "express": "^4.19.2",
     "lucide-react": "^1.14.0",
     "mediasoup": "^3.19.22",
@@ -58,6 +60,18 @@
     "appId": "com.kellviny.viewsync",
     "productName": "ViewSync",
     "electronVersion": "30.0.1",
+    "compression": "maximum",
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kellviny",
+        "repo": "ViewSync"
+      }
+    ],
     "directories": {
       "output": "release"
     },
@@ -85,13 +99,14 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "ViewSync",
-      "artifactName": "ViewSync-Setup-${env.APP_VARIANT}-${version}-win-${arch}.${ext}"
+      "differentialPackage": true,
+      "artifactName": "ViewSync-Setup-${version}-win-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "ViewSync-Portable-${env.APP_VARIANT}-${version}-win-${arch}.${ext}"
+      "artifactName": "ViewSync-Portable-${version}-win-${arch}.${ext}"
     },
     "mac": {
-      "artifactName": "ViewSync-${env.APP_VARIANT}-${version}-mac-${arch}.${ext}",
+      "artifactName": "ViewSync-${version}-mac-${arch}.${ext}",
       "target": [
         {
           "target": "dmg",
@@ -145,11 +160,22 @@
       ],
       "category": "Education"
     },
-    "asar": false,
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/mediasoup/worker/out/Release/mediasoup-worker*"
+    ],
     "files": [
-      "dist",
-      "dist-electron",
-      "node_modules"
+      "dist/**/*",
+      "dist-electron/**/*",
+      "node_modules/**/*",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!**/node_modules/mediasoup/worker/{src,include,deps,subprojects,fbs,scripts,Makefile,meson.build,meson_options.txt}",
+      "!**/node_modules/mediasoup/worker/{src,include,deps,subprojects,fbs,scripts}/**/*",
+      "!**/node_modules/mediasoup/worker/out/Release/{obj,gen,subprojects}",
+      "!**/node_modules/mediasoup/worker/out/Release/{obj,gen,subprojects}/**/*",
+      "!**/node_modules/mediasoup/worker/out/Release/*.{ninja,pdb,lib,a,d}",
+      "!**/*.{map,ts,tsx,cc,cpp,c,h,hpp,gyp,mk}"
     ],
     "extraResources": [
       {

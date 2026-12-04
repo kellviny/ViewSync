@@ -1,26 +1,27 @@
-# ViewSync Studio — Transmissor Desktop
+# ViewSync — Transmissor Desktop
 
-Aplicação **Electron** usada pelo professor para capturar e transmitir a tela em tempo real via WebRTC/Mediasoup para qualquer navegador na rede local.
+Aplicação **Electron** unificada usada pelo apresentador/professor para capturar e transmitir a tela em tempo real via WebRTC/Mediasoup para qualquer navegador na rede local, com alternância integrada entre **Modo Padrão** e **Modo Institucional**, descoberta mDNS (`viewsync.local`) e **Auto-Update**.
 
 ---
 
 ## Visão Geral
 
 ```
-┌─────────────────────────────┐       LAN        ┌────────────────────┐
-│   ViewSync Studio (Electron) │ ────────────────► │  Viewer (Browser)  │
-│  ┌──────────┐  ┌──────────┐  │                  │  http://<IP>:3001  │
-│  │  React UI │  │ Mediasoup│  │  Socket.IO +     └────────────────────┘
-│  │ (Renderer)│  │  Server  │  │  WebRTC (UDP)
-│  └──────────┘  └──────────┘  │
+┌─────────────────────────────┐       LAN        ┌──────────────────────────────┐
+│     ViewSync (Electron)     │ ───────────────► │       Viewer (Browser)       │
+│  ┌──────────┐  ┌──────────┐ │                  │ http://viewsync.local:3000   │
+│  │ React UI │  │ Mediasoup│ │  Socket.IO +     │ ou http://<IP>:3000          │
+│  │(Renderer)│  │  Server  │ │  WebRTC (UDP)    └──────────────────────────────┘
+│  └──────────┘  └──────────┘ │
 └─────────────────────────────┘
 ```
 
-O Studio inicializa um **servidor HTTP interno** (porta 3001) que:
+O aplicativo inicializa um **servidor HTTP interno** (porta padrão `3000`, com fallback automático para `8080` caso ocupada) que:
 
+- Anuncia o domínio local **`viewsync.local`** via mDNS/Bonjour (`bonjour-service`) simultaneamente aos IPs da LAN
 - Expõe sinalização WebRTC via **Socket.IO**
 - Publica o vídeo usando **Mediasoup** (SFU — Selective Forwarding Unit)
-- Serve o cliente Viewer estático em `/`
+- Serve o cliente Viewer estático em `/` e o painel remoto em `/admin`
 - Aceita múltiplos espectadores simultâneos sem re-encoding
 
 ---
@@ -43,20 +44,25 @@ src/
 │   ├── desktop/        # ElectronDesktopSourcesAdapter (IPC → desktopCapturer)
 │   ├── signaling/      # SocketIOSignalingAdapter (socket.io-client)
 │   ├── streaming/      # MediasoupProducerAdapter (mediasoup-client)
-│   └── types/          # window.d.ts — declarações globais do preload
+│   └── types/          # window.d.ts — declarações globais do preload e Auto-Update
 │
 ├── app/
 │   └── compositionRoot.ts  # Monta todas as dependências (DI manual)
 │
 └── presentation/       # React UI
-    ├── components/     # StudioHeader, StreamSettingsBar, StreamingPanel, ...
+    ├── components/     # Header, Seletor de Modo, QR Code, Auto-Update, ...
     ├── hooks/          # useTransmissorController (orquestra toda a UI)
     └── pages/          # TransmissorPage
 
 electron/
-├── main.ts             # Main process: janela, IPC handlers, fork do servidor
-├── preload.ts          # Bridge segura via contextBridge
-└── server.ts           # Servidor HTTP + Socket.IO + Mediasoup (forked process)
+├── main.ts             # Main process: resolução de porta, Auto-Update, janela e fork
+├── main/
+│   ├── autoUpdater.ts  # AutoUpdaterService (electron-updater + GitHub Releases)
+│   ├── serverProcess.ts# Resolução de porta (3000 -> 8080) e ciclo de vida do fork
+│   ├── ipcHandlers.ts  # Handlers IPC principais
+│   └── macPermissions.ts
+├── preload.ts          # Bridge segura via contextBridge (window.mirrorAPI)
+└── server.ts           # Servidor HTTP + mDNS + Socket.IO + Mediasoup (forked process)
 ```
 
 ---
@@ -66,60 +72,26 @@ electron/
 ```
 app.whenReady()
   │
-  ├─ setupIPCHandlers()     ← registra get-desktop-sources e get-network-info
-  ├─ startInternalServer()  ← fork(dist-electron/server.js)
-  └─ createWindow()         ← BrowserWindow com preload.js
-```
-
-O servidor é executado em um **processo filho separado** via `child_process.fork()`, garantindo que o crash do Mediasoup não derrube a janela principal.
-
----
-
-## Fluxo de Transmissão WebRTC (Mediasoup)
-
-```
-Renderer                    Server (fork)
-   │                             │
-   │── socket: host:start_stream ──►│  roomState.isStreaming = true
-   │                             │
-   │── mediasoup:getRouterRtpCapabilities ──►│
-   │◄── rtpCapabilities ─────────│
-   │                             │
-   │── mediasoup:createWebRtcTransport ──►│
-   │◄── { id, iceParameters, ... } ──────│
-   │                             │
-   │  device.createSendTransport()       │
-   │                             │
-   │── mediasoup:connectWebRtcTransport ──►│  transport.connect()
-   │── mediasoup:produce ────────────────►│  transport.produce()
-   │◄── { producerId } ──────────│
-   │                             │
-   │  [ICE/DTLS handshake UDP]   │
-   │◄═══════════════════════════►│  stream ativo
+  ├─ registerIpcHandlers()   ← registra canais IPC (fontes de tela, porta ativa, permissões)
+  ├─ initializeAutoUpdater() ← configura electron-updater e checagem silenciosa em 5s
+  ├─ serverProcess.start()   ← resolve porta livre (3000/8080) e fork(dist-electron/server.js)
+  └─ openMainWindow()        ← BrowserWindow com preload.js e SIGNALING_PORT já definida
 ```
 
 ---
 
 ## Fluxo de IPC (Main ↔ Renderer)
 
-| Canal IPC            | Direção         | Descrição                                      |
-|----------------------|-----------------|------------------------------------------------|
-| `get-desktop-sources`| Renderer → Main | Lista janelas/telas via `desktopCapturer`      |
-| `get-network-info`   | Renderer → Main | Fallback legacy (info real vem via socket.io)  |
-
-O `preload.ts` expõe `window.mirrorAPI` com esses métodos via `contextBridge`.  
-As informações de rede reais (`ip`, `port`, `network`) chegam pelo evento `server:info` do Socket.IO.
-
----
-
-## Requisitos
-
-- **Node.js 20+**
-- **Python 3.x** (para compilar módulos nativos do Mediasoup)
-- **Ferramentas de build C/C++:**
-  - **Windows:** Visual Studio Build Tools (`npm install --global windows-build-tools` ou instalar via VS Installer)
-  - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
-  - **Linux:** `build-essential`, `python3`
+| Canal IPC | Direção | Descrição |
+|---|---|---|
+| `get-desktop-sources` | Renderer → Main | Lista janelas/telas via `desktopCapturer` |
+| `get-signaling-port` | Renderer → Main | Retorna a porta ativa do servidor (`3000` ou fallback `8080`) |
+| `get-update-status` | Renderer → Main | Retorna o estado atual do `AutoUpdaterService` |
+| `check-for-updates` | Renderer → Main | Verifica novas versões no GitHub Releases |
+| `download-update` | Renderer → Main | Baixa atualização diferencial (NSIS) ou abre página de release |
+| `quit-and-install-update` | Renderer → Main | Reinicia instalando a nova versão (NSIS) |
+| `open-external-url` | Renderer → Main | Abre links `http://` ou `https://` externos com segurança |
+| `updater:status` | Main → Renderer | Evento broadcast de progresso e estado de atualização |
 
 ---
 
@@ -128,38 +100,36 @@ As informações de rede reais (`ip`, `port`, `network`) chegam pelo evento `ser
 ### Iniciando em modo dev (pela raiz do monorepo):
 
 ```bash
-# Modo padrão (ViewSync)
-npm run dev:normal
-
-# Modo institucional
-npm run dev:inst
+npm run dev
 ```
 
-O Vite compila o React e o Electron simultaneamente via `vite-plugin-electron`. A aplicação abre automaticamente.
+*(Aliases `npm run dev:normal` e `npm run dev:inst` também continuam disponíveis.)*
 
 ---
 
-## Build e Empacotamento
+## Build, ASAR Slim e Empacotamento
 
-Para gerar os instaladores e binários de produção:
+Para gerar os instaladores unificados de produção:
 
 ```bash
-# Windows (Gera o Instalador NSIS e o Executável Portable)
-npm run build:normal:win
-# ou institucional:
-npm run build:inst:win
+# Windows (Gera ViewSync-Setup + .blockmap + latest.yml + ViewSync-Portable)
+npm run build:win
 
 # macOS Apple Silicon (M1/M2/M3/M4 - DMG)
-npm run build:normal:mac:arm64
+npm run build:mac:arm64
 
 # macOS Intel (DMG)
-npm run build:normal:mac
+npm run build:mac:x64
 
 # Linux (AppImage e .deb)
 npm run build:linux
 ```
 
 Os artefatos finais são gerados na pasta `apps/desktop-transmissor/release/`.
+
+### Empacotamento ASAR + Mediasoup Slim
+
+O `package.json` utiliza **`"asar": true`** com `"compression": "maximum"` e exclusão automática de fontes C++, cabeçalhos e objetos intermediários do Mediasoup, reduzindo drasticamente o tamanho do instalador e acelerando a instalação no Windows Defender. O binário nativo `mediasoup-worker` é extraído automaticamente via **`"asarUnpack"`** para execução direta pelo processo filho.
 
 ---
 
@@ -175,7 +145,7 @@ Deve retornar **sem erros**.
 
 ## Módulos Nativos (Mediasoup)
 
-O Mediasoup compila um worker nativo em C++. Após instalar dependências ou mudar a versão do Electron:
+Após instalar dependências ou mudar a versão do Electron:
 
 ```bash
 # Recompilar o Mediasoup para o ABI do Electron atual
@@ -185,64 +155,21 @@ npm run rebuild:native
 npm run clean:native
 ```
 
-> **Atenção:** O `asar: false` no `package.json` é **obrigatório** para que o worker do Mediasoup seja executado corretamente após o empacotamento.
-
----
-
-## Estrutura de Pastas Completa
-
-```
-apps/desktop-transmissor/
-├── electron/           # Main process (Node.js)
-├── public/             # Assets estáticos (ícones)
-├── src/                # Renderer process (React)
-├── dist/               # Build do Renderer (gerado)
-├── dist-electron/      # Build do Main/Preload/Server (gerado)
-├── release/            # Instaladores finais (gerado)
-├── package.json
-├── vite.config.ts
-├── tsconfig.json       # Configuração React (src/)
-└── tsconfig.node.json  # Configuração Node/Electron (electron/)
-```
-
 ---
 
 ## Troubleshooting
 
 ### ❌ Mediasoup falha ao iniciar com código de saída não-zero
-
 **Causa:** Worker nativo compilado para ABI incorreto.  
-**Solução:**
-```bash
-npm run rebuild:native
-```
+**Solução:** `npm run rebuild:native`
 
-### ❌ Tela preta ao iniciar a transmissão
+### ❌ Tela preta ao iniciar a transmissão (macOS)
+**Causa:** Permissão de captura de tela ainda não concedida.  
+**Solução:** Ir em *Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela* e autorizar o ViewSync.
 
-**Causa:** Permissões de captura de tela negadas (macOS Catalina+).  
-**Solução:** Ir em *Preferências do Sistema → Privacidade e Segurança → Gravação de Tela* e autorizar o ViewSync.
-
-### ❌ Viewer não conecta
-
-**Causa:** Firewall bloqueando a porta 3000 ou portas UDP 40000–41000.  
-**Solução:** Liberar as portas no firewall do sistema. Ambos os dispositivos devem estar na **mesma rede local**.
-
-### ❌ `Cannot find module 'mediasoup-client/lib/...'`
-
-**Causa:** Importações de caminhos internos do mediasoup-client mudaram entre versões.  
-**Solução:** Usar apenas `import { types } from 'mediasoup-client'` e nunca importar de `lib/` diretamente.
-
-### ❌ Erros de JSX `no interface 'JSX.IntrinsicElements'`
-
-**Causa:** O `tsconfig.json` incluindo a pasta `electron/` mistura contexto Node com DOM, corrompendo a resolução do `@types/react`.  
-**Solução:** Manter `electron/` apenas no `tsconfig.node.json` e `src/` apenas no `tsconfig.json`.
-
----
-
-## Problemas Conhecidos
-
-- Em algumas GPUs integradas, a captura via WGC (Windows Graphics Capture) pode causar artefatos. O app desativa WGC via flags de linha de comando por padrão.
-- No macOS, o `hardenedRuntime` requer entitlements específicos para captura de tela — incluídos em `build/entitlements.mac.plist`.
+### ❌ Viewer não conecta na rede local
+**Causa:** Firewall bloqueando a porta TCP `3000` (ou `8080`), UDP `5353` (mDNS) ou portas UDP `40000–41000` (WebRTC).  
+**Solução:** Liberar as portas no firewall do sistema e garantir que ambos os dispositivos estejam na mesma sub-rede LAN (sem Client Isolation no roteador). Caso o mDNS (`viewsync.local:3000`) seja filtrado pela rede corporativa, utilize o endereço `http://<IP>:3000` exibido no aplicativo.
 
 ---
 

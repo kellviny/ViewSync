@@ -9,10 +9,17 @@ export type ViewerDeps = {
 }
 
 export const createViewerCompositionRoot = (): ViewerDeps => {
-  const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
-  const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:'
-  const serverUrl = `${protocol}//${hostname}:3000`
+  if (typeof window === 'undefined') {
+    const signaling = createSocketIOSignalingAdapter('http://localhost:3000')
+    const consumer = createMediasoupConsumerAdapter(signaling)
+    return { signaling, consumer }
+  }
+
+  const { protocol, hostname, port, origin } = window.location
+  const isStandaloneDev = port === '80' || port === '3001'
+  const serverUrl = isStandaloneDev ? `${protocol}//${hostname}:3000` : origin
   const signaling = createSocketIOSignalingAdapter(serverUrl)
   const consumer = createMediasoupConsumerAdapter(signaling)
   return { signaling, consumer }
 }
+

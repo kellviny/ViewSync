@@ -1,6 +1,6 @@
 import type { RoomState } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { AppMode, StreamConfig } from '../../domain/models/StreamConfig'
 
 export type WebRtcTransportDirection = 'send' | 'recv'
 
@@ -14,10 +14,12 @@ export type SignalingPort = {
   connectWebRtcTransport: (transportId: string, dtlsParameters: unknown) => Promise<void>
   produce: (transportId: string, kind: 'video' | 'audio', rtpParameters: any) => Promise<{ id: string }>
 
-  hostStartStream: (config: StreamConfig, password: string) => Promise<{ adminToken: string }>
+  hostStartStream: (config: StreamConfig, password: string, appMode?: AppMode) => Promise<{ adminToken: string }>
   hostStopStream: () => void
+  hostSetMode: (mode: AppMode) => void
   requestServerInfo?: () => void
   hostSetNetwork?: (ip: string, network: string) => void
   onStreamReport?: (cb: (report: any) => void) => () => void
   dispose: () => void
 }
+

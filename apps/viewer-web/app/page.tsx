@@ -10,6 +10,7 @@ export default function ViewerPage() {
   const {
     isClient,
     isConnected,
+    isInstitutional,
     networkName,
     roomState,
     isAuthenticated,
@@ -27,7 +28,6 @@ export default function ViewerPage() {
     videoRef,
     containerRef,
     submitViewerIdentity,
-    joinRoom,
     forcePlay,
     toggleFullScreen,
   } = useViewerController()
@@ -52,6 +52,7 @@ export default function ViewerPage() {
 
       {!hasViewerIdentity ? (
         <ViewerIdentityModal
+          isInstitutional={isInstitutional}
           viewerEnrollment={viewerEnrollment}
           viewerName={viewerName}
           error={identityError || error}
@@ -62,6 +63,7 @@ export default function ViewerPage() {
           onPasswordChange={setInputPassword}
           onContinue={submitViewerIdentity}
         />
+
       ) : !roomState?.isStreaming ? (
         <WaitingScreen />
       ) : !isAuthenticated ? (

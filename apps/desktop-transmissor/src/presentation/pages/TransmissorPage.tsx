@@ -4,14 +4,20 @@ import { StreamSettingsBar } from '../components/StreamSettingsBar'
 import { StreamingPanel } from '../components/StreamingPanel'
 import { StudioHeader } from '../components/StudioHeader'
 import { ReportModal } from '../components/ReportModal'
-import { Shield } from 'lucide-react'
+import { Check, Copy, Shield } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 
 export const TransmissorPage = () => {
   const {
+    appMode,
+    setAppMode,
     copied,
+    copiedTarget,
     copyUrl,
     fps,
+    ipUrl,
+    mdnsUrl,
+    mdnsActive,
     isConnected,
     isStarting,
     isStreaming,
@@ -39,18 +45,28 @@ export const TransmissorPage = () => {
     videoRef,
   } = useTransmissorController()
 
+  const isInstitutional = appMode === 'institutional'
+  const adminUrl = adminToken ? `${ipUrl}/admin#${adminToken}` : ipUrl
+  const qrValue = isInstitutional && adminToken ? adminUrl : ipUrl
+  const isMdnsCopied = copied && copiedTarget === 'mdns'
+  const isIpCopied = copied && copiedTarget === 'ip'
+  const isAdminCopied = copied && copiedTarget === 'admin'
+
   return (
     <div
       className="flex flex-col h-screen select-none"
       style={{ background: 'var(--vs-bg-base)', color: 'var(--vs-text)' }}
     >
-      {/* Header — always visible; shows IP and stop button when streaming */}
+      {/* Header — always visible; shows dual URLs and stop button when streaming */}
       <StudioHeader
         isConnected={isConnected}
         isStreaming={isStreaming}
         networkName={networkName}
         serverIp={serverIp}
         serverPort={serverPort}
+        mdnsUrl={mdnsUrl}
+        ipUrl={ipUrl}
+        mdnsActive={mdnsActive}
         onStopStream={onStopStream}
       />
 
@@ -59,6 +75,7 @@ export const TransmissorPage = () => {
 
           {/* Settings bar — hides itself when isStreaming */}
           <StreamSettingsBar
+            appMode={appMode}
             fps={fps}
             password={password}
             isStreaming={isStreaming}
@@ -66,6 +83,7 @@ export const TransmissorPage = () => {
             canStart={!!selectedSource}
             networkInterfaces={networkInterfaces}
             serverIp={serverIp}
+            onChangeAppMode={setAppMode}
             onChangeFps={setFps}
             onChangePassword={setPassword}
             onSetNetwork={onSetNetwork}
@@ -75,8 +93,13 @@ export const TransmissorPage = () => {
           {/* Main content */}
           {isStreaming ? (
             <StreamingPanel
+              appMode={appMode}
               copied={copied}
+              copiedTarget={copiedTarget}
               fps={fps}
+              ipUrl={ipUrl}
+              mdnsUrl={mdnsUrl}
+              mdnsActive={mdnsActive}
               networkName={networkName}
               password={password}
               adminToken={adminToken}
@@ -102,58 +125,107 @@ export const TransmissorPage = () => {
                   onRestartApp={restartApp}
                 />
               </div>
-              
-              {/* QR Code sidebar shown before starting */}
-              <div className="w-[280px] animate-fade-up shrink-0">
-                <div className="rounded-2xl p-6 flex flex-col items-center text-center gap-4" style={{ background: 'var(--vs-bg-card)', border: '1px solid var(--vs-border)' }}>
+
+              {/* QR Code + Dual LAN URLs sidebar shown before starting */}
+              <div className="w-[290px] animate-fade-up shrink-0">
+                <div
+                  className="rounded-2xl p-5 flex flex-col items-center text-center gap-3.5"
+                  style={{ background: 'var(--vs-bg-card)', border: '1px solid var(--vs-border)' }}
+                >
                   <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 border border-indigo-500/30">
                     <Shield className="w-5 h-5 text-indigo-400" />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-white mb-1">
-                      {import.meta.env.VITE_APP_MODE === 'institutional' ? 'Painel do Professor' : 'Acesso da Sala'}
+                      {isInstitutional ? 'Painel do Professor' : 'Acesso da Sala'}
                     </h3>
                     <p className="text-[10px] text-gray-400">
-                      {import.meta.env.VITE_APP_MODE === 'institutional'
-                        ? 'Gerencie a sala pelo seu celular'
-                        : 'Escaneie para acessar a transmissão'}
+                      {isInstitutional
+                        ? 'Gerencie a sala pelo celular ou compartilhe os links abaixo'
+                        : 'Escaneie o QR Code ou use um dos links abaixo'}
                     </p>
                   </div>
                   <div className="p-3 bg-white rounded-xl">
-                    <QRCodeSVG
-                      value={
-                        import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
-                          ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                          : `http://${serverIp}:${serverPort}`
-                      }
-                      size={160}
-                    />
+                    <QRCodeSVG value={qrValue} size={152} />
                   </div>
 
-                  <p className="text-[10px] text-gray-500 text-center font-mono break-all w-full px-2 mt-1">
-                    {import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
-                      ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                      : `http://${serverIp}:${serverPort}`}
-                  </p>
+                  {isInstitutional && adminToken && (
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(adminUrl, 'admin')}
+                      className="w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      {isAdminCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {isAdminCopied ? 'Link Admin Copiado!' : 'Copiar Link Admin'}
+                    </button>
+                  )}
 
-                  <button 
-                    onClick={() => {
-                      const targetUrl = import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
-                        ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                        : `http://${serverIp}:${serverPort}`
-                      navigator.clipboard.writeText(targetUrl)
-                      alert(import.meta.env.VITE_APP_MODE === 'institutional' ? 'Link de admin copiado!' : 'Link da sala copiado!')
-                    }}
-                    className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {import.meta.env.VITE_APP_MODE === 'institutional' ? 'Copiar Link Admin' : 'Copiar Link da Sala'}
-                  </button>
+                  {/* Dual Student Access URLs (mDNS + Numeric IP) */}
+                  <div className="w-full pt-2 space-y-2 text-left" style={{ borderTop: '1px solid var(--vs-border)' }}>
+                    <span className="block text-[9px] font-black uppercase tracking-widest text-center" style={{ color: 'var(--vs-text-muted)' }}>
+                      Links dos Alunos
+                    </span>
+
+                    <div
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl"
+                      style={{
+                        background: 'rgba(99,102,241,0.08)',
+                        border: '1px solid var(--vs-border-accent)',
+                        opacity: mdnsActive ? 1 : 0.65,
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[8px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
+                          Endereço Rápido (mDNS)
+                        </span>
+                        <span className="block text-[11px] font-mono font-black truncate" style={{ color: 'var(--vs-neon)' }}>
+                          {mdnsUrl}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyUrl(mdnsUrl, 'mdns')}
+                        title="Copiar endereço viewsync.local"
+                        className="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/10 shrink-0"
+                        style={{ color: isMdnsCopied ? 'var(--vs-neon)' : 'var(--vs-text-muted)' }}
+                      >
+                        {isMdnsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+
+                    <div
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl"
+                      style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid var(--vs-border)',
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[8px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
+                          IP Direto (Fallback)
+                        </span>
+                        <span className="block text-[11px] font-mono font-bold text-gray-300 truncate">
+                          {ipUrl}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyUrl(ipUrl, 'ip')}
+                        title="Copiar IP numérico"
+                        className="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/10 shrink-0"
+                        style={{ color: isIpCopied ? 'var(--vs-neon)' : 'var(--vs-text-muted)' }}
+                      >
+                        {isIpCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           )}
         </div>
       </main>
+
 
       {streamReport && (
         <ReportModal

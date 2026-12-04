@@ -1,7 +1,7 @@
 import type { ProducerPort } from '../ports/ProducerPort'
 import type { ScreenCapturePort } from '../ports/ScreenCapturePort'
 import type { SignalingPort } from '../ports/SignalingPort'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { AppMode, StreamConfig } from '../../domain/models/StreamConfig'
 
 export const startStream = async (deps: {
   signaling: SignalingPort
@@ -11,6 +11,7 @@ export const startStream = async (deps: {
     sourceId: string
     fps: number
     password?: string
+    appMode?: AppMode
   }
 }) => {
   const stream = await deps.screenCapture.capture(deps.params.sourceId, deps.params.fps)
@@ -26,10 +27,12 @@ export const startStream = async (deps: {
     fps: deps.params.fps,
     hasPassword: !!deps.params.password && deps.params.password.length > 0,
     producerId,
+    appMode: deps.params.appMode,
   }
 
-  const { adminToken } = await deps.signaling.hostStartStream(config, deps.params.password || '')
+  const { adminToken } = await deps.signaling.hostStartStream(config, deps.params.password || '', deps.params.appMode)
 
   return { stream, producerId, adminToken }
 }
+
 

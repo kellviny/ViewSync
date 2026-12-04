@@ -2,7 +2,8 @@ import { io, type Socket } from 'socket.io-client'
 import type { SignalingPort, WebRtcTransportDirection } from '../../application/ports/SignalingPort'
 import type { RoomState } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { AppMode, StreamConfig } from '../../domain/models/StreamConfig'
+
 
 export const createSocketIoSignalingClient = (url: string): SignalingPort => {
   const socket: Socket = io(url)
@@ -54,14 +55,22 @@ export const createSocketIoSignalingClient = (url: string): SignalingPort => {
     })
   }
 
-  const hostStartStream: SignalingPort['hostStartStream'] = (config: StreamConfig, password: string) => {
+  const hostStartStream: SignalingPort['hostStartStream'] = (
+    config: StreamConfig,
+    password: string,
+    appMode?: AppMode
+  ) => {
     return new Promise((resolve) => {
-      socket.emit('host:start_stream', { config, password }, resolve)
+      socket.emit('host:start_stream', { config, password, appMode }, resolve)
     })
   }
 
   const hostStopStream: SignalingPort['hostStopStream'] = () => {
     socket.emit('host:stop_stream')
+  }
+
+  const hostSetMode: SignalingPort['hostSetMode'] = (appMode: AppMode) => {
+    socket.emit('host:set_mode', { appMode })
   }
 
   const requestServerInfo: SignalingPort['requestServerInfo'] = () => {
@@ -95,10 +104,12 @@ export const createSocketIoSignalingClient = (url: string): SignalingPort => {
     produce,
     hostStartStream,
     hostStopStream,
+    hostSetMode,
     requestServerInfo,
     hostSetNetwork,
     onStreamReport,
     dispose,
   }
+
 }
 

@@ -5,7 +5,8 @@ import { createSocketIoSignalingClient } from '../infrastructure/signaling/socke
 import { createMediasoupProducerAdapter } from '../infrastructure/streaming/mediasoupProducerAdapter'
 
 export const createDesktopTransmissorCompositionRoot = () => {
-  const signaling = createSocketIoSignalingClient('http://localhost:3000')
+  const port = (typeof window !== 'undefined' && (window as any).mirrorAPI?.signalingPort) || 3000
+  const signaling = createSocketIoSignalingClient(`http://localhost:${port}`)
   const producer = createMediasoupProducerAdapter(signaling)
   const desktopSources = createElectronDesktopSourcesAdapter()
   const screenCapture = createScreenCaptureAdapter()
@@ -19,4 +20,5 @@ export const createDesktopTransmissorCompositionRoot = () => {
     signaling,
   }
 }
+
 

@@ -1,14 +1,20 @@
+import type { AppMode } from './StreamConfig'
+
 export type ViewerPresence = {
-  socketId: string
+  socketId?: string
   enrollment: string
   name: string
   isViewing: boolean
-  isAuthorized: boolean
+  isOnline?: boolean
+  isAuthorized?: boolean
 }
 
 export type RoomState = {
+  isStreaming?: boolean
   connectedCount: number
   activeViewersCount: number
+  appMode?: AppMode
   viewers: ViewerPresence[]
 }
+
 

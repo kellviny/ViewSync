@@ -7,6 +7,7 @@ const readmePath = path.join(rootDir, 'README.md')
 const setupPath = path.join(rootDir, 'SETUP.md')
 const desktopReadmePath = path.join(rootDir, 'apps/desktop-transmissor/README.md')
 const viewerReadmePath = path.join(rootDir, 'apps/viewer-web/README.md')
+const roadmapPath = path.join(rootDir, 'docs/ROADMAP_BACKLOG.md')
 
 const rootPkg = JSON.parse(fs.readFileSync(rootPkgPath, 'utf8'))
 const currentVersion = rootPkg.version
@@ -39,18 +40,23 @@ checkFile(readmePath, 'README.md', [
     test: (c) => c.includes(`version-${currentVersion}-blue.svg`),
   },
   {
-    desc: 'Deve conter comandos de desenvolvimento (npm run dev:normal / dev:inst)',
-    test: (c) => c.includes('npm run dev:normal') && c.includes('npm run dev:inst'),
+    desc: 'Deve conter comando unificado de desenvolvimento (npm run dev)',
+    test: (c) => c.includes('npm run dev'),
   },
   {
-    desc: 'Deve conter comandos de build Windows e macOS',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:normal:mac:arm64'),
+    desc: 'Deve conter comandos unificados de build Windows e macOS (npm run build:win / npm run build:mac:arm64)',
+    test: (c) => c.includes('npm run build:win') && c.includes('npm run build:mac:arm64'),
   },
   {
-    desc: `Nomes dos artefatos de saída devem conter a versão atual (${currentVersion})`,
+    desc: `Nomes unificados dos artefatos devem conter a versão atual (${currentVersion})`,
     test: (c) =>
-      (c.includes(`ViewSync-Setup-Padrao-${currentVersion}-win-x64.exe`) || c.includes(`LanView-Setup-Padrao-${currentVersion}-win-x64.exe`)) &&
-      (c.includes(`ViewSync-Portable-Padrao-${currentVersion}-win-x64.exe`) || c.includes(`LanView-Portable-Padrao-${currentVersion}-win-x64.exe`)),
+      c.includes(`ViewSync-Setup-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-Portable-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-${currentVersion}-mac-arm64.dmg`),
+  },
+  {
+    desc: 'Deve documentar mDNS (viewsync.local:3000) e Auto-Update',
+    test: (c) => c.includes('viewsync.local:3000') && c.includes('Auto-Update'),
   },
 ])
 
@@ -65,34 +71,67 @@ checkFile(setupPath, 'SETUP.md', [
     test: (c) => c.includes('npm run rebuild:native'),
   },
   {
-    desc: 'Deve conter os comandos de build multi-plataforma',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:normal:mac') && c.includes('npm run build:linux'),
+    desc: 'Deve conter os comandos unificados de build multi-plataforma',
+    test: (c) =>
+      c.includes('npm run build:win') &&
+      c.includes('npm run build:mac:arm64') &&
+      c.includes('npm run build:linux'),
   },
   {
-    desc: `Artefatos de release listados devem refletir a versão atual (${currentVersion})`,
+    desc: `Artefatos unificados de release devem refletir a versão atual (${currentVersion})`,
     test: (c) =>
-      c.includes(`ViewSync-Setup-Padrao-${currentVersion}-win-x64.exe`) ||
-      c.includes(`LanView-Setup-Padrao-${currentVersion}-win-x64.exe`),
+      c.includes(`ViewSync-Setup-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-Portable-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-${currentVersion}-mac-arm64.dmg`),
+  },
+  {
+    desc: 'Deve documentar viewsync.local e Auto-Update',
+    test: (c) => c.includes('viewsync.local') && c.includes('Auto-Update'),
   },
 ])
 
 // 3. apps/desktop-transmissor/README.md Checks
 checkFile(desktopReadmePath, 'apps/desktop-transmissor/README.md', [
   {
-    desc: 'Deve apontar para a porta HTTP correta (3001)',
-    test: (c) => c.includes('3001') && !c.includes('porta 3000)'),
+    desc: 'Deve documentar a porta padrão 3000, mDNS viewsync.local:3000 e Auto-Update',
+    test: (c) =>
+      c.includes('3000') && c.includes('viewsync.local:3000') && c.includes('Auto-Update'),
   },
   {
-    desc: 'Deve conter comandos de build multi-plataforma',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:linux'),
+    desc: 'Deve conter comandos unificados de build multi-plataforma',
+    test: (c) =>
+      c.includes('npm run build:win') &&
+      c.includes('npm run build:mac:arm64') &&
+      c.includes('npm run build:linux'),
+  },
+  {
+    desc: 'Deve documentar empacotamento ASAR com asarUnpack',
+    test: (c) => c.includes('"asar": true') && c.includes('asarUnpack'),
   },
 ])
 
 // 4. apps/viewer-web/README.md Checks
 checkFile(viewerReadmePath, 'apps/viewer-web/README.md', [
   {
-    desc: 'Deve documentar o Viewer Web e a porta 3001',
-    test: (c) => c.includes('Viewer Web') && c.includes('3001'),
+    desc: 'Deve documentar o Viewer Web, a porta 3000 e viewsync.local:3000',
+    test: (c) =>
+      c.includes('Viewer Web') && c.includes('3000') && c.includes('viewsync.local:3000'),
+  },
+])
+
+// 5. docs/ROADMAP_BACKLOG.md Checks
+checkFile(roadmapPath, 'docs/ROADMAP_BACKLOG.md', [
+  {
+    desc: 'Deve documentar as 4 Fases e os itens de Backlog B1–B6 (#1 a #14)',
+    test: (c) =>
+      c.includes('Fase 1') &&
+      c.includes('Fase 2') &&
+      c.includes('Fase 3') &&
+      c.includes('Fase 4') &&
+      c.includes('B1') &&
+      c.includes('B6') &&
+      c.includes('#1') &&
+      c.includes('#14'),
   },
 ])
 

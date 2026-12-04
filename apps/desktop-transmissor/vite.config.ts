@@ -14,7 +14,16 @@ export default defineConfig({
             minify: false,
             outDir: 'dist-electron',
             rollupOptions: {
-              external: ['mediasoup', 'electron', 'express', 'socket.io', 'bufferutil', 'utf-8-validate'],
+              external: [
+                'mediasoup',
+                'electron',
+                'electron-updater',
+                'bonjour-service',
+                'express',
+                'socket.io',
+                'bufferutil',
+                'utf-8-validate',
+              ],
               output: {
                 format: 'cjs', 
                 entryFileNames: '[name].js',
@@ -30,7 +39,16 @@ export default defineConfig({
             minify: false,
             outDir: 'dist-electron',
             rollupOptions: {
-              external: ['mediasoup', 'electron', 'express', 'socket.io', 'bufferutil', 'utf-8-validate'],
+              external: [
+                'mediasoup',
+                'electron',
+                'electron-updater',
+                'bonjour-service',
+                'express',
+                'socket.io',
+                'bufferutil',
+                'utf-8-validate',
+              ],
               output: {
                 format: 'cjs', 
                 entryFileNames: '[name].js',

@@ -4,6 +4,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { RefObject } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
+import type { AppMode } from '../../domain/models/StreamConfig'
+import type { CopyTarget } from '../hooks/useTransmissorController'
 
 // Cyan neon — combina melhor com o tema cyberpunk OLED
 const CYAN      = '#22D3EE'   // cyan-400
@@ -12,8 +14,13 @@ const CYAN_DIM  = 'rgba(34,211,238,0.08)'
 const CYAN_BDR  = 'rgba(34,211,238,0.2)'
 
 export const StreamingPanel = ({
+  appMode,
   copied,
+  copiedTarget,
   fps,
+  ipUrl,
+  mdnsUrl,
+  mdnsActive,
   networkName,
   password,
   adminToken,
@@ -27,8 +34,13 @@ export const StreamingPanel = ({
   onSelectSource,
   onPrivacyShield,
 }: {
+  appMode: AppMode
   copied: boolean
+  copiedTarget: CopyTarget
   fps: number
+  ipUrl: string
+  mdnsUrl: string
+  mdnsActive: boolean
   networkName: string
   password: string
   adminToken: string | null
@@ -38,7 +50,7 @@ export const StreamingPanel = ({
   serverPort: number
   sources: DesktopSource[]
   videoRef: RefObject<HTMLVideoElement | null>
-  onCopyUrl: () => void
+  onCopyUrl: (targetUrl?: string, target?: CopyTarget) => void
   onSelectSource: (sourceId: string) => void
   onPrivacyShield?: (enabled: boolean) => void
 }) => {
@@ -58,8 +70,12 @@ export const StreamingPanel = ({
     }
   }
 
-  const url = `http://${serverIp}:${serverPort}`
-  const adminUrl = adminToken ? `${url}/admin#${adminToken}` : ''
+  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
+  const effectiveMdnsUrl = mdnsUrl || `http://viewsync.local:${serverPort}`
+  const adminUrl = adminToken ? `${effectiveIpUrl}/admin#${adminToken}` : ''
+  const isMdnsCopied = copied && copiedTarget === 'mdns'
+  const isIpCopied = copied && (copiedTarget === 'ip' || copiedTarget === null)
+
 
   return (
     <div className="space-y-4 animate-fade-up">
@@ -105,40 +121,71 @@ export const StreamingPanel = ({
           )}
         </div>
 
-        {/* Right: URL + copy */}
-        <div className="flex items-center gap-2">
+        {/* Right: Dual URLs (mDNS + IP) + copy */}
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--vs-text-muted)' }}>
             Acesso:
           </span>
+
           <div
             className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-            style={{ background: 'rgba(0,0,0,0.4)', border: `1px solid ${CYAN_BDR}` }}
+            style={{
+              background: 'rgba(0,0,0,0.4)',
+              border: `1px solid ${mdnsActive ? CYAN_BDR : 'var(--vs-border)'}`,
+              opacity: mdnsActive ? 1 : 0.65,
+            }}
           >
             <span
-              className="text-sm font-black"
+              className="text-xs font-black"
               style={{ color: CYAN, fontFamily: 'var(--font-mono)' }}
             >
-              {url}
+              {effectiveMdnsUrl}
             </span>
             <button
-              onClick={onCopyUrl}
+              type="button"
+              onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
               className="p-1 rounded-lg cursor-pointer transition-all duration-200 active:scale-90"
               style={{
-                background: copied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
-                color: copied ? CYAN : 'var(--vs-text-muted)',
+                background: isMdnsCopied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
+                color: isMdnsCopied ? CYAN : 'var(--vs-text-muted)',
               }}
-              title="Copiar link"
+              title="Copiar endereço viewsync.local"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {isMdnsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
+            style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid var(--vs-border)' }}
+          >
+            <span
+              className="text-xs font-bold"
+              style={{ color: 'var(--vs-text-muted)', fontFamily: 'var(--font-mono)' }}
+            >
+              {effectiveIpUrl}
+            </span>
+            <button
+              type="button"
+              onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
+              className="p-1 rounded-lg cursor-pointer transition-all duration-200 active:scale-90"
+              style={{
+                background: isIpCopied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
+                color: isIpCopied ? CYAN : 'var(--vs-text-muted)',
+              }}
+              title="Copiar IP numérico"
+            >
+              {isIpCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
       </div>
 
       {/* ── Control Bar: Admin Panel Button (Institucional) ─────────────── */}
-      {import.meta.env.VITE_APP_MODE === 'institutional' && (
+      {appMode === 'institutional' && (
         <div className="flex justify-end mt-2 mb-4">
           <button
+            type="button"
             onClick={() => handleSetAdminQrModalOpen(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 cursor-pointer"
             style={{
@@ -152,6 +199,7 @@ export const StreamingPanel = ({
           </button>
         </div>
       )}
+
 
       {/* ── Metrics + Preview ─────────────────────────────── */}
       <div className="grid grid-cols-[auto_1fr] gap-4">
@@ -306,8 +354,9 @@ export const StreamingPanel = ({
 
       {isStudentQrModalOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" style={{ background: 'rgba(2,4,10,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="bg-black/90 p-8 rounded-3xl border border-white/10 shadow-2xl flex flex-col items-center gap-6 max-w-sm w-full relative">
+          <div className="bg-black/90 p-8 rounded-3xl border border-white/10 shadow-2xl flex flex-col items-center gap-5 max-w-sm w-full relative">
             <button
+              type="button"
               onClick={() => setIsStudentQrModalOpen(false)}
               className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white"
             >
@@ -318,24 +367,40 @@ export const StreamingPanel = ({
                 <QrCode className="w-5 h-5 text-cyan-400" />
                 Acesso do Aluno
               </h2>
-              <p className="text-xs text-gray-400 font-medium">Escaneie para acessar a transmissão</p>
+              <p className="text-xs text-gray-400 font-medium">Escaneie ou digite um dos endereços abaixo</p>
             </div>
-            <div 
+            <div
               className="p-4 bg-white rounded-xl cursor-pointer hover:scale-105 transition-transform"
               onClick={() => {
-                onCopyUrl()
+                onCopyUrl(effectiveIpUrl, 'ip')
                 setIsStudentQrModalOpen(false)
               }}
               title="Copiar Link e Fechar"
             >
-              <QRCodeSVG value={url} size={240} />
+              <QRCodeSVG value={effectiveIpUrl} size={220} />
             </div>
-            <p className="text-[10px] text-gray-500 text-center uppercase tracking-widest break-all w-full px-4">
-              {url}
-            </p>
+            <div className="w-full space-y-2">
+              <button
+                type="button"
+                onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-cyan-500/30 hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-mono font-bold text-cyan-400 truncate">{effectiveMdnsUrl}</span>
+                {isMdnsCopied ? <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-gray-400 shrink-0" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <span className="text-xs font-mono font-bold text-gray-300 truncate">{effectiveIpUrl}</span>
+                {isIpCopied ? <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-gray-400 shrink-0" />}
+              </button>
+            </div>
           </div>
         </div>
       )}
+
     </div>
   )
 }
@@ -389,7 +454,6 @@ const MetricCard = ({
 // Linha individual de viewer — memo evita re-render quando outros viewers mudam
 const ViewerRow = memo(({ viewer }: { viewer: RoomState['viewers'][number] }) => (
   <div
-    key={viewer.socketId}
     className="rounded-xl px-4 py-3 flex items-center justify-between gap-3"
     style={{
       background: 'rgba(8,12,20,0.9)',
@@ -399,10 +463,11 @@ const ViewerRow = memo(({ viewer }: { viewer: RoomState['viewers'][number] }) =>
     <div className="min-w-0">
       <div className="text-sm font-bold text-white truncate">{viewer.name}</div>
       <div className="text-[11px]" style={{ color: 'var(--vs-text-muted)' }}>
-        Matrícula: {viewer.enrollment}
-        {!viewer.isAuthorized ? ' • Não autenticado' : ''}
+        ID: {viewer.enrollment}
+        {viewer.isAuthorized === false ? ' • Não autenticado' : ''}
       </div>
     </div>
+
 
     <div
       className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex-shrink-0"
@@ -483,8 +548,9 @@ const AudienceModal = memo(({
             </div>
           ) : (
             sortedViewers.map((viewer) => (
-              <ViewerRow key={viewer.socketId} viewer={viewer} />
+              <ViewerRow key={viewer.enrollment || viewer.socketId} viewer={viewer} />
             ))
+
           )}
         </div>
       </div>

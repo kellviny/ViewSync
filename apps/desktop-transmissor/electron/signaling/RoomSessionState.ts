@@ -1,4 +1,5 @@
 import type {
+  AppMode,
   HostStartStreamPayload,
   RoomPublicState,
   StreamConfig,
@@ -17,6 +18,7 @@ export class RoomSessionState {
     config: null,
   }
 
+  private appMode: AppMode = 'normal'
   private currentHostId: string | null = null
   private roomPassword = ''
   private adminToken = Math.random().toString(36).substring(2, 15).toUpperCase()
@@ -28,6 +30,14 @@ export class RoomSessionState {
   private streamStartTime: number | null = null
   private viewMetrics = new Map<string, { totalTimeMs: number; lastActiveAt: number | null }>()
 
+  public setAppMode(mode: AppMode): void {
+    this.appMode = mode === 'institutional' ? 'institutional' : 'normal'
+  }
+
+  public getAppMode(): AppMode {
+    return this.appMode
+  }
+
   public onSocketConnected(socketId: string): void {
     void socketId
   }
@@ -37,14 +47,22 @@ export class RoomSessionState {
   }
 
   public onHostStartStream(socketId: string, payload: HostStartStreamPayload): void {
+    const requestedMode = payload.appMode || payload.config?.appMode
+    if (requestedMode === 'institutional' || requestedMode === 'normal') {
+      this.appMode = requestedMode
+    }
+
     this.currentHostId = socketId
     this.activeViewers.delete(socketId)
-    this.roomPassword = payload.password || ''
+    this.roomPassword = this.appMode === 'institutional' ? '' : (payload.password || '')
     this.roomState.isStreaming = true
-    this.roomState.config = payload.config || null
+    this.roomState.config = payload.config
+      ? { ...payload.config, appMode: this.appMode, hasPassword: Boolean(this.roomPassword) }
+      : { appMode: this.appMode, hasPassword: Boolean(this.roomPassword) }
     this.streamStartTime = Date.now()
     this.viewMetrics.clear()
   }
+
 
   public onHostStopStream(socketId: string): { report: any } | false {
     if (!this.isHostSocket(socketId)) return false
@@ -141,11 +159,13 @@ export class RoomSessionState {
       isStreaming: this.roomState.isStreaming,
       connectedCount: viewers.length,
       activeViewersCount: this.activeViewers.size,
+      appMode: this.appMode,
       config: this.roomState.config,
       hostId: this.currentHostId,
       viewers,
     }
   }
+
 
   private generateReport(): any {
     if (!this.streamStartTime) return null

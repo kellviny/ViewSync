@@ -1,9 +1,10 @@
 import express from 'express'
-import { createServer } from 'http'
+import { createServer, type Server as HttpServer } from 'http'
 import { Server } from 'socket.io'
 import path from 'node:path'
 import {
   APP_ROOT,
+  FALLBACK_HTTP_PORT,
   HTTP_PORT,
   IS_PACKAGED,
   RENDERER_DIST,
@@ -17,14 +18,17 @@ import {
   getNetworkDetails,
   invalidateSsidCache,
 } from './signaling/network'
+import { MdnsResponder } from './signaling/mdns'
 import { RoomSessionState } from './signaling/RoomSessionState'
 import { MediasoupEngine } from './signaling/MediasoupEngine'
 import type {
+  AppMode,
   ConnectWebRtcTransportPayload,
   ConsumePayload,
   HostStartStreamPayload,
   ProducePayload,
   ResumePayload,
+  ServerInfoPayload,
   ViewerJoinPayload,
 } from './signaling/types'
 
@@ -53,6 +57,46 @@ const isValidName = (input: string): boolean => {
   return true
 }
 
+const isValidNormalName = (input: string): boolean => {
+  if (input.length < 2 || input.length > 80) return false
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9' ._-]+$/.test(input)) return false
+  if (!/[A-Za-zÀ-ÖØ-öø-ÿ0-9]/.test(input)) return false
+  return true
+}
+
+const listenWithPortFallback = (
+  server: HttpServer,
+  primaryPort: number,
+  fallbackPort: number
+): Promise<number> => {
+  return new Promise((resolve, reject) => {
+    const attempt = (port: number, canFallback: boolean) => {
+      const onError = (err: NodeJS.ErrnoException) => {
+        server.removeListener('listening', onListening)
+        if (err.code === 'EADDRINUSE' && canFallback && port !== fallbackPort) {
+          console.warn(
+            `[ViewSync] Porta ${port} ocupada (EADDRINUSE). Alternando automaticamente para ${fallbackPort}...`
+          )
+          attempt(fallbackPort, false)
+          return
+        }
+        reject(err)
+      }
+
+      const onListening = () => {
+        server.removeListener('error', onError)
+        resolve(port)
+      }
+
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(port, '0.0.0.0')
+    }
+
+    attempt(primaryPort, true)
+  })
+}
+
 // Quando o processo principal morre, o canal IPC do fork fecha. Sem isto o
 // servidor vira órfão segurando a porta 3000, e a instância seguinte não
 // consegue subir — era a causa do app ficar "conectando" após um reinício.
@@ -73,6 +117,7 @@ const startServer = async () => {
     perMessageDeflate: false,
     maxHttpBufferSize: 1e7
   })
+
 
   if (IS_PACKAGED) {
     // Produção: serve o viewer buildado que está dentro do bundle do app
@@ -137,14 +182,27 @@ const startServer = async () => {
   }
 
   let currentNet: { ip: string; network: string } = await getNetworkDetails()
+  let activePort = HTTP_PORT
 
-  const buildServerInfo = () => ({
-    ip: currentNet.ip,
-    network: currentNet.network,
-    port: HTTP_PORT,
-    interfaces: getAllNetworkInterfaces(),
-    adminToken: roomSessionState.getAdminToken(),
+  const mdnsResponder = new MdnsResponder(() => {
+    io.emit('server:info', buildServerInfo())
   })
+
+  const buildServerInfo = (): ServerInfoPayload => {
+    const hostname = mdnsResponder.getHostname()
+    return {
+      ip: currentNet.ip,
+      network: currentNet.network,
+      port: activePort,
+      hostname,
+      ipUrl: `http://${currentNet.ip}:${activePort}`,
+      mdnsUrl: `http://${hostname}:${activePort}`,
+      mdnsActive: mdnsResponder.isActive(),
+      appMode: roomSessionState.getAppMode(),
+      interfaces: getAllNetworkInterfaces(),
+      adminToken: roomSessionState.getAdminToken(),
+    }
+  }
 
   io.on('connection', async (socket) => {
     roomSessionState.onSocketConnected(socket.id)
@@ -171,11 +229,20 @@ const startServer = async () => {
       socket.emit('server:info', buildServerInfo())
     })
 
+    socket.on('host:set_mode', (payload: { appMode: AppMode }) => {
+      if (roomSessionState.buildPublicState().isStreaming) return
+      const nextMode: AppMode = payload?.appMode === 'institutional' ? 'institutional' : 'normal'
+      roomSessionState.setAppMode(nextMode)
+      io.emit('server:info', buildServerInfo())
+      broadcastState()
+    })
+
     socket.on('host:start_stream', (payload: HostStartStreamPayload, callback?: (res: { adminToken: string }) => void) => {
       roomSessionState.onHostStartStream(socket.id, payload)
       if (callback) {
         callback({ adminToken: roomSessionState.getAdminToken() })
       }
+      io.emit('server:info', buildServerInfo())
       broadcastState()
     })
 
@@ -196,12 +263,8 @@ const startServer = async () => {
       // Allow only if we are not streaming
       if (roomSessionState.buildPublicState().isStreaming) return
       currentNet = payload
-      io.emit('server:info', {
-        ip: currentNet.ip,
-        network: currentNet.network,
-        port: HTTP_PORT,
-        interfaces: getAllNetworkInterfaces()
-      })
+      mdnsResponder.restart(activePort)
+      io.emit('server:info', buildServerInfo())
     })
 
     socket.on('admin:join', (payload: { token: string }, callback) => {
@@ -213,17 +276,25 @@ const startServer = async () => {
     })
 
     socket.on('viewer:join', (payload: ViewerJoinPayload) => {
-      const enrollment = payload.viewerEnrollment?.trim().toUpperCase() || ''
+      const appMode = roomSessionState.getAppMode()
+      const rawEnrollment = payload.viewerEnrollment?.trim().toUpperCase() || ''
       const name = normalizeName(payload.viewerName || '')
 
-      if (!isValidEnrollment(enrollment)) {
-        socket.emit('error', 'Matrícula inválida. Use o padrão AAAA999LLLL9999.')
-        return
-      }
+      if (appMode === 'institutional') {
+        if (!isValidEnrollment(rawEnrollment)) {
+          socket.emit('error', 'Matrícula inválida. Use o padrão AAAA999LLLL9999.')
+          return
+        }
 
-      if (!isValidName(name)) {
-        socket.emit('error', 'Nome inválido. Informe seu nome real para continuar.')
-        return
+        if (!isValidName(name)) {
+          socket.emit('error', 'Nome inválido. Informe seu nome real para continuar.')
+          return
+        }
+      } else {
+        if (!isValidNormalName(name)) {
+          socket.emit('error', 'Informe um nome válido com pelo menos 2 caracteres.')
+          return
+        }
       }
 
       if (!roomSessionState.isViewerAuthorized(payload)) {
@@ -231,15 +302,27 @@ const startServer = async () => {
         return
       }
 
+      const fallbackGuestSuffix =
+        socket.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase() ||
+        Math.random().toString(36).slice(2, 7).toUpperCase()
+
+      const enrollment =
+        appMode === 'institutional'
+          ? rawEnrollment
+          : rawEnrollment && (isValidEnrollment(rawEnrollment) || /^ALU-[A-Z0-9]{4,}$/.test(rawEnrollment))
+            ? rawEnrollment
+            : `ALU-${fallbackGuestSuffix}`
+
       roomSessionState.registerViewerIdentity(socket.id, enrollment, name)
 
       console.info(
-        `[Viewer entrou] matrícula=${enrollment} nome="${name}" socket=${socket.id}`
+        `[Viewer entrou] modo=${appMode} matrícula=${enrollment} nome="${name}" socket=${socket.id}`
       )
 
       socket.emit('viewer:authorized')
       broadcastState()
     })
+
 
     socket.on('viewer:visibility_change', async (isVisible) => {
       if (roomSessionState.isHostSocket(socket.id)) return
@@ -314,14 +397,8 @@ const startServer = async () => {
   let ticksSinceSsidCheck = 0
   let networkTickBusy = false
 
-  const emitNetwork = (net: { ip: string; network: string }) => {
-    io.emit('server:info', {
-      ip: net.ip,
-      network: net.network,
-      port: HTTP_PORT,
-      interfaces: getAllNetworkInterfaces(),
-      adminToken: roomSessionState.getAdminToken(),
-    })
+  const emitNetwork = () => {
+    io.emit('server:info', buildServerInfo())
   }
 
   setInterval(async () => {
@@ -347,11 +424,15 @@ const startServer = async () => {
       const freshNet = await getNetworkDetails(shouldRecheckSsid)
 
       if (freshNet.ip !== currentNet.ip || freshNet.network !== currentNet.network) {
+        const ipChanged = freshNet.ip !== currentNet.ip
         console.info(
           `[Rede alterada] ${currentNet.ip} (${currentNet.network}) -> ${freshNet.ip} (${freshNet.network})`
         )
         currentNet = freshNet
-        emitNetwork(currentNet)
+        if (ipChanged) {
+          mdnsResponder.restart(activePort)
+        }
+        emitNetwork()
       }
     } catch {
       // Detecção de rede é best-effort: nunca derruba o servidor.
@@ -360,7 +441,20 @@ const startServer = async () => {
     }
   }, NETWORK_TICK_MS)
 
-  httpServer.listen(HTTP_PORT, '0.0.0.0')
+  activePort = await listenWithPortFallback(httpServer, HTTP_PORT, FALLBACK_HTTP_PORT)
+  mdnsResponder.start(activePort)
+
+  if (typeof process.send === 'function') {
+    try {
+      process.send({ type: 'server:listening', port: activePort })
+    } catch {
+      // Ignora erro caso o canal IPC já tenha fechado
+    }
+  }
+
+  console.info(
+    `[ViewSync] Servidor ativo em http://${mdnsResponder.getHostname()}:${activePort} e http://${currentNet.ip}:${activePort}`
+  )
 }
 
 startServer()

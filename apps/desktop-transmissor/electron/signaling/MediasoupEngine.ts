@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import * as mediasoup from 'mediasoup'
 import type {
   ConnectWebRtcTransportPayload,
@@ -31,7 +32,15 @@ export class MediasoupEngine {
   private consumers = new Map<string, mediasoup.types.Consumer<ConsumerAppData>>()
 
   public async initialize(rtcMinPort: number, rtcMaxPort: number): Promise<void> {
+    const defaultBin = mediasoup.workerBin
+    const unpackedBin =
+      defaultBin.includes('app.asar') && !defaultBin.includes('app.asar.unpacked')
+        ? defaultBin.replace('app.asar', 'app.asar.unpacked')
+        : defaultBin
+    const workerBin = fs.existsSync(unpackedBin) ? unpackedBin : defaultBin
+
     this.worker = await mediasoup.createWorker({
+      workerBin,
       rtcMinPort,
       rtcMaxPort,
       logLevel: 'warn',
@@ -54,9 +63,13 @@ export class MediasoupEngine {
       throw new Error('Router not initialized')
     }
 
+    // Garante IP numérico direto na camada ICE/RTP (nunca hostname .local), evitando latência de mDNS no mídia WebRTC
+    const numericAnnouncedIp =
+      announcedIp && !announcedIp.toLowerCase().endsWith('.local') ? announcedIp : '127.0.0.1'
+
     const transport = await this.router.createWebRtcTransport({
       listenIps: [
-        { ip: '0.0.0.0', announcedIp },
+        { ip: '0.0.0.0', announcedIp: numericAnnouncedIp },
         { ip: '0.0.0.0', announcedIp: '127.0.0.1' },
       ],
       enableUdp: true,

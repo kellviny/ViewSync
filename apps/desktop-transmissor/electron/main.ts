@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron'
+import { initializeAutoUpdater } from './main/autoUpdater'
 import { createMainWindow } from './main/createMainWindow'
 import { configureAppFlags, mainProcessEnvironment } from './main/environment'
 import { registerIpcHandlers } from './main/ipcHandlers'
@@ -70,17 +71,20 @@ app.on('second-instance', () => {
 // sinalização também: reabrir a janela não deve reiniciá-lo (isso derrubaria as
 // sessões dos alunos já conectados) — apenas religá-lo se ele tiver morrido.
 app.on('activate', () => {
-  if (!serverProcessController.isRunning()) {
-    serverProcessController.start()
-  }
-  openMainWindow()
+  void (async () => {
+    if (!serverProcessController.isRunning()) {
+      await serverProcessController.start()
+    }
+    openMainWindow()
+  })()
 })
 
-app.whenReady().then(() => {
-  registerIpcHandlers()
+app.whenReady().then(async () => {
+  registerIpcHandlers(() => serverProcessController.getActiveSignalingPort())
+  initializeAutoUpdater()
   setExitCleanup(() => serverProcessController.stop())
   primeLocalNetworkPermission()
-  serverProcessController.start()
+  await serverProcessController.start()
 
   // A janela abre sempre. A permissão de Gravação de Tela é pedida de dentro
   // da interface, por ação do usuário — nunca em intervalo e nunca antes da
