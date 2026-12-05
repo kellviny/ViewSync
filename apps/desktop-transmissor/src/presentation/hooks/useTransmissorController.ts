@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
-import type { ChatMessage, ChatMode, RoomState, SharedFile } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  ChatMode,
+  RoomState,
+  SharedFile,
+  StreamReport,
+} from '../../domain/models/RoomState'
 import type { RoomMode } from '../../domain/models/StreamConfig'
 import { refreshSources } from '../../application/usecases/RefreshSources'
 import { startStream } from '../../application/usecases/StartStream'
@@ -38,7 +44,7 @@ export const useTransmissorController = () => {
   const [copiedIp, setCopiedIp] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
   const [adminToken, setAdminToken] = useState<string | null>(null)
-  const [streamReport, setStreamReport] = useState<any | null>(null)
+  const [streamReport, setStreamReport] = useState<StreamReport | null>(null)
   const [screenAccess, setScreenAccess] = useState<ScreenAccessStatus>('granted')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [files, setFiles] = useState<SharedFile[]>([])
@@ -96,7 +102,7 @@ export const useTransmissorController = () => {
       if (info.adminToken) setAdminToken(info.adminToken)
     })
     const unsubRoomState = deps.signaling.onRoomState(setRoomState)
-    const unsubReport = deps.signaling.onStreamReport?.((report: any) => {
+    const unsubReport = deps.signaling.onStreamReport?.((report) => {
       setStreamReport(report)
     })
     const unsubChatHistory = deps.signaling.onChatHistory?.((history) => {
@@ -377,6 +383,20 @@ export const useTransmissorController = () => {
     [deps]
   )
 
+  const setRoomLocked = useCallback(
+    (locked: boolean) => {
+      deps.signaling.setRoomLocked?.(locked)
+    },
+    [deps]
+  )
+
+  const kickViewer = useCallback(
+    (enrollment: string) => {
+      deps.signaling.kickViewer?.(enrollment)
+    },
+    [deps]
+  )
+
   return {
     copied,
     copiedIp,
@@ -419,6 +439,8 @@ export const useTransmissorController = () => {
     pickAndAddFiles,
     removeFile,
     setFilesEnabled,
+    setRoomLocked,
+    kickViewer,
     screenAccess,
     requestScreenAccess,
     restartApp,

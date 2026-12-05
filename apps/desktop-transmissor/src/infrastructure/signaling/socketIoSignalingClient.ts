@@ -1,6 +1,11 @@
 import { io, type Socket } from 'socket.io-client'
 import type { SignalingPort, WebRtcTransportDirection } from '../../application/ports/SignalingPort'
-import type { ChatMessage, RoomState, SharedFile } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  RoomState,
+  SharedFile,
+  StreamReport,
+} from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
@@ -46,7 +51,7 @@ export const createSocketIoSignalingClient = (
   const connectChangeListeners = new Set<(connected: boolean) => void>()
   const serverInfoListeners = new Set<(info: ServerInfo) => void>()
   const roomStateListeners = new Set<(state: RoomState) => void>()
-  const streamReportListeners = new Set<(report: unknown) => void>()
+  const streamReportListeners = new Set<(report: StreamReport) => void>()
   const chatHistoryListeners = new Set<(messages: ChatMessage[]) => void>()
   const chatMessageListeners = new Set<(message: ChatMessage) => void>()
   const chatClearedListeners = new Set<() => void>()
@@ -120,7 +125,7 @@ export const createSocketIoSignalingClient = (
       roomStateListeners.forEach((cb) => cb(state))
     })
 
-    nextSocket.on('host:stream_report', (report: unknown) => {
+    nextSocket.on('host:stream_report', (report: StreamReport) => {
       streamReportListeners.forEach((cb) => cb(report))
     })
 
@@ -349,6 +354,14 @@ export const createSocketIoSignalingClient = (
     socket?.emit('host:set_files_enabled', enabled)
   }
 
+  const setRoomLocked: SignalingPort['setRoomLocked'] = (locked) => {
+    socket?.emit('host:set_room_locked', locked)
+  }
+
+  const kickViewer: SignalingPort['kickViewer'] = (enrollment) => {
+    socket?.emit('host:kick_viewer', { enrollment })
+  }
+
   const dispose: SignalingPort['dispose'] = () => {
     connectChangeListeners.clear()
     serverInfoListeners.clear()
@@ -388,6 +401,8 @@ export const createSocketIoSignalingClient = (
     addFile,
     removeFile,
     setFilesEnabled,
+    setRoomLocked,
+    kickViewer,
     dispose,
   }
 }

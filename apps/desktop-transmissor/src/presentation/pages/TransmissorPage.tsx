@@ -8,6 +8,7 @@ import { SourceSelectionGrid } from '../components/SourceSelectionGrid'
 import { StreamSettingsBar } from '../components/StreamSettingsBar'
 import { StreamingPanel } from '../components/StreamingPanel'
 import { StudioHeader } from '../components/StudioHeader'
+import { LessonHistoryModal } from '../components/LessonHistoryModal'
 import { ReportModal } from '../components/ReportModal'
 import { UpdateNotification } from '../components/UpdateNotification'
 
@@ -52,6 +53,8 @@ export const TransmissorPage = () => {
     pickAndAddFiles,
     removeFile,
     setFilesEnabled,
+    setRoomLocked,
+    kickViewer,
     screenAccess,
     requestScreenAccess,
     restartApp,
@@ -67,6 +70,7 @@ export const TransmissorPage = () => {
   } = useTransmissorController()
 
   const [showAdminQr, setShowAdminQr] = useState(false)
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false)
   const adminCopy = useCopyFeedback()
   const adminUrl = roomMode === 'institutional' && adminToken ? `${ipUrl}/admin#${adminToken}` : ''
   const isAdminQrVisible = roomMode === 'institutional' && showAdminQr
@@ -88,6 +92,7 @@ export const TransmissorPage = () => {
         isStreaming={isStreaming}
         networkName={networkName}
         onStopStream={onStopStream}
+        onOpenHistory={() => setIsHistoryModalOpen(true)}
       />
 
       <main className="flex-1 overflow-y-auto p-5">
@@ -147,6 +152,8 @@ export const TransmissorPage = () => {
               onPickAndAddFiles={pickAndAddFiles}
               onRemoveFile={removeFile}
               onSetFilesEnabled={setFilesEnabled}
+              onSetRoomLocked={setRoomLocked}
+              onKickViewer={kickViewer}
             />
           ) : (
             <div className="flex flex-col lg:flex-row gap-5 items-start">
@@ -306,6 +313,10 @@ export const TransmissorPage = () => {
           report={streamReport}
           onClose={() => setStreamReport(null)}
         />
+      )}
+
+      {isHistoryModalOpen && (
+        <LessonHistoryModal onClose={() => setIsHistoryModalOpen(false)} />
       )}
 
       <UpdateNotification />

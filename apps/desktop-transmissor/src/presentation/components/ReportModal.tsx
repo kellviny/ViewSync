@@ -1,24 +1,25 @@
-import { Clock, Download, Trophy, Users, X } from 'lucide-react'
-import { useState } from 'react'
+import {
+  Activity,
+  BookmarkCheck,
+  Check,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+  Save,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { StreamReport } from '../../domain/models/RoomState'
+import {
+  computeReportAttentionRate,
+  downloadReportCsv,
+  downloadReportTxt,
+  formatDuration,
+} from '../utils/reportExport'
 
-export type StreamReport = {
-  durationMs: number
-  averageTimeMs: number
-  minViewer: { enrollment: string; name: string; totalTimeMs: number } | null
-  maxViewer: { enrollment: string; name: string; totalTimeMs: number } | null
-  viewers: { enrollment: string; name: string; totalTimeMs: number }[]
-}
-
-const formatMs = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000)
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-
-  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`
-  if (minutes > 0) return `${minutes}m ${seconds}s`
-  return `${seconds}s`
-}
+export type { StreamReport }
 
 export const ReportModal = ({
   report,
@@ -27,41 +28,52 @@ export const ReportModal = ({
   report: StreamReport
   onClose: () => void
 }) => {
-  const [filename, setFilename] = useState('Relatorio_Aula')
+  const [title, setTitle] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
-  const handleDownload = () => {
-    const safeFilename = filename.trim() || 'Relatorio_Aula'
-    const text = `
-RELATÓRIO DE TRANSMISSÃO - VIEWSYNC
-===================================
-Duração Total: ${formatMs(report.durationMs)}
-Tempo Médio Assistido: ${formatMs(report.averageTimeMs)}
-Total de Alunos Únicos: ${report.viewers.length}
+  useEffect(() => {
+    setTitle('')
+    setIsSaving(false)
+    setIsSaved(false)
+    setSaveError(null)
+  }, [report])
 
-DESTAQUES:
-- Maior tempo: ${report.maxViewer ? `${report.maxViewer.name} (${formatMs(report.maxViewer.totalTimeMs)})` : 'Nenhum'}
-- Menor tempo: ${report.minViewer ? `${report.minViewer.name} (${formatMs(report.minViewer.totalTimeMs)})` : 'Nenhum'}
+  const attentionRate = computeReportAttentionRate(report)
+  const totalStudents = report.totalUniqueCount ?? report.viewers.length
+  const exportTitle = title.trim() || 'Relatorio_Aula'
 
-LISTA COMPLETA DE PRESENÇA:
-${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`).join('\n')}
-    `.trim()
+  const handleSaveHistory = async () => {
+    if (isSaving || isSaved) return
 
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${safeFilename}.txt`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    const saveFn = (window as any).mirrorAPI?.saveLessonHistory
+    if (typeof saveFn !== 'function') {
+      setSaveError('Histórico local disponível apenas no app desktop.')
+      return
+    }
+
+    setIsSaving(true)
+    setSaveError(null)
+    try {
+      const result = await saveFn(report, title.trim())
+      if (result && typeof result === 'object' && result.ok === false) {
+        setSaveError(result.error || 'Não foi possível salvar no histórico.')
+        return
+      }
+      setIsSaved(true)
+    } catch {
+      setSaveError('Não foi possível salvar no histórico.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
     <aside
       role="dialog"
       aria-label="Resumo da aula"
-      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3"
+      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3"
       style={{
         borderColor: 'rgba(168, 199, 250, 0.25)',
         color: 'var(--vs-text-primary)',
@@ -101,8 +113,8 @@ ${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTime
         </button>
       </div>
 
-      {/* Resumo compacto: duração + alunos + tempo médio */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Resumo compacto 2x2: duração, alunos, tempo médio, atenção */}
+      <div className="grid grid-cols-2 gap-2">
         <div
           className="rounded-xl px-2.5 py-2"
           style={{
@@ -118,7 +130,7 @@ ${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTime
             Duração
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
-            {formatMs(report.durationMs)}
+            {formatDuration(report.durationMs)}
           </span>
         </div>
 
@@ -137,7 +149,7 @@ ${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTime
             Alunos
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
-            {report.viewers.length}
+            {totalStudents}
           </span>
         </div>
 
@@ -152,34 +164,124 @@ ${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTime
             Tempo médio
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
-            {formatMs(report.averageTimeMs)}
+            {formatDuration(report.averageTimeMs)}
+          </span>
+        </div>
+
+        <div
+          className="rounded-xl px-2.5 py-2"
+          style={{
+            background: 'var(--vs-surface-container)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+          }}
+        >
+          <span
+            className="flex items-center gap-1 text-[10px]"
+            style={{ color: 'var(--vs-text-secondary)' }}
+          >
+            <Activity className="w-3 h-3" style={{ color: 'var(--vs-primary)' }} />
+            Atenção
+          </span>
+          <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
+            {attentionRate}%
           </span>
         </div>
       </div>
 
-      {/* Nome do arquivo discreto */}
-      <input
-        type="text"
-        aria-label="Nome do arquivo do relatório"
-        className="vs-input text-xs py-1.5 px-3"
-        value={filename}
-        onChange={(e) => setFilename(e.target.value)}
-        placeholder="Relatorio_Aula"
-      />
-
-      {/* Botão em pílula para baixar .txt */}
-      <button
-        type="button"
-        onClick={handleDownload}
-        className="w-full flex items-center justify-center gap-1.5 py-2 px-4 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
+      {/* Pergunta de salvamento + título opcional */}
+      <div
+        className="rounded-xl p-2.5 space-y-2"
         style={{
-          background: 'var(--vs-primary)',
-          color: 'var(--vs-on-primary)',
+          background: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 255, 255, 0.07)',
         }}
       >
-        <Download className="w-3.5 h-3.5" />
-        <span>Baixar relatório (.txt)</span>
-      </button>
+        <p className="text-[11px] font-medium text-[#e3e3e3]">
+          Deseja salvar o histórico desta aula?
+        </p>
+
+        <input
+          type="text"
+          aria-label="Título da aula (opcional)"
+          className="vs-input text-xs py-1.5 px-3"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Título da aula (opcional)"
+        />
+
+        <button
+          type="button"
+          disabled={isSaving || isSaved}
+          onClick={handleSaveHistory}
+          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:cursor-default disabled:hover:brightness-100"
+          style={
+            isSaved
+              ? {
+                  background: 'rgba(70, 211, 120, 0.16)',
+                  border: '1px solid rgba(70, 211, 120, 0.35)',
+                  color: 'var(--vs-live)',
+                }
+              : {
+                  background: 'var(--vs-primary)',
+                  color: 'var(--vs-on-primary)',
+                }
+          }
+        >
+          {isSaved ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              <span>Salvo no Histórico</span>
+            </>
+          ) : isSaving ? (
+            <>
+              <BookmarkCheck className="w-3.5 h-3.5 animate-pulse" />
+              <span>Salvando...</span>
+            </>
+          ) : (
+            <>
+              <Save className="w-3.5 h-3.5" />
+              <span>Salvar no Histórico</span>
+            </>
+          )}
+        </button>
+
+        {saveError && (
+          <p className="text-[11px] text-center" style={{ color: 'var(--vs-danger)' }}>
+            {saveError}
+          </p>
+        )}
+      </div>
+
+      {/* Botões de exportação .CSV (Excel) e .TXT */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => downloadReportCsv(report, exportTitle)}
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
+          style={{
+            background: 'rgba(70, 211, 120, 0.14)',
+            border: '1px solid rgba(70, 211, 120, 0.3)',
+            color: 'var(--vs-live)',
+          }}
+        >
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+          <span>.CSV (Excel)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => downloadReportTxt(report, exportTitle)}
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:bg-white/10 active:scale-95"
+          style={{
+            background: 'var(--vs-surface-container)',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            color: 'var(--vs-text-primary)',
+          }}
+        >
+          <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
+          <span>.TXT</span>
+        </button>
+      </div>
     </aside>
   )
 }
