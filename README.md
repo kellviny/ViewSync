@@ -26,23 +26,21 @@ Baixe a versão mais recente pronta para uso (gerada automaticamente pelo GitHub
 
 ### 🪟 Windows (x64)
 
-| Versão | Tipo | Link de Download | Descrição |
-|---|---|---|---|
-| **Padrão** | **Instalador (Setup)** | [⬇️ Baixar Setup Padrão](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Setup-Padrao-1.1.4-win-x64.exe) | Instalador com atalhos na Área de Trabalho e Menu Iniciar |
-| **Padrão** | **Portátil (Portable)** | [⬇️ Baixar Portable Padrão](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Portable-Padrao-1.1.4-win-x64.exe) | Executável único que roda sem precisar instalar |
-| **Institucional** | **Instalador (Setup)** | [⬇️ Baixar Setup Institucional](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Setup-Institucional-1.1.4-win-x64.exe) | Instalador com tema e cores institucionais |
-| **Institucional** | **Portátil (Portable)** | [⬇️ Baixar Portable Institucional](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Portable-Institucional-1.1.4-win-x64.exe) | Versão portátil com tema institucional |
+| Tipo | Link de Download | Descrição |
+|---|---|---|
+| **Instalador (Setup)** | [⬇️ Baixar Setup](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Setup-1.1.4-win-x64.exe) | Instalador único com atalhos na Área de Trabalho e Menu Iniciar |
+| **Portátil (Portable)** | [⬇️ Baixar Portable](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Portable-1.1.4-win-x64.exe) | Executável único que roda sem precisar instalar |
 
 ### 🍎 macOS
 
-| Processador | Versão | Link de Download | Observação |
-|---|---|---|---|
-| **Apple Silicon (M1/M2/M3/M4)** | **Padrão** | [⬇️ Baixar DMG Padrão (arm64)](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Padrao-1.1.4-mac-arm64.dmg) | Imagem de disco (.dmg) para chips M-series |
-| **Apple Silicon (M1/M2/M3/M4)** | **Institucional** | [⬇️ Baixar DMG Institucional (arm64)](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Institucional-1.1.4-mac-arm64.dmg) | Versão institucional para chips M-series |
-| **Intel (x64)** | **Padrão** | [⬇️ Baixar DMG Padrão (x64)](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Padrao-1.1.4-mac-x64.dmg) | Imagem de disco (.dmg) para processadores Intel |
-| **Intel (x64)** | **Institucional** | [⬇️ Baixar DMG Institucional (x64)](https://github.com/kellviny/ViewSync/releases/latest/download/LanView-Institucional-1.1.4-mac-x64.dmg) | Versão institucional para processadores Intel |
+| Processador | Link de Download | Observação |
+|---|---|---|
+| **Apple Silicon (M1/M2/M3/M4)** | [⬇️ Baixar DMG (arm64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.1.4-mac-arm64.dmg) | Imagem de disco (.dmg) para chips M-series |
+| **Intel (x64)** | [⬇️ Baixar DMG (x64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.1.4-mac-x64.dmg) | Imagem de disco (.dmg) para processadores Intel |
 
-> 💡 **Todas as Releases:** Acesse [github.com/kellviny/ViewSync/releases](https://github.com/kellviny/ViewSync/releases) para notas de lançamento, histórico e arquivos adicionais.
+> 💡 **Modo da Sala unificado:** O mesmo instalador inclui os modos **Padrão** (só nome + senha opcional) e **Institucional** (matrícula + nome), selecionáveis diretamente dentro do aplicativo antes de iniciar a transmissão.
+>
+> **Todas as Releases:** Acesse [github.com/kellviny/ViewSync/releases](https://github.com/kellviny/ViewSync/releases) para notas de lançamento, histórico e arquivos adicionais.
 
 ---
 
@@ -109,10 +107,8 @@ cd apps/desktop-transmissor
 npm run rebuild:native
 cd ../..
 
-# 4. Start the desktop application in dev mode
-npm run dev:normal
-# or for institutional branding:
-npm run dev:inst
+# 4. Start the desktop application in dev mode (choose Standard or Institutional inside the UI)
+npm run dev
 ```
 
 ---
@@ -123,45 +119,34 @@ npm run dev:inst
 
 ```bash
 # Build NSIS Installer + Portable Executable
-npm run build:normal:win
-
-# Institutional build
-npm run build:inst:win
+npm run build:win
 ```
 Outputs in `apps/desktop-transmissor/release/`:
-- `ViewSync-Setup-Padrao-1.1.4-win-x64.exe` / `ViewSync-Setup-Institucional-1.1.4-win-x64.exe` (NSIS Installer)
-- `ViewSync-Portable-Padrao-1.1.4-win-x64.exe` / `ViewSync-Portable-Institucional-1.1.4-win-x64.exe` (Standalone Portable)
+- `ViewSync-Setup-1.1.4-win-x64.exe` (NSIS Installer)
+- `ViewSync-Portable-1.1.4-win-x64.exe` (Standalone Portable)
 
-O workflow `.github/workflows/build-windows.yml` gera os mesmos executáveis no GitHub Actions — automaticamente em tags `v*` ou manualmente em **Actions › Build Windows Releases › Run workflow** (com opção de escolher a variante).
+O workflow `.github/workflows/build-windows.yml` gera os mesmos executáveis no GitHub Actions — automaticamente em tags `v*` ou manualmente em **Actions › Build Windows Releases › Run workflow**.
 
 ### macOS
 
 ```bash
-# Apple Silicon (M1/M2/M3/M4) — versão padrão
-npm run build:normal:mac:arm64
-```
+# Universal / current host architecture
+npm run build:mac
 
-```bash
-# Apple Silicon (M1/M2/M3/M4) — versão institucional
-npm run build:inst:mac:arm64
-```
+# Apple Silicon (M1/M2/M3/M4)
+npm run build:mac:arm64
 
-```bash
-# Intel (x64) — versão institucional
-npm run build:inst:mac:x64
+# Intel (x64)
+npm run build:mac:x64
 ```
 
 Saídas em `apps/desktop-transmissor/release/`:
-- `ViewSync-Institucional-1.1.4-mac-arm64.dmg`
-- `ViewSync-Padrao-1.1.4-mac-arm64.dmg`
-
-As duas variantes agora têm nomes distintos (`APP_VARIANT`), então gerar
-institucional e padrão em sequência não sobrescreve mais o DMG anterior.
+- `ViewSync-1.1.4-mac-arm64.dmg`
+- `ViewSync-1.1.4-mac-x64.dmg`
 
 O workflow `.github/workflows/build-mac.yml` gera os mesmos DMGs no GitHub
 Actions — automaticamente em tags `v*` ou manualmente em **Actions › Build
-macOS Releases › Run workflow** (com opções para escolher a variante e incluir
-ou não o build Intel).
+macOS Releases › Run workflow** (com opção de incluir ou não o build Intel).
 
 #### Permissões do macOS
 

@@ -39,18 +39,19 @@ checkFile(readmePath, 'README.md', [
     test: (c) => c.includes(`version-${currentVersion}-blue.svg`),
   },
   {
-    desc: 'Deve conter comandos de desenvolvimento (npm run dev:normal / dev:inst)',
-    test: (c) => c.includes('npm run dev:normal') && c.includes('npm run dev:inst'),
+    desc: 'Deve conter o comando unificado de desenvolvimento (npm run dev)',
+    test: (c) => c.includes('npm run dev') && !c.includes('npm run dev:normal') && !c.includes('npm run dev:inst'),
   },
   {
-    desc: 'Deve conter comandos de build Windows e macOS',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:normal:mac:arm64'),
+    desc: 'Deve conter comandos unificados de build Windows e macOS (npm run build:win / build:mac)',
+    test: (c) => c.includes('npm run build:win') && c.includes('npm run build:mac'),
   },
   {
-    desc: `Nomes dos artefatos de saída devem conter a versão atual (${currentVersion})`,
+    desc: `Nomes dos artefatos de saída devem conter a versão atual (${currentVersion}) sem variantes separadas`,
     test: (c) =>
-      (c.includes(`ViewSync-Setup-Padrao-${currentVersion}-win-x64.exe`) || c.includes(`LanView-Setup-Padrao-${currentVersion}-win-x64.exe`)) &&
-      (c.includes(`ViewSync-Portable-Padrao-${currentVersion}-win-x64.exe`) || c.includes(`LanView-Portable-Padrao-${currentVersion}-win-x64.exe`)),
+      c.includes(`ViewSync-Setup-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-Portable-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-${currentVersion}-mac-arm64.dmg`),
   },
 ])
 
@@ -65,14 +66,15 @@ checkFile(setupPath, 'SETUP.md', [
     test: (c) => c.includes('npm run rebuild:native'),
   },
   {
-    desc: 'Deve conter os comandos de build multi-plataforma',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:normal:mac') && c.includes('npm run build:linux'),
+    desc: 'Deve conter os comandos de build multi-plataforma unificados',
+    test: (c) => c.includes('npm run build:win') && c.includes('npm run build:mac') && c.includes('npm run build:linux'),
   },
   {
     desc: `Artefatos de release listados devem refletir a versão atual (${currentVersion})`,
     test: (c) =>
-      c.includes(`ViewSync-Setup-Padrao-${currentVersion}-win-x64.exe`) ||
-      c.includes(`LanView-Setup-Padrao-${currentVersion}-win-x64.exe`),
+      c.includes(`ViewSync-Setup-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-Portable-${currentVersion}-win-x64.exe`) &&
+      c.includes(`ViewSync-${currentVersion}-mac-arm64.dmg`),
   },
 ])
 
@@ -83,8 +85,8 @@ checkFile(desktopReadmePath, 'apps/desktop-transmissor/README.md', [
     test: (c) => c.includes('3001') && !c.includes('porta 3000)'),
   },
   {
-    desc: 'Deve conter comandos de build multi-plataforma',
-    test: (c) => c.includes('npm run build:normal:win') && c.includes('npm run build:linux'),
+    desc: 'Deve conter comandos de build multi-plataforma unificados',
+    test: (c) => c.includes('npm run build:win') && c.includes('npm run build:mac') && c.includes('npm run build:linux'),
   },
 ])
 

@@ -1,4 +1,5 @@
-import { Play, Shield, Zap, Globe } from 'lucide-react'
+import { Play, Shield, Users, Zap, Globe } from 'lucide-react'
+import type { RoomMode } from '../../domain/models/StreamConfig'
 
 const FPS_OPTIONS = [
   { value: 15, label: '15 FPS', desc: 'Eco' },
@@ -6,8 +7,14 @@ const FPS_OPTIONS = [
   { value: 60, label: '60 FPS', desc: 'Fluido' },
 ]
 
+const ROOM_MODE_OPTIONS: { value: RoomMode; label: string; desc: string }[] = [
+  { value: 'normal', label: 'Padrão', desc: 'Só nome' },
+  { value: 'institutional', label: 'Institucional', desc: 'Matrícula + nome' },
+]
+
 export const StreamSettingsBar = ({
   fps,
+  roomMode,
   password,
   isStreaming,
   isStarting,
@@ -15,11 +22,13 @@ export const StreamSettingsBar = ({
   networkInterfaces,
   serverIp,
   onChangeFps,
+  onChangeRoomMode,
   onChangePassword,
   onSetNetwork,
   onStartStream,
 }: {
   fps: number
+  roomMode: RoomMode
   password: string
   isStreaming: boolean
   isStarting: boolean
@@ -27,6 +36,7 @@ export const StreamSettingsBar = ({
   networkInterfaces: { name: string; ip: string }[]
   serverIp: string
   onChangeFps: (fps: number) => void
+  onChangeRoomMode: (mode: RoomMode) => void
   onChangePassword: (password: string) => void
   onSetNetwork: (ip: string, network: string) => void
   onStartStream: () => void
@@ -78,6 +88,42 @@ export const StreamSettingsBar = ({
       {/* Divider */}
       <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
 
+      {/* Room Mode Segmented Control */}
+      <div className="flex flex-col gap-1.5">
+        <label
+          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
+          style={{ color: 'var(--vs-text-muted)' }}
+        >
+          <Users className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
+          Modo da Sala
+        </label>
+        <div
+          className="flex rounded-xl overflow-hidden"
+          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+        >
+          {ROOM_MODE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={isStreaming}
+              onClick={() => onChangeRoomMode(opt.value)}
+              className="px-4 py-2 text-xs font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{
+                background: roomMode === opt.value ? 'var(--vs-accent)' : 'transparent',
+                color: roomMode === opt.value ? '#fff' : 'var(--vs-text-muted)',
+                boxShadow: roomMode === opt.value ? 'var(--vs-glow-sm)' : 'none',
+              }}
+            >
+              <span className="block leading-none">{opt.label}</span>
+              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
+
       {/* Network Select */}
       <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
         <label
@@ -111,7 +157,7 @@ export const StreamSettingsBar = ({
       </div>
 
       {/* Password Input — Hidden in institutional mode; protected against autofill in normal mode */}
-      {import.meta.env.VITE_APP_MODE !== 'institutional' && (
+      {roomMode !== 'institutional' && (
         <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
           <label
             className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
