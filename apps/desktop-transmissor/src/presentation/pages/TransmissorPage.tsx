@@ -1,11 +1,14 @@
+import { AlertCircle, Check, Copy, QrCode, Smartphone, X } from 'lucide-react'
+import { useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useTransmissorController } from '../hooks/useTransmissorController'
+import { ReportModal } from '../components/ReportModal'
 import { SourceSelectionGrid } from '../components/SourceSelectionGrid'
 import { StreamSettingsBar } from '../components/StreamSettingsBar'
 import { StreamingPanel } from '../components/StreamingPanel'
 import { StudioHeader } from '../components/StudioHeader'
-import { ReportModal } from '../components/ReportModal'
-import { Check, Copy, Shield } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+
+type PreStreamQrTab = 'ip' | 'mdns' | 'admin'
 
 export const TransmissorPage = () => {
   const {
@@ -14,6 +17,14 @@ export const TransmissorPage = () => {
     copied,
     copiedTarget,
     copyUrl,
+    statusAnnouncement,
+    streamError,
+    setStreamError,
+    updateStatus,
+    checkForUpdates,
+    downloadUpdate,
+    quitAndInstallUpdate,
+    openExternalUrl,
     fps,
     ipUrl,
     mdnsUrl,
@@ -36,6 +47,7 @@ export const TransmissorPage = () => {
     requestScreenAccess,
     restartApp,
     selectedSource,
+    serverHostname,
     serverIp,
     serverPort,
     setFps,
@@ -45,42 +57,87 @@ export const TransmissorPage = () => {
     videoRef,
   } = useTransmissorController()
 
-  const isInstitutional = appMode === 'institutional'
-  const adminUrl = adminToken ? `${ipUrl}/admin#${adminToken}` : ipUrl
-  const qrValue = isInstitutional && adminToken ? adminUrl : ipUrl
+  const [qrTab, setQrTab] = useState<PreStreamQrTab>('ip')
+
+  const effectiveHost = serverHostname || 'viewsync.local'
+  const friendlyEndpoint = `${effectiveHost}:${serverPort}`
+  const directIpEndpoint = `${serverIp}:${serverPort}`
+  const adminUrl = adminToken ? `${ipUrl}/admin#${adminToken}` : `${ipUrl}/admin`
+
+  const activeQrValue =
+    qrTab === 'mdns' ? mdnsUrl : qrTab === 'admin' ? adminUrl : ipUrl
+
   const isMdnsCopied = copied && copiedTarget === 'mdns'
   const isIpCopied = copied && copiedTarget === 'ip'
   const isAdminCopied = copied && copiedTarget === 'admin'
 
+  const qrTabs: { id: PreStreamQrTab; label: string }[] = [
+    { id: 'ip', label: 'QR Aluno (IP)' },
+    { id: 'mdns', label: 'QR Aluno (.local)' },
+    { id: 'admin', label: 'QR Professor (/admin)' },
+  ]
+
   return (
     <div
-      className="flex flex-col h-screen select-none"
-      style={{ background: 'var(--vs-bg-base)', color: 'var(--vs-text)' }}
+      data-mode={appMode}
+      className="flex flex-col h-screen select-none bg-[var(--m3-surface)] text-[var(--m3-on-surface)]"
     >
-      {/* Header — always visible; shows dual URLs and stop button when streaming */}
+      {/* Centralized polite screen-reader announcer for clipboard & updater feedback */}
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {statusAnnouncement}
+      </p>
+
       <StudioHeader
+        appMode={appMode}
         isConnected={isConnected}
         isStreaming={isStreaming}
         networkName={networkName}
         serverIp={serverIp}
         serverPort={serverPort}
+        serverHostname={effectiveHost}
         mdnsUrl={mdnsUrl}
         ipUrl={ipUrl}
         mdnsActive={mdnsActive}
+        copied={copied}
+        copiedTarget={copiedTarget}
+        updateStatus={updateStatus}
+        onCopyUrl={copyUrl}
+        onCheckForUpdates={checkForUpdates}
+        onDownloadUpdate={downloadUpdate}
+        onQuitAndInstallUpdate={quitAndInstallUpdate}
+        onOpenExternalUrl={openExternalUrl}
         onStopStream={onStopStream}
       />
 
-      <main className="flex-1 overflow-y-auto p-4">
-        <div className="max-w-5xl mx-auto space-y-4">
+      <main className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="max-w-6xl mx-auto space-y-4">
+          {streamError && (
+            <div
+              role="alert"
+              className="rounded-2xl px-4 py-3 bg-[var(--m3-warning-container)]/75 border border-[var(--m3-warning)]/35 text-xs text-[var(--m3-warning)] flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5">
+                <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0" />
+                <span>{streamError}</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dispensar aviso"
+                onClick={() => setStreamError(null)}
+                className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/20 cursor-pointer"
+              >
+                <X aria-hidden="true" className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
-          {/* Settings bar — hides itself when isStreaming */}
           <StreamSettingsBar
             appMode={appMode}
             fps={fps}
             password={password}
             isStreaming={isStreaming}
             isStarting={isStarting}
-            canStart={!!selectedSource}
+            canStart={Boolean(selectedSource)}
             networkInterfaces={networkInterfaces}
             serverIp={serverIp}
             onChangeAppMode={setAppMode}
@@ -90,7 +147,6 @@ export const TransmissorPage = () => {
             onStartStream={onStartStream}
           />
 
-          {/* Main content */}
           {isStreaming ? (
             <StreamingPanel
               appMode={appMode}
@@ -105,6 +161,7 @@ export const TransmissorPage = () => {
               adminToken={adminToken}
               roomState={roomState}
               selectedSource={selectedSource}
+              serverHostname={effectiveHost}
               serverIp={serverIp}
               serverPort={serverPort}
               sources={sources}
@@ -114,8 +171,8 @@ export const TransmissorPage = () => {
               onPrivacyShield={setPrivacyShield}
             />
           ) : (
-            <div className="flex gap-6 items-start">
-              <div className="flex-1">
+            <div className="flex flex-col lg:flex-row gap-6 items-start">
+              <div className="flex-1 min-w-0 w-full">
                 <SourceSelectionGrid
                   sources={sources}
                   selectedSource={selectedSource}
@@ -126,124 +183,175 @@ export const TransmissorPage = () => {
                 />
               </div>
 
-              {/* QR Code + Dual LAN URLs sidebar shown before starting */}
-              <div className="w-[290px] animate-fade-up shrink-0">
-                <div
-                  className="rounded-2xl p-5 flex flex-col items-center text-center gap-3.5"
-                  style={{ background: 'var(--vs-bg-card)', border: '1px solid var(--vs-border)' }}
-                >
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 border border-indigo-500/30">
-                    <Shield className="w-5 h-5 text-indigo-400" />
+              {/* Right-hand Acesso à Sala Material 3 Card */}
+              <aside
+                aria-labelledby="room-access-heading"
+                className="w-full lg:w-[320px] shrink-0 rounded-3xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/50 p-6 space-y-4"
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    aria-hidden="true"
+                    className="w-9 h-9 rounded-2xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shrink-0"
+                  >
+                    {qrTab === 'admin' ? (
+                      <Smartphone className="w-4 h-4" />
+                    ) : (
+                      <QrCode className="w-4 h-4" />
+                    )}
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white mb-1">
-                      {isInstitutional ? 'Painel do Professor' : 'Acesso da Sala'}
-                    </h3>
-                    <p className="text-[10px] text-gray-400">
-                      {isInstitutional
-                        ? 'Gerencie a sala pelo celular ou compartilhe os links abaixo'
-                        : 'Escaneie o QR Code ou use um dos links abaixo'}
+                  <div className="min-w-0">
+                    <h2
+                      id="room-access-heading"
+                      className="text-sm font-semibold text-[var(--m3-on-surface)]"
+                    >
+                      Acesso à Sala
+                    </h2>
+                    <p className="text-xs text-[var(--m3-on-surface-variant)]">
+                      Compartilhe com a turma ou abra o controle mobile
                     </p>
                   </div>
-                  <div className="p-3 bg-white rounded-xl">
-                    <QRCodeSVG value={qrValue} size={152} />
-                  </div>
+                </div>
 
-                  {isInstitutional && adminToken && (
+                {/* QR Mode Toggle Tabs */}
+                <div
+                  role="toolbar"
+                  aria-label="Selecionar destino do QR Code"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--m3-surface-container-low)] border border-[var(--m3-outline-variant)]/45"
+                >
+                  {qrTabs.map((tab) => {
+                    const active = qrTab === tab.id
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setQrTab(tab.id)}
+                        className={`m3-interactive py-1.5 px-1.5 rounded-xl text-[10px] leading-tight font-medium text-center cursor-pointer ${
+                          active
+                            ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
+                            : 'text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Crisp QR Preview */}
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="p-3.5 bg-white rounded-2xl shadow-sm">
+                    <QRCodeSVG value={activeQrValue} size={160} />
+                  </div>
+                  <p className="text-[11px] text-center text-[var(--m3-on-surface-variant)]">
+                    {qrTab === 'admin'
+                      ? 'Uso exclusivo do professor para monitorar alunos pelo celular'
+                      : qrTab === 'mdns'
+                        ? 'Ideal para iOS, macOS e notebooks na mesma rede Wi-Fi'
+                        : 'Compatível com todos os celulares Android, iOS e computadores'}
+                  </p>
+                </div>
+
+                {qrTab === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => copyUrl(adminUrl, 'admin')}
+                    className="m3-btn-tonal w-full h-9 px-3.5 text-xs font-semibold"
+                  >
+                    {isAdminCopied ? (
+                      <>
+                        <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+                        Link /admin copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy aria-hidden="true" className="w-3.5 h-3.5" />
+                        Copiar link do professor (/admin)
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {/* Dual Copyable Endpoints */}
+                <div className="pt-3 border-t border-[var(--m3-outline-variant)]/45 space-y-2.5">
+                  <span className="block text-[11px] font-medium text-[var(--m3-on-surface-variant)]">
+                    Endereços para os alunos
+                  </span>
+
+                  {/* 1. Domínio amigável (mDNS) */}
+                  <div
+                    className={`rounded-2xl px-3.5 py-2.5 bg-[var(--m3-surface-container-low)] border border-[var(--m3-outline-variant)]/55 flex items-center justify-between gap-2 ${
+                      mdnsActive ? '' : 'opacity-70'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-[11px] text-[var(--m3-on-surface-variant)]">
+                          Domínio amigável
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]">
+                          mDNS
+                        </span>
+                      </div>
+                      <span className="block text-xs font-mono font-semibold text-[var(--m3-primary)] truncate">
+                        {friendlyEndpoint}
+                      </span>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => copyUrl(adminUrl, 'admin')}
-                      className="w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      onClick={() => copyUrl(mdnsUrl, 'mdns')}
+                      aria-label={`Copiar domínio amigável ${friendlyEndpoint}`}
+                      className="m3-interactive w-8 h-8 rounded-full flex items-center justify-center text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] hover:text-[var(--m3-on-surface)] shrink-0 cursor-pointer"
                     >
-                      {isAdminCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {isAdminCopied ? 'Link Admin Copiado!' : 'Copiar Link Admin'}
+                      {isMdnsCopied ? (
+                        <Check aria-hidden="true" className="w-4 h-4 text-[var(--m3-live)]" />
+                      ) : (
+                        <Copy aria-hidden="true" className="w-4 h-4" />
+                      )}
                     </button>
-                  )}
+                  </div>
 
-                  {/* Dual Student Access URLs (mDNS + Numeric IP) */}
-                  <div className="w-full pt-2 space-y-2 text-left" style={{ borderTop: '1px solid var(--vs-border)' }}>
-                    <span className="block text-[9px] font-black uppercase tracking-widest text-center" style={{ color: 'var(--vs-text-muted)' }}>
-                      Links dos Alunos
-                    </span>
-
-                    <div
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl"
-                      style={{
-                        background: 'rgba(99,102,241,0.08)',
-                        border: '1px solid var(--vs-border-accent)',
-                        opacity: mdnsActive ? 1 : 0.65,
-                      }}
-                    >
-                      <div className="min-w-0">
-                        <span className="block text-[8px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
-                          Endereço Rápido (mDNS)
+                  {/* 2. IP Direto (Universal) */}
+                  <div className="rounded-2xl px-3.5 py-2.5 bg-[var(--m3-surface-container-low)] border border-[var(--m3-outline-variant)]/55 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-[11px] text-[var(--m3-on-surface-variant)]">
+                          IP Direto
                         </span>
-                        <span className="block text-[11px] font-mono font-black truncate" style={{ color: 'var(--vs-neon)' }}>
-                          {mdnsUrl}
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-[var(--m3-surface-container-highest)] text-[var(--m3-on-surface-variant)]">
+                          Universal
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => copyUrl(mdnsUrl, 'mdns')}
-                        title="Copiar endereço viewsync.local"
-                        className="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/10 shrink-0"
-                        style={{ color: isMdnsCopied ? 'var(--vs-neon)' : 'var(--vs-text-muted)' }}
-                      >
-                        {isMdnsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
+                      <span className="block text-xs font-mono font-semibold text-[var(--m3-on-surface)] truncate">
+                        {directIpEndpoint}
+                      </span>
                     </div>
 
-                    <div
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl"
-                      style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        border: '1px solid var(--vs-border)',
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(ipUrl, 'ip')}
+                      aria-label={`Copiar IP direto ${directIpEndpoint}`}
+                      className="m3-interactive w-8 h-8 rounded-full flex items-center justify-center text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] hover:text-[var(--m3-on-surface)] shrink-0 cursor-pointer"
                     >
-                      <div className="min-w-0">
-                        <span className="block text-[8px] font-bold uppercase tracking-wider" style={{ color: 'var(--vs-text-muted)' }}>
-                          IP Direto (Fallback)
-                        </span>
-                        <span className="block text-[11px] font-mono font-bold text-gray-300 truncate">
-                          {ipUrl}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => copyUrl(ipUrl, 'ip')}
-                        title="Copiar IP numérico"
-                        className="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/10 shrink-0"
-                        style={{ color: isIpCopied ? 'var(--vs-neon)' : 'var(--vs-text-muted)' }}
-                      >
-                        {isIpCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
+                      {isIpCopied ? (
+                        <Check aria-hidden="true" className="w-4 h-4 text-[var(--m3-live)]" />
+                      ) : (
+                        <Copy aria-hidden="true" className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 </div>
-              </div>
+              </aside>
             </div>
           )}
         </div>
       </main>
 
+      <ReportModal report={streamReport} onClose={() => setStreamReport(null)} />
 
-      {streamReport && (
-        <ReportModal
-          report={streamReport}
-          onClose={() => setStreamReport(null)}
-        />
-      )}
-
-      <footer
-        className="px-5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.3em]"
-        style={{
-          color: 'var(--vs-text-dim)',
-          borderTop: '1px solid var(--vs-border)',
-          background: 'rgba(0,0,0,0.2)',
-          fontFamily: 'var(--font-mono)',
-        }}
-      >
-        © 2026 ViewSync &bull; by Kellviny
+      <footer className="px-5 py-2 text-center text-[11px] text-[var(--m3-on-surface-variant)] border-t border-[var(--m3-outline-variant)]/35 bg-[var(--m3-surface)] shrink-0">
+        ViewSync • Transmissão Acadêmica 100% Local (Offline LAN)
       </footer>
     </div>
   )

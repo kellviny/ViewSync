@@ -1,175 +1,243 @@
-import { Activity, Radio, Square, Globe, Copy, Check } from 'lucide-react'
-import { useState } from 'react'
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  Cast,
+  Check,
+  Copy,
+  Loader2,
+  PhoneOff,
+  RefreshCw,
+  RotateCcw,
+  Wifi,
+} from 'lucide-react'
+import type { AppMode } from '../../domain/models/StreamConfig'
+import type { UpdateStatusPayload } from '../../infrastructure/types/window'
+import type { CopyTarget } from '../hooks/useTransmissorController'
+
+export type StudioHeaderProps = {
+  appMode: AppMode
+  isConnected: boolean
+  isStreaming: boolean
+  networkName: string
+  serverIp: string
+  serverPort: number
+  serverHostname: string
+  mdnsUrl: string
+  ipUrl: string
+  mdnsActive: boolean
+  copied: boolean
+  copiedTarget: CopyTarget
+  updateStatus: UpdateStatusPayload
+  onCopyUrl: (targetUrl?: string, target?: CopyTarget) => void
+  onCheckForUpdates: () => void
+  onDownloadUpdate: () => void
+  onQuitAndInstallUpdate: () => void
+  onOpenExternalUrl: (url: string) => void
+  onStopStream: () => void
+}
 
 export const StudioHeader = ({
+  appMode,
   isConnected,
   isStreaming,
   networkName,
   serverIp,
   serverPort,
+  serverHostname,
   mdnsUrl,
   ipUrl,
   mdnsActive,
+  copied,
+  copiedTarget,
+  updateStatus,
+  onCopyUrl,
+  onCheckForUpdates,
+  onDownloadUpdate,
+  onQuitAndInstallUpdate,
+  onOpenExternalUrl,
   onStopStream,
-}: {
-  isConnected: boolean
-  isStreaming: boolean
-  networkName?: string
-  serverIp?: string
-  serverPort?: number
-  mdnsUrl?: string
-  ipUrl?: string
-  mdnsActive?: boolean
-  onStopStream?: () => void
-}) => {
-  const [copiedKey, setCopiedKey] = useState<'mdns' | 'ip' | null>(null)
-  const showAddress = isConnected && serverIp && serverIp !== 'Carregando...'
-  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
-  const effectiveMdnsUrl = mdnsUrl || `http://viewsync.local:${serverPort || 3000}`
+}: StudioHeaderProps) => {
+  const isInstitutional = appMode === 'institutional'
+  const quickTarget: CopyTarget = mdnsActive ? 'mdns' : 'ip'
+  const quickUrl = mdnsActive ? mdnsUrl : ipUrl
+  const quickDisplay = mdnsActive
+    ? `${serverHostname}:${serverPort}`
+    : `${serverIp}:${serverPort}`
+  const isQuickCopied = copied && copiedTarget === quickTarget
 
-  const copyAddress = (target: string, key: 'mdns' | 'ip') => {
-    navigator.clipboard.writeText(target).then(() => {
-      setCopiedKey(key)
-      setTimeout(() => setCopiedKey(null), 2000)
-    }).catch(() => {})
+  const displayNetwork =
+    networkName && networkName !== 'Detectando...'
+      ? networkName
+      : isConnected
+        ? 'Wi-Fi / LAN'
+        : 'Conectando...'
+
+  const renderUpdatePill = () => {
+    const { state, availableVersion, percent, releaseUrl } = updateStatus
+
+    if (state === 'checking') {
+      return (
+        <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)] border border-[var(--m3-outline-variant)]/60">
+          <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin text-[var(--m3-primary)]" />
+          Verificando...
+        </span>
+      )
+    }
+
+    if (state === 'downloading') {
+      return (
+        <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-primary-container)]/65 text-[var(--m3-on-primary-container)] border border-[var(--m3-primary)]/30">
+          <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />
+          Baixando {percent ?? 0}%
+        </span>
+      )
+    }
+
+    if (state === 'downloaded') {
+      return (
+        <button
+          type="button"
+          onClick={onQuitAndInstallUpdate}
+          className="m3-interactive inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold bg-[var(--m3-live-solid)] hover:brightness-110 text-white cursor-pointer"
+        >
+          <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+          Update pronto • Reiniciar
+        </button>
+      )
+    }
+
+    if (state === 'available') {
+      const versionLabel = availableVersion ? ` v${availableVersion}` : ''
+      return (
+        <button
+          type="button"
+          onClick={onDownloadUpdate}
+          className="m3-btn-tonal h-8 px-3.5 text-xs font-semibold"
+        >
+          <ArrowDownToLine aria-hidden="true" className="w-3.5 h-3.5" />
+          Nova versão{versionLabel} • Baixar
+        </button>
+      )
+    }
+
+    if (state === 'error') {
+      return (
+        <button
+          type="button"
+          onClick={onCheckForUpdates}
+          className="m3-interactive inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-warning-container)] text-[var(--m3-warning)] border border-[var(--m3-warning)]/30 hover:brightness-110 cursor-pointer"
+        >
+          <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5" />
+          Verificar update
+        </button>
+      )
+    }
+
+    if (state === 'dev') {
+      return (
+        <button
+          type="button"
+          onClick={() => onOpenExternalUrl(releaseUrl)}
+          className="m3-interactive inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)] border border-[var(--m3-outline-variant)]/60 cursor-pointer"
+        >
+          <RefreshCw aria-hidden="true" className="w-3 h-3" />
+          Releases
+        </button>
+      )
+    }
+
+    if (state === 'not-available') {
+      return (
+        <button
+          type="button"
+          onClick={onCheckForUpdates}
+          aria-label="Aplicativo atualizado. Verificar atualizações novamente"
+          className="m3-interactive inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)] border border-[var(--m3-outline-variant)]/50 cursor-pointer"
+        >
+          <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+          Atualizado
+        </button>
+      )
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={onCheckForUpdates}
+        className="m3-interactive inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/60 cursor-pointer"
+      >
+        <RefreshCw aria-hidden="true" className="w-3 h-3" />
+        Verificar update
+      </button>
+    )
   }
 
-
   return (
-    <header
-      className="relative z-50 flex items-center justify-between px-5 py-2.5"
-      style={{
-        borderBottom: '1px solid var(--vs-border)',
-        background: 'rgba(10,10,15,0.9)',
-        backdropFilter: 'blur(20px)',
-        minHeight: '52px',
-      }}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-3 flex-shrink-0">
+    <header className="h-14 px-5 bg-[var(--m3-surface)] border-b border-[var(--m3-outline-variant)]/40 flex items-center justify-between gap-4 shrink-0">
+      {/* Left: Emblem + Brand + Mode Chip + Version */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <div
-          className="relative flex items-center justify-center w-8 h-8 rounded-xl font-black text-xs text-white"
-          style={{
-            background: 'linear-gradient(135deg, #6366F1, #4338CA)',
-            boxShadow: '0 0 14px rgba(99,102,241,0.5)',
-          }}
+          aria-hidden="true"
+          className="w-8 h-8 rounded-xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shrink-0"
         >
-          Vs
+          <Cast className="w-4 h-4" />
         </div>
-        <div>
-          <h1 className="text-sm font-bold leading-none tracking-tight text-white">
-            View<span className="font-light" style={{ color: 'var(--vs-neon)' }}>Sync</span>
-          </h1>
-        </div>
+
+        <h1 className="text-[15px] font-semibold tracking-tight text-[var(--m3-on-surface)]">
+          ViewSync
+        </h1>
+
+        <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-medium bg-[var(--m3-primary-container)]/45 text-[var(--m3-on-primary-container)] border border-[var(--m3-primary)]/25">
+          {isInstitutional ? 'Institucional' : 'Padrão'}
+        </span>
+
+        <span className="hidden sm:inline-flex items-center h-6 px-2 rounded-full font-mono text-[11px] text-[var(--m3-on-surface-variant)] bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45">
+          v{updateStatus.currentVersion}
+        </span>
       </div>
 
-      {/* Center — Dual Server Addresses (mDNS + IP) com botões de copiar */}
-      {showAddress && !isStreaming && (
-        <div
-          className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl"
-          style={{
-            background: 'rgba(99,102,241,0.08)',
-            border: '1px solid var(--vs-border-accent)',
-          }}
-        >
-          <Globe className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--vs-accent)' }} />
-          {mdnsActive !== false && (
-            <>
-              <span
-                className="text-xs font-black"
-                style={{ color: 'var(--vs-neon)', fontFamily: 'var(--font-mono)' }}
-              >
-                {effectiveMdnsUrl}
-              </span>
-              <button
-                type="button"
-                onClick={() => copyAddress(effectiveMdnsUrl, 'mdns')}
-                title={copiedKey === 'mdns' ? 'Copiado!' : 'Copiar link viewsync.local'}
-                className="p-1 rounded-md cursor-pointer transition-all duration-200 active:scale-90"
-                style={{
-                  background: copiedKey === 'mdns' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-                  color: copiedKey === 'mdns' ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
-                  border: `1px solid ${copiedKey === 'mdns' ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
-                }}
-              >
-                {copiedKey === 'mdns' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              </button>
-              <span className="text-[10px] opacity-30">|</span>
-            </>
-          )}
+      {/* Right: Updater + Network + Live URL + Stop CTA */}
+      <div className="flex items-center gap-2 shrink-0">
+        {renderUpdatePill()}
+
+        <div className="hidden md:inline-flex items-center gap-2 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] border border-[var(--m3-outline-variant)]/50">
           <span
-            className="text-xs font-bold"
-            style={{ color: 'var(--vs-text-muted)', fontFamily: 'var(--font-mono)' }}
-          >
-            {effectiveIpUrl}
-          </span>
-          <button
-            type="button"
-            onClick={() => copyAddress(effectiveIpUrl, 'ip')}
-            title={copiedKey === 'ip' ? 'Copiado!' : 'Copiar IP numérico'}
-            className="p-1 rounded-md cursor-pointer transition-all duration-200 active:scale-90"
+            aria-hidden="true"
+            className="w-2 h-2 rounded-full shrink-0"
             style={{
-              background: copiedKey === 'ip' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-              color: copiedKey === 'ip' ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
-              border: `1px solid ${copiedKey === 'ip' ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
-            }}
-          >
-            {copiedKey === 'ip' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          </button>
-        </div>
-      )}
-
-
-      {/* Right side */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {/* Network name */}
-        {networkName && networkName !== 'Detectando...' && (
-          <div
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
-            style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--vs-border)',
-              color: 'var(--vs-text-muted)',
-            }}
-          >
-            <Radio className="w-3 h-3" style={{ color: 'var(--vs-accent)' }} />
-            {networkName}
-          </div>
-        )}
-
-        {/* Status pill */}
-        <div
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
-          style={{
-            background: isConnected ? 'rgba(99,102,241,0.08)' : 'rgba(244,63,94,0.08)',
-            border: `1px solid ${isConnected ? 'rgba(99,102,241,0.25)' : 'rgba(244,63,94,0.25)'}`,
-            color: isConnected ? 'var(--vs-neon)' : 'var(--vs-danger)',
-          }}
-        >
-          <Activity className="w-3 h-3" />
-          {isConnected ? 'Server On' : 'Conectando'}
-          <span
-            className="w-1.5 h-1.5 rounded-full"
-            style={{
-              background: isConnected ? 'var(--vs-accent)' : 'var(--vs-danger)',
-              boxShadow: isConnected ? '0 0 6px var(--vs-accent-glow)' : 'none',
+              backgroundColor: isConnected ? 'var(--m3-live)' : 'var(--m3-warning)',
             }}
           />
+          <Wifi aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-on-surface-variant)]" />
+          <span className="max-w-[160px] truncate text-[var(--m3-on-surface)]">
+            {displayNetwork}
+          </span>
         </div>
 
-        {/* Stop button — only shown when streaming */}
-        {isStreaming && onStopStream && (
+        {isStreaming && serverIp !== 'Carregando...' && (
           <button
-            onClick={onStopStream}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all duration-200 active:scale-95"
-            style={{
-              background: 'rgba(244,63,94,0.12)',
-              border: '1px solid rgba(244,63,94,0.3)',
-              color: 'var(--vs-danger)',
-            }}
+            type="button"
+            onClick={() => onCopyUrl(quickUrl, quickTarget)}
+            aria-label={`Copiar endereço da sala ${quickDisplay}`}
+            className="m3-interactive hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-mono font-medium bg-[var(--m3-surface-container-high)] hover:bg-[var(--m3-surface-container-highest)] text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/60 cursor-pointer"
           >
-            <Square className="w-3 h-3 fill-current" />
-            Encerrar
+            <span>{quickDisplay}</span>
+            {isQuickCopied ? (
+              <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+            ) : (
+              <Copy aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-on-surface-variant)]" />
+            )}
+          </button>
+        )}
+
+        {isStreaming && (
+          <button
+            type="button"
+            onClick={onStopStream}
+            className="m3-interactive inline-flex items-center gap-2 bg-[#ea4335] hover:bg-[#d93025] text-white rounded-full px-4 h-9 text-xs font-medium cursor-pointer"
+          >
+            <PhoneOff aria-hidden="true" className="w-3.5 h-3.5" />
+            Encerrar transmissão
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
-import { Download, X, Clock, Users, Trophy } from 'lucide-react'
+import { Award, Clock, Download, TrendingUp, Users } from 'lucide-react'
 import { useState } from 'react'
+import { ModalDialog } from './ModalDialog'
 
 export type StreamReport = {
   durationMs: number
@@ -10,11 +11,11 @@ export type StreamReport = {
 }
 
 const formatMs = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000)
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-  
+
   if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`
   if (minutes > 0) return `${minutes}m ${seconds}s`
   return `${seconds}s`
@@ -24,12 +25,14 @@ export const ReportModal = ({
   report,
   onClose,
 }: {
-  report: StreamReport
+  report: StreamReport | null
   onClose: () => void
 }) => {
   const [filename, setFilename] = useState('Relatorio_Aula')
 
   const handleDownload = () => {
+    if (!report) return
+    const safeName = filename.trim() || 'Relatorio_Aula'
     const text = `
 RELATÓRIO DE TRANSMISSÃO - VIEWSYNC
 ===================================
@@ -42,14 +45,14 @@ DESTAQUES:
 - Menor tempo: ${report.minViewer ? `${report.minViewer.name} (${formatMs(report.minViewer.totalTimeMs)})` : 'Nenhum'}
 
 LISTA COMPLETA DE PRESENÇA:
-${report.viewers.map(v => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`).join('\n')}
+${report.viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`).join('\n')}
     `.trim()
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${filename}.txt`
+    link.download = `${safeName}.txt`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -57,67 +60,106 @@ ${report.viewers.map(v => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fade-in" style={{ background: 'rgba(2,4,10,0.85)', backdropFilter: 'blur(8px)' }}>
-      <div
-        className="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl animate-scale-in"
-        style={{
-          background: 'linear-gradient(180deg, rgba(15,19,30,0.98), rgba(8,10,16,0.98))',
-          border: '1px solid var(--vs-border-accent)',
-        }}
-      >
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--vs-border)' }}>
-          <h3 className="text-sm font-black tracking-wider uppercase text-white flex items-center gap-2">
-            <Trophy className="w-4 h-4" style={{ color: 'var(--vs-accent)' }} />
-            Resumo da Sessão
-          </h3>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-xl p-4 flex flex-col gap-1 bg-white/5 border border-white/10">
-              <span className="text-[10px] font-bold uppercase text-gray-400 flex items-center gap-1.5">
-                <Clock className="w-3 h-3 text-cyan-400" /> Duração
+    <ModalDialog
+      open={Boolean(report)}
+      onClose={onClose}
+      title="Resumo da apresentação"
+      subtitle="Estatísticas consolidadas de participação e presença"
+      icon={<Award className="w-4 h-4" />}
+      maxWidthClass="max-w-lg"
+    >
+      {report && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-2xl p-3.5 bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45 flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5">
+                <Clock aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+                Duração
               </span>
-              <span className="text-xl font-black text-white">{formatMs(report.durationMs)}</span>
+              <span className="text-base font-semibold font-mono text-[var(--m3-on-surface)]">
+                {formatMs(report.durationMs)}
+              </span>
             </div>
-            <div className="rounded-xl p-4 flex flex-col gap-1 bg-white/5 border border-white/10">
-              <span className="text-[10px] font-bold uppercase text-gray-400 flex items-center gap-1.5">
-                <Users className="w-3 h-3 text-indigo-400" /> Alunos
+
+            <div className="rounded-2xl p-3.5 bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45 flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5">
+                <TrendingUp aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+                Média ativa
               </span>
-              <span className="text-xl font-black text-white">{report.viewers.length}</span>
+              <span className="text-base font-semibold font-mono text-[var(--m3-on-surface)]">
+                {formatMs(report.averageTimeMs)}
+              </span>
+            </div>
+
+            <div className="rounded-2xl p-3.5 bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45 flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5">
+                <Users aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+                Participantes
+              </span>
+              <span className="text-base font-semibold font-mono text-[var(--m3-on-surface)]">
+                {report.viewers.length}
+              </span>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-gray-400 uppercase">Nome do Relatório para Salvar</label>
+          {(report.maxViewer || report.minViewer) && (
+            <div className="rounded-2xl p-3.5 bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45 space-y-2 text-xs">
+              {report.maxViewer && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--m3-on-surface-variant)]">Maior permanência:</span>
+                  <span className="font-medium text-[var(--m3-on-surface)] truncate">
+                    {report.maxViewer.name} ({formatMs(report.maxViewer.totalTimeMs)})
+                  </span>
+                </div>
+              )}
+              {report.minViewer && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--m3-on-surface-variant)]">Menor permanência:</span>
+                  <span className="font-medium text-[var(--m3-on-surface)] truncate">
+                    {report.minViewer.name} ({formatMs(report.minViewer.totalTimeMs)})
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="report-filename-input"
+              className="block text-xs font-medium text-[var(--m3-on-surface-variant)]"
+            >
+              Nome do arquivo para salvar
+            </label>
             <input
+              id="report-filename-input"
               type="text"
-              className="vs-input w-full bg-black/50"
+              className="m3-input"
               value={filename}
               onChange={(e) => setFilename(e.target.value)}
-              placeholder="Ex: Aula 01 - Matematica"
+              placeholder="Ex: Aula_01_Algoritmos"
             />
           </div>
 
-          <button
-            onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-black text-sm text-white transition-transform active:scale-95"
-            style={{
-              background: 'linear-gradient(135deg, #6366F1, #4338CA)',
-              boxShadow: 'var(--vs-glow-md)',
-            }}
-          >
-            <Download className="w-4 h-4" />
-            BAIXAR RELATÓRIO (.TXT)
-          </button>
+          <div className="flex items-center justify-end gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="m3-interactive h-10 px-4 rounded-full text-xs font-medium text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-highest)] hover:text-[var(--m3-on-surface)] cursor-pointer"
+            >
+              Fechar
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="m3-btn-filled h-10 px-5 text-xs"
+            >
+              <Download aria-hidden="true" className="w-4 h-4" />
+              Baixar relatório (.txt)
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </ModalDialog>
   )
 }

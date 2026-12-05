@@ -1,217 +1,330 @@
 /* ============================================================
-   ViewSync — Design System
-   Style: Cyberpunk UI + Glassmorphism | Mode: OLED Dark
-   Fonts: Fira Code (mono/data) + Fira Sans (body)
+   ViewSync — Presenter Studio Design System
+   Style: Google Material Design 3 Dark / Google Meet Studio
+   Fonts: Inter (UI) + Fira Code (Monospace / Endpoints) — 100% Offline
    ============================================================ */
-
-/* Fontes locais — funciona 100% sem internet */
-@import '@fontsource/fira-code/400.css';
-@import '@fontsource/fira-code/500.css';
-@import '@fontsource/fira-code/600.css';
-@import '@fontsource/fira-code/700.css';
-@import '@fontsource/fira-sans/300.css';
-@import '@fontsource/fira-sans/400.css';
-@import '@fontsource/fira-sans/500.css';
-@import '@fontsource/fira-sans/600.css';
-@import '@fontsource/fira-sans/700.css';
 
 @import "tailwindcss";
 
-/* ── Design Tokens ─────────────────────────────────────────── */
 :root {
-  /* Backgrounds */
-  --vs-bg-base:      #0A0A0F;
-  --vs-bg-surface:   #0F0F1A;
-  --vs-bg-elevated:  #141425;
-  --vs-bg-card:      rgba(255,255,255,0.04);
-  --vs-bg-card-hover:rgba(255,255,255,0.07);
+  color-scheme: dark;
 
-  /* Accents */
-  --vs-accent:       #6366F1; /* indigo-500 */
-  --vs-accent-dim:   rgba(99,102,241,0.2);
-  --vs-accent-glow:  rgba(99,102,241,0.4);
-  --vs-neon:         #818CF8; /* indigo-400 */
-  --vs-live:         #22D3EE; /* cyan-400 — mais cyberpunk que verde */
-  --vs-live-glow:    rgba(34,211,238,0.35);
-  --vs-danger:       #F43F5E;
-  --vs-danger-glow:  rgba(244,63,94,0.35);
+  /* Surfaces (Google Meet / Workspace Dark M3) */
+  --m3-surface: #131314;
+  --m3-surface-dim: #0b0c0e;
+  --m3-surface-container-low: #1b1b1f;
+  --m3-surface-container: #202124;
+  --m3-surface-container-high: #282a2c;
+  --m3-surface-container-highest: #333538;
 
-  /* Text */
-  --vs-text:         #F1F5F9;
-  --vs-text-muted:   #64748B;
-  --vs-text-dim:     #334155;
+  /* Default ("normal") Google Blue M3 */
+  --m3-primary: #a8c7fa;
+  --m3-on-primary: #062e6f;
+  --m3-primary-container: #0842a0;
+  --m3-on-primary-container: #d3e3fd;
 
-  /* Borders */
-  --vs-border:       rgba(255,255,255,0.06);
-  --vs-border-accent:rgba(99,102,241,0.3);
+  /* Semantic Status & Surfaces */
+  --m3-live: #81c995;
+  --m3-live-solid: #1e8e3e;
+  --m3-warning: #fdd663;
+  --m3-warning-container: #594300;
+  --m3-error: #f28b82;
+  --m3-hangup: #ea4335;
+  --m3-hangup-hover: #d93025;
 
-  /* Glows */
-  --vs-glow-sm:      0 0 12px var(--vs-accent-glow);
-  --vs-glow-md:      0 0 24px var(--vs-accent-glow), 0 0 48px rgba(99,102,241,0.15);
-  --vs-glow-live:    0 0 16px var(--vs-live-glow);
-
-  /* Radius */
-  --vs-radius:       1rem;
-  --vs-radius-sm:    0.625rem;
-  --vs-radius-lg:    1.25rem;
+  /* Content & Outlines */
+  --m3-on-surface: #e3e3e3;
+  --m3-on-surface-variant: #c4c7c5;
+  --m3-outline: #8e918f;
+  --m3-outline-variant: #444746;
 
   /* Typography */
-  --font-body:       'Fira Sans', 'Inter', system-ui, sans-serif;
-  --font-mono:       'Fira Code', 'JetBrains Mono', monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* ── Base ──────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; }
+[data-mode="institutional"] {
+  --m3-primary: #7fcfff;
+  --m3-on-primary: #003355;
+  --m3-primary-container: #004a77;
+  --m3-on-primary-container: #c2e7ff;
+}
 
-html { height: 100%; }
+/* ── Base Reset & Typography ────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
 
 body {
-  margin: 0;
-  height: 100%;
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 14px;
-  background-color: var(--vs-bg-base);
-  color: var(--vs-text);
+  line-height: 1.5;
+  background-color: var(--m3-surface);
+  color: var(--m3-on-surface);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  selection-color: var(--vs-accent);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
 }
 
 ::selection {
-  background: var(--vs-accent-dim);
-  color: var(--vs-text);
+  background-color: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
 }
 
-/* ── Scrollbar custom ──────────────────────────────────────── */
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--vs-border); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--vs-text-dim); }
-
-/* ── Glass card utility ─────────────────────────────────────── */
-.glass {
-  background: var(--vs-bg-card);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--vs-border);
+/* ── Accessible Focus Indicators ────────────────────────────── */
+:where(button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 2px;
 }
 
-.glass-accent {
-  background: var(--vs-accent-dim);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--vs-border-accent);
+/* ── Subtle Material Scrollbar ──────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-/* ── Neon text glow ─────────────────────────────────────────── */
-.neon-text {
-  color: var(--vs-neon);
-  text-shadow: 0 0 8px var(--vs-accent-glow), 0 0 20px rgba(99,102,241,0.3);
-}
-.live-text {
-  color: var(--vs-live);
-  text-shadow: 0 0 8px var(--vs-live-glow);
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-/* ── Mono utility ────────────────────────────────────────────── */
-.font-mono { font-family: var(--font-mono); }
-
-/* ── Animations ─────────────────────────────────────────────── */
-@keyframes vs-pulse-live {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--vs-live-glow); }
-  50%       { opacity: 0.7; box-shadow: 0 0 0 6px transparent; }
-}
-@keyframes vs-glow-pulse {
-  0%, 100% { box-shadow: var(--vs-glow-sm); }
-  50%       { box-shadow: var(--vs-glow-md); }
-}
-@keyframes vs-shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-@keyframes vs-fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes vs-scale-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to   { opacity: 1; transform: scale(1); }
-}
-@keyframes scanline {
-  0%   { transform: translateY(-100%); }
-  100% { transform: translateY(100vh); }
+::-webkit-scrollbar-thumb {
+  background: var(--m3-outline-variant);
+  border-radius: 9999px;
 }
 
-.animate-live    { animation: vs-pulse-live 2s ease-in-out infinite; }
-.animate-glow    { animation: vs-glow-pulse 3s ease-in-out infinite; }
-.animate-fade-up { animation: vs-fade-up 0.4s ease-out both; }
-.animate-scale-in{ animation: vs-scale-in 0.3s ease-out both; }
-
-/* ── Scanlines overlay (optional OLED effect) ────────────────── */
-.scanlines::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0,0,0,0.03) 2px,
-    rgba(0,0,0,0.03) 4px
-  );
-  pointer-events: none;
-  z-index: 0;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--m3-outline);
 }
 
-/* ── Neon border glow ────────────────────────────────────────── */
-.border-glow-accent { box-shadow: 0 0 0 1px var(--vs-border-accent), var(--vs-glow-sm); }
-.border-glow-live   { box-shadow: 0 0 0 1px rgba(34,197,94,0.3), var(--vs-glow-live); }
-
-/* ── Shimmer skeleton ─────────────────────────────────────────── */
-.shimmer {
-  background: linear-gradient(90deg, var(--vs-bg-surface) 25%, var(--vs-bg-elevated) 50%, var(--vs-bg-surface) 75%);
-  background-size: 200% 100%;
-  animation: vs-shimmer 1.5s ease-in-out infinite;
+/* ── Material 3 Component Primitives ────────────────────────── */
+.m3-card {
+  background-color: var(--m3-surface-container);
+  border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+  border-radius: 1.5rem;
 }
 
-/* ── Input base ──────────────────────────────────────────────── */
-.vs-input {
+.m3-input {
   width: 100%;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid var(--vs-border);
-  border-radius: var(--vs-radius-sm);
-  color: var(--vs-text);
-  padding: 0.625rem 0.875rem;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 0.75rem;
+  background-color: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  color: var(--m3-on-surface);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
 }
-.vs-input:focus {
-  border-color: var(--vs-accent);
-  box-shadow: 0 0 0 3px var(--vs-accent-dim);
-}
-.vs-input::placeholder { color: var(--vs-text-dim); }
-.vs-input:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ── Select base ─────────────────────────────────────────────── */
-.vs-select {
+.m3-input:hover:not(:disabled) {
+  border-color: var(--m3-outline);
+}
+
+.m3-input:focus-visible {
+  border-color: var(--m3-primary);
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 1px;
+}
+
+.m3-input::placeholder {
+  color: var(--m3-outline);
+}
+
+.m3-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.m3-select {
   appearance: none;
   -webkit-appearance: none;
-  background: rgba(255,255,255,0.03) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid var(--vs-border);
-  border-radius: var(--vs-radius-sm);
-  color: var(--vs-text);
-  padding: 0.625rem 2.25rem 0.625rem 0.875rem;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  outline: none;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 2.25rem 0 0.875rem;
+  border-radius: 0.75rem;
+  background-color: var(--m3-surface-container-low);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c4c7c5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  border: 1px solid var(--m3-outline-variant);
+  color: var(--m3-on-surface);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.vs-select:focus {
-  border-color: var(--vs-accent);
-  box-shadow: 0 0 0 3px var(--vs-accent-dim);
+
+.m3-select:hover:not(:disabled) {
+  border-color: var(--m3-outline);
 }
-.vs-select option { background: var(--vs-bg-elevated); color: var(--vs-text); }
+
+.m3-select:focus-visible {
+  border-color: var(--m3-primary);
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 1px;
+}
+
+.m3-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.m3-select option {
+  background-color: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
+}
+
+.m3-btn-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--m3-primary);
+  color: var(--m3-on-primary);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+.m3-btn-filled:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.22);
+}
+
+.m3-btn-filled:disabled {
+  background-color: var(--m3-surface-container-highest);
+  color: var(--m3-outline);
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: none;
+}
+
+.m3-btn-tonal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.m3-btn-tonal:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.m3-btn-tonal:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* ── Native <dialog> & Top-Layer Scroll Containment ─────────── */
+dialog.m3-dialog {
+  padding: 0;
+  margin: auto;
+  border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 65%, transparent);
+  border-radius: 1.75rem;
+  background-color: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+  max-height: min(88vh, 760px);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* ── Skeleton Shimmer & Reduced-Motion Transitions ──────────── */
+.m3-skeleton {
+  background-color: var(--m3-surface-container-high);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-mode] {
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  .m3-input,
+  .m3-select,
+  .m3-btn-filled,
+  .m3-btn-tonal,
+  .m3-interactive {
+    transition:
+      background-color 160ms cubic-bezier(0.2, 0, 0, 1),
+      border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+      color 160ms cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 160ms cubic-bezier(0.2, 0, 0, 1),
+      filter 160ms cubic-bezier(0.2, 0, 0, 1),
+      transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  @keyframes m3-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  @keyframes m3-dialog-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes m3-live-pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  .m3-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--m3-surface-container) 25%,
+      var(--m3-surface-container-highest) 50%,
+      var(--m3-surface-container) 75%
+    );
+    background-size: 200% 100%;
+    animation: m3-shimmer 1.6s ease-in-out infinite;
+  }
+
+  dialog.m3-dialog[open] {
+    animation: m3-dialog-enter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .m3-live-dot {
+    animation: m3-live-pulse 2s ease-in-out infinite;
+  }
+}

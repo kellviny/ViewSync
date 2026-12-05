@@ -1,55 +1,115 @@
-import { Radio } from 'lucide-react'
+import { MonitorPlay, UserRoundPen, Users, Wifi } from 'lucide-react'
 
-export const WaitingScreen = () => (
-  <div className="flex flex-col items-center justify-center gap-8 px-6 animate-fade-up">
+export type WaitingScreenProps = {
+  viewerName?: string
+  viewerEnrollment?: string
+  isInstitutional?: boolean
+  isConnected?: boolean
+  isAuthenticating?: boolean
+  networkName?: string
+  connectedCount?: number
+  onResetIdentity?: () => void
+}
 
-    {/* Ambient orb + orbital animation */}
-    <div className="relative w-32 h-32 flex items-center justify-center">
-      {/* Outer glow ring */}
-      <div className="absolute inset-0 rounded-full animate-ambient"
-        style={{
-          background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)',
-        }} />
-      {/* Mid ring */}
-      <div className="absolute inset-4 rounded-full"
-        style={{ border: '1px solid rgba(99,102,241,0.15)' }} />
-      {/* Inner ring */}
-      <div className="absolute inset-8 rounded-full"
-        style={{ border: '1px solid rgba(99,102,241,0.1)' }} />
-      {/* Center icon */}
-      <div className="relative z-10 w-16 h-16 rounded-2xl flex items-center justify-center"
-        style={{
-          background: 'rgba(99,102,241,0.1)',
-          border: '1px solid rgba(99,102,241,0.2)',
-          boxShadow: '0 0 30px rgba(99,102,241,0.2)',
-        }}>
-        <Radio className="w-7 h-7" style={{ color: 'var(--vs-neon)' }} />
+export const WaitingScreen = ({
+  viewerName,
+  viewerEnrollment,
+  isInstitutional = false,
+  isConnected = true,
+  isAuthenticating = false,
+  networkName,
+  connectedCount = 0,
+  onResetIdentity,
+}: WaitingScreenProps) => {
+  const initial = viewerName?.trim().charAt(0).toUpperCase() || 'A'
+
+  return (
+    <div className="w-full max-w-lg mx-auto px-6 py-8 flex flex-col items-center text-center gap-6 m3-animate-in">
+      {/* Subtle Tonal M3 Illustration */}
+      <div className="relative w-28 h-28 flex items-center justify-center" aria-hidden="true">
+        <div className="absolute inset-0 rounded-full bg-[var(--m3-primary-container)]/35 m3-lounge-pulse" />
+        <div className="absolute inset-3 rounded-full bg-[var(--m3-surface-container-high)] border border-[var(--m3-outline-variant)]/50" />
+        <div className="relative z-10 w-14 h-14 rounded-2xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shadow-md">
+          <MonitorPlay className="w-7 h-7" aria-hidden="true" />
+        </div>
       </div>
-      {/* Orbiting dot */}
-      <div className="absolute inset-0 flex items-center justify-center"
-        style={{ animation: 'vs-glow-orbit 4s linear infinite' }}>
-        <span className="w-2 h-2 rounded-full"
-          style={{ background: 'var(--vs-accent)', boxShadow: '0 0 8px var(--vs-accent-glow)' }} />
+
+      {/* Lounge Heading & Status */}
+      <div className="space-y-2 max-w-md">
+        <h2 className="text-xl sm:text-2xl font-semibold text-[var(--m3-on-surface)] tracking-tight">
+          {isAuthenticating
+            ? 'Entrando na transmissão ao vivo...'
+            : 'Aguardando o professor iniciar a apresentação'}
+        </h2>
+        <p className="text-sm text-[var(--m3-on-surface-variant)] leading-relaxed">
+          {isAuthenticating
+            ? 'Validando seu acesso à sala local para abrir o vídeo em tempo real.'
+            : 'Você já está conectado à sala. Assim que o compartilhamento de tela começar, a aula aparecerá automaticamente aqui.'}
+        </p>
       </div>
+
+      {/* Connected Student & LAN Info Card */}
+      <div className="w-full max-w-sm rounded-3xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/50 p-4 space-y-3">
+        {viewerName && (
+          <div className="flex items-center gap-3 text-left">
+            <div
+              className="w-10 h-10 rounded-full bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold text-sm flex items-center justify-center shrink-0"
+              aria-hidden="true"
+            >
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-[var(--m3-on-surface)] truncate">
+                {viewerName}
+              </p>
+              <p className="text-xs text-[var(--m3-on-surface-variant)] truncate">
+                {isInstitutional && viewerEnrollment ? (
+                  <span className="font-mono text-[var(--m3-primary)]">{viewerEnrollment}</span>
+                ) : (
+                  'Participante conectado'
+                )}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--m3-live-container)] text-[var(--m3-live)] shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--m3-live)]" aria-hidden="true" />
+              <span>Pronto</span>
+            </span>
+          </div>
+        )}
+
+        <div className="pt-2.5 border-t border-[var(--m3-outline-variant)]/40 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--m3-on-surface-variant)]">
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <Wifi
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isConnected ? 'text-[var(--m3-live)]' : 'text-[var(--m3-warning)]'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{networkName || 'Rede Local (LAN)'}</span>
+          </span>
+
+          {connectedCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <Users className="w-3.5 h-3.5 text-[var(--m3-primary)]" aria-hidden="true" />
+              <span>
+                {connectedCount} {connectedCount === 1 ? 'na sala' : 'na sala'}
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Action: Change Identity */}
+      {onResetIdentity && (
+        <button
+          type="button"
+          onClick={onResetIdentity}
+          className="m3-btn-tonal rounded-full px-5 min-h-11 text-sm font-medium text-[var(--m3-on-surface)]"
+        >
+          <UserRoundPen className="w-4 h-4 text-[var(--m3-primary)]" aria-hidden="true" />
+          <span>Alterar minha identificação</span>
+        </button>
+      )}
     </div>
-
-    {/* Text */}
-    <div className="text-center space-y-3 max-w-xs">
-      <h2 className="text-xl font-bold text-white tracking-tight">Sala de Aula Digital</h2>
-      <p className="text-sm font-medium leading-relaxed" style={{ color: 'var(--vs-text-muted)' }}>
-        Aguardando o professor iniciar a transmissão...
-      </p>
-      {/* Shimmer status bar */}
-      <div className="flex items-center justify-center gap-2 mt-4">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-1 rounded-full shimmer"
-            style={{
-              width: i === 1 ? '2rem' : '0.75rem',
-              animationDelay: `${i * 0.3}s`,
-              opacity: 0.5,
-            }} />
-        ))}
-      </div>
-    </div>
-  </div>
-)
+  )
+}
