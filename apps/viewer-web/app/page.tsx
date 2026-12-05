@@ -12,6 +12,7 @@ export default function ViewerPage() {
     isConnected,
     networkName,
     roomState,
+    roomMode,
     isAuthenticated,
     hasViewerIdentity,
     viewerName,
@@ -52,6 +53,7 @@ export default function ViewerPage() {
 
       {!hasViewerIdentity ? (
         <ViewerIdentityModal
+          roomMode={roomMode}
           viewerEnrollment={viewerEnrollment}
           viewerName={viewerName}
           error={identityError || error}

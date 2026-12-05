@@ -1,5 +1,6 @@
 import type {
   HostStartStreamPayload,
+  RoomMode,
   RoomPublicState,
   StreamConfig,
   ViewerJoinPayload,
@@ -18,6 +19,7 @@ export class RoomSessionState {
   }
 
   private currentHostId: string | null = null
+  private roomMode: RoomMode = 'normal'
   private roomPassword = ''
   private adminToken = Math.random().toString(36).substring(2, 15).toUpperCase()
   private activeViewers = new Set<string>() // Set of socketIds viewing the stream
@@ -36,10 +38,23 @@ export class RoomSessionState {
     return this.currentHostId === socketId
   }
 
+  public setRoomMode(mode: RoomMode): void {
+    if (!this.roomState.isStreaming) {
+      this.roomMode = mode
+    }
+  }
+
+  public getRoomMode(): RoomMode {
+    return this.roomMode
+  }
+
   public onHostStartStream(socketId: string, payload: HostStartStreamPayload): void {
     this.currentHostId = socketId
     this.activeViewers.delete(socketId)
     this.roomPassword = payload.password || ''
+    if (payload.config?.roomMode) {
+      this.roomMode = payload.config.roomMode
+    }
     this.roomState.isStreaming = true
     this.roomState.config = payload.config || null
     this.streamStartTime = Date.now()
@@ -141,6 +156,7 @@ export class RoomSessionState {
       isStreaming: this.roomState.isStreaming,
       connectedCount: viewers.length,
       activeViewersCount: this.activeViewers.size,
+      roomMode: this.roomMode,
       config: this.roomState.config,
       hostId: this.currentHostId,
       viewers,

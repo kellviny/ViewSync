@@ -71,11 +71,8 @@ cd ../..
 Você pode rodar toda a aplicação com um único comando na raiz do projeto:
 
 ```bash
-# Modo Padrão (ViewSync)
-npm run dev:normal
-
-# Modo Institucional (Customizado para instituições de ensino)
-npm run dev:inst
+# Inicia o app desktop (alterne entre Padrão e Institucional direto na barra de configurações)
+npm run dev
 ```
 
 *O comando iniciará o servidor de desenvolvimento Vite, compilará o Electron e abrirá a janela do **ViewSync Studio** automaticamente.*
@@ -96,19 +93,16 @@ Os comandos abaixo realizam o fluxo completo:
 Execute na **raiz do projeto**:
 
 ```bash
-# Gera o Instalador NSIS (.exe) E o Executável Portátil (.exe) - Modo Normal
-npm run build:normal:win
-
-# Modo Institucional
-npm run build:inst:win
+# Gera o Instalador NSIS (.exe) E o Executável Portátil (.exe)
+npm run build:win
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-Setup-Padrao-1.1.4-win-x64.exe`** / **`ViewSync-Setup-Institucional-1.1.4-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
-* **`ViewSync-Portable-Padrao-1.1.4-win-x64.exe`** / **`ViewSync-Portable-Institucional-1.1.4-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
+* **`ViewSync-Setup-1.1.4-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
+* **`ViewSync-Portable-1.1.4-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
 * **`win-unpacked/ViewSync.exe`**: Versão descompactada para testes imediatos.
 
-> As variantes institucional e padrão no Windows agora têm nomes distintos (via `APP_VARIANT`), evitando sobrescrita mútua ao gerar ambas. O workflow `.github/workflows/build-windows.yml` gera os executáveis no GitHub Actions em tags `v*` ou manualmente.
+> O mesmo instalador reúne os modos **Padrão** e **Institucional**, selecionáveis na interface do aplicativo. O workflow `.github/workflows/build-windows.yml` gera os executáveis no GitHub Actions em tags `v*` ou manualmente.
 
 ---
 
@@ -117,23 +111,18 @@ npm run build:inst:win
 Execute na **raiz do projeto** em uma máquina Mac:
 
 ```bash
+# Build padrão para macOS
+npm run build:mac
+
 # Para Macs com Apple Silicon (M1, M2, M3, M4 - ARM64)
-npm run build:normal:mac:arm64
-# ou modo institucional:
-npm run build:inst:mac:arm64
+npm run build:mac:arm64
 
 # Para Macs com processador Intel (x64)
-npm run build:normal:mac:x64
-# ou modo institucional:
-npm run build:inst:mac:x64
+npm run build:mac:x64
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-Padrao-1.1.4-mac-arm64.dmg`** / **`ViewSync-Institucional-1.1.4-mac-arm64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
-
-> As variantes institucional e padrão passaram a ter nomes distintos (via
-> `APP_VARIANT`), então gerar as duas em sequência não sobrescreve mais o DMG
-> anterior.
+* **`ViewSync-1.1.4-mac-arm64.dmg`** / **`ViewSync-1.1.4-mac-x64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
 
 #### 🔐 Permissões exigidas pelo macOS
 
@@ -183,7 +172,7 @@ diferentes com o mesmo identificador disputam a mesma linha em Ajustes, e o
 
 `.github/workflows/build-mac.yml` gera os DMGs em runners macOS — dispara
 automaticamente em tags `v*` ou manualmente em **Actions › Build macOS Releases
-› Run workflow**, onde é possível escolher a variante e incluir o build Intel.
+› Run workflow**, onde é possível incluir o build Intel.
 
 ---
 
@@ -232,12 +221,11 @@ npm run build:linux
 
 | Comando | Descrição |
 |---|---|
-| `npm run dev:normal` | Inicia o app desktop e servidor em modo de desenvolvimento |
-| `npm run dev:inst` | Inicia em modo de desenvolvimento com tema institucional |
-| `npm run build:normal:win` | Gera os executáveis para Windows (`Setup.exe` e `Portable.exe`) |
-| `npm run build:normal:mac:arm64` | Gera o `.dmg` para macOS Apple Silicon |
-| `npm run build:normal:mac:x64` | Gera o `.dmg` para macOS Intel |
-| `npm run build:inst:mac:arm64` | Gera o `.dmg` institucional para macOS Apple Silicon |
+| `npm run dev` | Inicia o app desktop e servidor em modo de desenvolvimento |
+| `npm run build:win` | Gera os executáveis para Windows (`Setup.exe` e `Portable.exe`) |
+| `npm run build:mac` | Gera o `.dmg` para macOS |
+| `npm run build:mac:arm64` | Gera o `.dmg` para macOS Apple Silicon |
+| `npm run build:mac:x64` | Gera o `.dmg` para macOS Intel |
 | `npm run build:linux` | Gera `.AppImage` e `.deb` para Linux |
 | `npm run typecheck --workspace=view-sync-desktop` | Valida todos os tipos TypeScript |
 

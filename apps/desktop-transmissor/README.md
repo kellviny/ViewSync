@@ -128,11 +128,8 @@ As informações de rede reais (`ip`, `port`, `network`) chegam pelo evento `ser
 ### Iniciando em modo dev (pela raiz do monorepo):
 
 ```bash
-# Modo padrão (ViewSync)
-npm run dev:normal
-
-# Modo institucional
-npm run dev:inst
+# Inicia o Studio (alterne entre Padrão e Institucional direto na interface)
+npm run dev
 ```
 
 O Vite compila o React e o Electron simultaneamente via `vite-plugin-electron`. A aplicação abre automaticamente.
@@ -145,15 +142,13 @@ Para gerar os instaladores e binários de produção:
 
 ```bash
 # Windows (Gera o Instalador NSIS e o Executável Portable)
-npm run build:normal:win
-# ou institucional:
-npm run build:inst:win
+npm run build:win
+
+# macOS (DMG)
+npm run build:mac
 
 # macOS Apple Silicon (M1/M2/M3/M4 - DMG)
-npm run build:normal:mac:arm64
-
-# macOS Intel (DMG)
-npm run build:normal:mac
+npm run build:mac:arm64
 
 # Linux (AppImage e .deb)
 npm run build:linux
