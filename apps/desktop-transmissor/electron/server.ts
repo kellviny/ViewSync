@@ -1,7 +1,8 @@
 import express from 'express'
-import { createServer } from 'http'
-import { Server } from 'socket.io'
+import { createServer } from 'node:http'
+import fs from 'node:fs'
 import path from 'node:path'
+import { Server, type Socket } from 'socket.io'
 import {
   APP_ROOT,
   HTTP_PORT,
@@ -12,6 +13,7 @@ import {
   RTC_MAX_PORT,
   RTC_MIN_PORT,
 } from './signaling/config'
+import { FileShareManager } from './signaling/FileShareManager'
 import { MdnsAnnouncer } from './signaling/mdns'
 import {
   getAllNetworkInterfaces,
@@ -22,18 +24,30 @@ import {
 import { RoomSessionState } from './signaling/RoomSessionState'
 import { MediasoupEngine } from './signaling/MediasoupEngine'
 import type {
+  ChatMessage,
+  ChatMode,
   ConnectWebRtcTransportPayload,
   ConsumePayload,
   HostStartStreamPayload,
   ProducePayload,
   ResumePayload,
+  SharedFile,
   ViewerJoinPayload,
 } from './signaling/types'
 
 const ENROLLMENT_PATTERN = /^(\d{4})(\d{3})([A-Z]{4})(\d{4})$/
 const SUSPICIOUS_NAME_PATTERN = /\b(teste|test|asdf|qwerty|admin|usuario|nome|zoado)\b/i
+const MAX_CHAT_MESSAGE_LENGTH = 1000
 
 const normalizeName = (name: string): string => name.replace(/\s+/g, ' ').trim()
+
+const encodeRfc5987 = (value: string): string =>
+  encodeURIComponent(value).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+
+const isLocalSocket = (socket: Socket): boolean => {
+  const addr = socket.handshake.address || ''
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'
+}
 
 const isValidInstitutionalEnrollment = (input: string): boolean => {
   if (!input) return false
@@ -95,6 +109,7 @@ const listenWithFallback = (
 const startServer = async () => {
   const mediasoupEngine = new MediasoupEngine()
   const roomSessionState = new RoomSessionState()
+  const fileShareManager = new FileShareManager()
   const mdns = new MdnsAnnouncer()
 
   await mediasoupEngine.initialize(RTC_MIN_PORT, RTC_MAX_PORT)
@@ -114,7 +129,108 @@ const startServer = async () => {
   const io = new Server(httpServer, {
     cors: { origin: '*' },
     perMessageDeflate: false,
-    maxHttpBufferSize: 1e7
+    maxHttpBufferSize: 1e7,
+  })
+
+  const canActAsHost = (socket: Socket): boolean => {
+    if (roomSessionState.isHostSocket(socket.id)) return true
+    return (
+      !roomSessionState.buildPublicState().isStreaming &&
+      isLocalSocket(socket) &&
+      !roomSessionState.getViewerIdentity(socket.id) &&
+      !roomSessionState.isAdminSocket(socket.id)
+    )
+  }
+
+  const canModerate = (socket: Socket): boolean =>
+    canActAsHost(socket) || roomSessionState.isAdminSocket(socket.id)
+
+  const buildFilesPayloadForSocket = (socket: Socket) => {
+    const enabled = roomSessionState.getFilesEnabled()
+    return {
+      enabled,
+      files: enabled || canModerate(socket) ? fileShareManager.listFiles() : [],
+    }
+  }
+
+  const broadcastFilesUpdate = () => {
+    const enabled = roomSessionState.getFilesEnabled()
+    const files = fileShareManager.listFiles()
+    if (enabled) {
+      io.emit('files:update', { enabled: true, files })
+      return
+    }
+    for (const clientSocket of io.sockets.sockets.values()) {
+      clientSocket.emit('files:update', {
+        enabled: false,
+        files: canModerate(clientSocket) ? files : [],
+      })
+    }
+  }
+
+  // Rotas de arquivos devem ser registradas antes do fallback estático/wildcard ('*')
+  expressApp.get('/api/files', (_req, res) => {
+    const enabled = roomSessionState.getFilesEnabled()
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Cache-Control', 'no-store')
+    res.json({
+      enabled,
+      files: enabled ? fileShareManager.listFiles() : [],
+    })
+  })
+
+  expressApp.get('/api/files/:id', (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    if (!roomSessionState.getFilesEnabled()) {
+      res.status(403).json({ error: 'Compartilhamento de arquivos desativado.' })
+      return
+    }
+
+    const entry = fileShareManager.getFile(req.params.id)
+    if (!entry || !fs.existsSync(entry.filePath)) {
+      res.status(404).json({ error: 'Arquivo não encontrado.' })
+      return
+    }
+
+    let fileSize = entry.meta.size
+    try {
+      const stats = fs.statSync(entry.filePath)
+      if (!stats.isFile()) {
+        res.status(404).json({ error: 'Arquivo não encontrado.' })
+        return
+      }
+      fileSize = stats.size
+    } catch {
+      res.status(404).json({ error: 'Arquivo não encontrado.' })
+      return
+    }
+
+    fileShareManager.incrementDownload(entry.meta.id)
+    broadcastFilesUpdate()
+
+    const fallbackName = entry.meta.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\;]/g, '_')
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodeRfc5987(entry.meta.name)}`
+    )
+    res.setHeader('Content-Type', entry.meta.mimeType || 'application/octet-stream')
+    res.setHeader('Content-Length', String(fileSize))
+
+    const stream = fs.createReadStream(entry.filePath)
+    stream.on('error', (err) => {
+      console.error('[Files] Erro ao ler arquivo para download:', err)
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Erro ao ler arquivo.' })
+      } else {
+        res.destroy()
+      }
+    })
+    res.on('close', () => {
+      if (!stream.destroyed) {
+        stream.destroy()
+      }
+    })
+    stream.pipe(res)
   })
 
   if (IS_PACKAGED) {
@@ -129,10 +245,9 @@ const startServer = async () => {
     // para o Vite dev server do viewer-web (porta 5174) se estiver rodando,
     // ou redireciona para a porta padrão do Next.js (3001).
     const outPath = path.join(APP_ROOT, '../viewer-web/out')
-    const fs = await import('node:fs')
     if (fs.existsSync(outPath)) {
-      const setHeaders = (res: any, path: string) => {
-        if (path.endsWith('.html')) {
+      const setHeaders = (res: express.Response, filePath: string) => {
+        if (filePath.endsWith('.html')) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
           res.setHeader('Pragma', 'no-cache')
           res.setHeader('Expires', '0')
@@ -209,8 +324,13 @@ const startServer = async () => {
           `[Viewer saiu] matrícula=${identity.enrollment} nome="${identity.name}" socket=${socket.id}`
         )
       }
+      const wasHost = roomSessionState.isHostSocket(socket.id)
 
       roomSessionState.onSocketDisconnect(socket.id)
+      if (wasHost) {
+        fileShareManager.clear()
+        broadcastFilesUpdate()
+      }
       broadcastState()
     })
 
@@ -219,6 +339,10 @@ const startServer = async () => {
     // registro do listener no renderer.
     socket.on('host:request_info', () => {
       socket.emit('server:info', buildServerInfo())
+      if (canActAsHost(socket)) {
+        socket.emit('chat:history', roomSessionState.getAllMessages())
+        socket.emit('files:update', buildFilesPayloadForSocket(socket))
+      }
     })
 
     socket.on('host:start_stream', (payload: HostStartStreamPayload, callback?: (res: { adminToken: string }) => void) => {
@@ -226,18 +350,22 @@ const startServer = async () => {
       if (callback) {
         callback({ adminToken: roomSessionState.getAdminToken() })
       }
+      socket.emit('chat:history', roomSessionState.getAllMessages())
+      socket.emit('files:update', buildFilesPayloadForSocket(socket))
       broadcastState()
     })
 
     socket.on('host:stop_stream', () => {
       const stopResult = roomSessionState.onHostStopStream(socket.id)
       if (stopResult) {
+        fileShareManager.clear()
         if (stopResult.report) {
           socket.emit('host:stream_report', stopResult.report)
         }
         // resetRoom() gera um adminToken novo: sem reemitir, o host ficaria
         // com o token antigo (ou nenhum) até reconectar.
         io.emit('server:info', buildServerInfo())
+        broadcastFilesUpdate()
         broadcastState()
       }
     })
@@ -259,10 +387,22 @@ const startServer = async () => {
       io.emit('server:info', buildServerInfo())
     })
 
-    socket.on('admin:join', (payload: { token: string }, callback) => {
-      if (roomSessionState.getAdminToken() === payload.token) {
-        callback({ success: true, state: roomSessionState.buildPublicState() })
-      } else {
+    socket.on('admin:join', (payload: { token?: string }, callback?: (res: unknown) => void) => {
+      if (payload?.token && roomSessionState.getAdminToken() === payload.token) {
+        roomSessionState.registerAdminSocket(socket.id)
+        const messages = roomSessionState.getAllMessages()
+        const filesPayload = buildFilesPayloadForSocket(socket)
+        if (typeof callback === 'function') {
+          callback({
+            success: true,
+            state: roomSessionState.buildPublicState(),
+            messages,
+            files: filesPayload,
+          })
+        }
+        socket.emit('chat:history', messages)
+        socket.emit('files:update', filesPayload)
+      } else if (typeof callback === 'function') {
         callback({ success: false, error: 'Token inválido ou sala não iniciada.' })
       }
     })
@@ -303,6 +443,8 @@ const startServer = async () => {
       )
 
       socket.emit('viewer:authorized')
+      socket.emit('chat:history', roomSessionState.getMessagesForViewer(enrollment))
+      socket.emit('files:update', buildFilesPayloadForSocket(socket))
       broadcastState()
     })
 
@@ -314,6 +456,204 @@ const startServer = async () => {
         await mediasoupEngine.syncViewerVisibility(socket.id, Boolean(isVisible))
         broadcastState()
       } catch {}
+    })
+
+    // ── Chat Duplo (Público e Privado) ──
+    socket.on(
+      'chat:send',
+      (
+        payload: { text?: string; recipient?: string },
+        callback?: (res: { ok: boolean; error?: string; message?: ChatMessage }) => void
+      ) => {
+        if (!payload || typeof payload.text !== 'string') return
+
+        const text = payload.text.trim()
+        if (!text) return
+
+        if (text.length > MAX_CHAT_MESSAGE_LENGTH) {
+          const errorMsg = `A mensagem deve ter no máximo ${MAX_CHAT_MESSAGE_LENGTH} caracteres.`
+          socket.emit('error', errorMsg)
+          if (typeof callback === 'function') callback({ ok: false, error: errorMsg })
+          return
+        }
+
+        let senderId: string
+        let senderName: string
+        let senderRole: 'host' | 'student'
+        let recipient: string
+
+        if (canModerate(socket)) {
+          senderRole = 'host'
+          senderId = 'host'
+          senderName = canActAsHost(socket) ? 'Professor' : 'Moderador'
+          const rawRecipient = typeof payload.recipient === 'string' ? payload.recipient.trim() : 'all'
+          recipient = rawRecipient || 'all'
+        } else {
+          const identity = roomSessionState.getViewerIdentity(socket.id)
+          if (!identity) return
+
+          senderRole = 'student'
+          senderId = identity.enrollment
+          senderName = identity.name
+
+          const rawRecipient = typeof payload.recipient === 'string' ? payload.recipient.trim() : 'all'
+          const requestedRecipient = rawRecipient === 'host' ? 'host' : 'all'
+
+          if (requestedRecipient === 'all' && roomSessionState.isChatPaused()) {
+            const errorMsg = 'O chat público está pausado pelo professor.'
+            socket.emit('error', errorMsg)
+            if (typeof callback === 'function') callback({ ok: false, error: errorMsg })
+            return
+          }
+
+          recipient = roomSessionState.getChatMode() === 'direct' ? 'host' : requestedRecipient
+        }
+
+        const msg = roomSessionState.addChatMessage({
+          senderId,
+          senderName,
+          senderRole,
+          recipient,
+          text,
+        })
+
+        if (typeof callback === 'function') {
+          callback({ ok: true, message: msg })
+        }
+
+        if (recipient === 'all') {
+          io.emit('chat:message', msg)
+          return
+        }
+
+        // Mensagem privada: entrega estritamente ao remetente (e suas abas), host, admins e destinatário
+        const targetSockets = new Set<string>([socket.id])
+        const hostId = roomSessionState.getHostId()
+        if (hostId) {
+          targetSockets.add(hostId)
+        }
+        for (const adminSocketId of roomSessionState.getAdminSockets()) {
+          targetSockets.add(adminSocketId)
+        }
+
+        const studentEnrollment = senderRole === 'student' ? senderId : recipient
+        for (const studentSocketId of roomSessionState.getSocketsForEnrollment(studentEnrollment)) {
+          targetSockets.add(studentSocketId)
+        }
+
+        for (const targetSocketId of targetSockets) {
+          io.to(targetSocketId).emit('chat:message', msg)
+        }
+      }
+    )
+
+    socket.on('chat:pin', (payload: string | null | { messageId?: string | null }) => {
+      if (!canModerate(socket)) return
+      const messageId =
+        typeof payload === 'string' || payload === null ? payload : payload?.messageId
+
+      if (messageId === null) {
+        const currentPinnedId = roomSessionState.getPinnedMessageId()
+        if (currentPinnedId) {
+          roomSessionState.togglePinMessage(currentPinnedId)
+          broadcastState()
+        }
+        return
+      }
+
+      if (typeof messageId !== 'string' || !messageId) return
+      roomSessionState.togglePinMessage(messageId)
+      broadcastState()
+    })
+
+    socket.on('chat:clear', () => {
+      if (!canModerate(socket)) return
+      roomSessionState.clearChat()
+      io.emit('chat:cleared')
+      broadcastState()
+    })
+
+    socket.on('chat:set_mode', (payload: ChatMode | { mode?: ChatMode }) => {
+      if (!canModerate(socket)) return
+      const mode = typeof payload === 'string' ? payload : payload?.mode
+      if (mode !== 'all' && mode !== 'direct') return
+      roomSessionState.setChatMode(mode)
+      broadcastState()
+    })
+
+    socket.on('chat:set_paused', (payload: boolean | { paused?: boolean }) => {
+      if (!canModerate(socket)) return
+      const paused = typeof payload === 'boolean' ? payload : payload?.paused
+      if (typeof paused !== 'boolean') return
+      roomSessionState.setChatPaused(paused)
+      broadcastState()
+    })
+
+    // ── Fila de Mão Levantada ──
+    socket.on('hand:toggle', (callback?: (res: { raised: boolean }) => void) => {
+      const identity = roomSessionState.getViewerIdentity(socket.id)
+      if (!identity) return
+      const raised = roomSessionState.toggleHand(identity.enrollment)
+      if (typeof callback === 'function') {
+        callback({ raised })
+      }
+      broadcastState()
+    })
+
+    socket.on('hand:lower', (payload: string | { enrollment?: string }) => {
+      if (!canModerate(socket)) return
+      const enrollment = typeof payload === 'string' ? payload : payload?.enrollment
+      if (typeof enrollment !== 'string' || !enrollment) return
+      roomSessionState.lowerHand(enrollment)
+      broadcastState()
+    })
+
+    socket.on('hand:lower_all', () => {
+      if (!canModerate(socket)) return
+      roomSessionState.lowerAllHands()
+      broadcastState()
+    })
+
+    // ── Compartilhamento de Arquivos (apenas host) ──
+    socket.on(
+      'host:add_file',
+      (
+        payload: { filePath?: string } | string,
+        callback?: (res: { file: SharedFile | null }) => void
+      ) => {
+        if (!canActAsHost(socket)) return
+        const filePath = typeof payload === 'string' ? payload : payload?.filePath
+        if (typeof filePath !== 'string' || !filePath) {
+          if (typeof callback === 'function') callback({ file: null })
+          return
+        }
+        const file = fileShareManager.addFile(filePath)
+        if (typeof callback === 'function') {
+          callback({ file })
+        }
+        if (!file) return
+        broadcastFilesUpdate()
+        broadcastState()
+      }
+    )
+
+    socket.on('host:remove_file', (payload: { fileId?: string; id?: string } | string) => {
+      if (!canActAsHost(socket)) return
+      const fileId = typeof payload === 'string' ? payload : payload?.fileId ?? payload?.id
+      if (typeof fileId !== 'string' || !fileId) return
+      const removed = fileShareManager.removeFile(fileId)
+      if (!removed) return
+      broadcastFilesUpdate()
+      broadcastState()
+    })
+
+    socket.on('host:set_files_enabled', (payload: { enabled?: boolean } | boolean) => {
+      if (!canActAsHost(socket)) return
+      const enabled = typeof payload === 'boolean' ? payload : payload?.enabled
+      if (typeof enabled !== 'boolean') return
+      roomSessionState.setFilesEnabled(enabled)
+      broadcastFilesUpdate()
+      broadcastState()
     })
 
     socket.on('mediasoup:getRouterRtpCapabilities', (callback) =>

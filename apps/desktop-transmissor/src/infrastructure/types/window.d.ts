@@ -41,6 +41,7 @@ declare global {
       installUpdate?: () => Promise<void>
       openReleasePage?: (url?: string) => Promise<void>
       onUpdateStatus?: (callback: (status: UpdateStatus) => void) => () => void
+      pickFiles: () => Promise<string[]>
     }
     ipcRenderer?: {
       on: (channel: string, listener: (...args: any[]) => void) => unknown
