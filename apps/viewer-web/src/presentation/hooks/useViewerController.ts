@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createViewerCompositionRoot } from '../../application/compositionRoot'
-import type { ChatMessage, ChatMode, RoomMode, RoomState, SharedFile } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  ChatMode,
+  RoomMode,
+  RoomState,
+  SharedFile,
+  StudentUploadResult,
+} from '../../domain/models/RoomState'
+import { postStudentUpload } from '../../infrastructure/files/studentUploadClient'
 
 const ENROLLMENT_PATTERN = /^(\d{4})(\d{3})([A-Z]{4})(\d{4})$/
 const SUSPICIOUS_NAME_PATTERN = /\b(teste|test|asdf|qwerty|admin|usuario|nome|zoado)\b/i
@@ -212,6 +220,11 @@ export const useViewerController = () => {
   const roomMode: RoomMode = roomState?.config?.roomMode ?? roomState?.roomMode ?? 'normal'
   const chatMode: ChatMode = roomState?.chatMode ?? 'all'
   const chatPaused = Boolean(roomState?.chatPaused)
+  const studentUploadsEnabled = Boolean(roomState?.studentUploadsEnabled)
+  const maxUploadSizeMb =
+    typeof roomState?.maxUploadSizeMb === 'number' && roomState.maxUploadSizeMb > 0
+      ? roomState.maxUploadSizeMb
+      : 10
   const serverOrigin = deps.signaling.getServerOrigin()
 
   useEffect(() => {
@@ -799,6 +812,30 @@ export const useViewerController = () => {
       .catch(() => {})
   }, [])
 
+  const uploadStudentFile = useCallback(
+    async (file: File): Promise<StudentUploadResult> => {
+      if (!roomStateRef.current?.studentUploadsEnabled) {
+        return {
+          ok: false,
+          error: 'O envio de atividades está desativado pelo professor no momento.',
+        }
+      }
+
+      const enrollment =
+        (viewerEnrollmentRef.current || viewerEnrollment || '').trim() || getOrCreateVisitorId()
+      const studentName = (viewerNameRef.current || viewerName || '').trim() || 'Aluno'
+
+      return postStudentUpload({
+        serverOrigin,
+        enrollment,
+        studentName,
+        file,
+        maxUploadSizeMb,
+      })
+    },
+    [maxUploadSizeMb, serverOrigin, viewerEnrollment, viewerName]
+  )
+
   const toggleFullScreen = useCallback(() => {
     const el = containerRef.current as (HTMLDivElement & {
       webkitRequestFullscreen?: () => Promise<void> | void
@@ -865,6 +902,8 @@ export const useViewerController = () => {
     isHandRaised,
     files,
     filesEnabled,
+    studentUploadsEnabled,
+    maxUploadSizeMb,
     submitViewerIdentity,
     joinRoom,
     leaveRoom: exitToIdentityGate,
@@ -872,6 +911,7 @@ export const useViewerController = () => {
     sendMessage,
     toggleHand,
     saveCurrentSlide,
+    uploadStudentFile,
     setChatDrawerOpen,
     clearSavedPins,
     forcePlay,

@@ -41,12 +41,15 @@ export default function ViewerPage() {
     isHandRaised,
     files,
     filesEnabled,
+    studentUploadsEnabled,
+    maxUploadSizeMb,
     submitViewerIdentity,
     leaveRoom,
     changeIdentity,
     sendMessage,
     toggleHand,
     saveCurrentSlide,
+    uploadStudentFile,
     setChatDrawerOpen,
     clearSavedPins,
     forcePlay,
@@ -196,6 +199,7 @@ export default function ViewerPage() {
               activeResource={activeDrawer ?? 'chat'}
               onClose={() => setDrawerState(null)}
               viewerName={viewerName}
+              viewerEnrollment={viewerEnrollment}
               currentUserIds={currentUserIds}
               messages={messages}
               pinnedMessage={pinnedMessage}
@@ -207,6 +211,9 @@ export default function ViewerPage() {
               files={files}
               filesEnabled={filesEnabled}
               serverOrigin={serverOrigin}
+              studentUploadsEnabled={studentUploadsEnabled}
+              maxUploadSizeMb={maxUploadSizeMb}
+              onUploadStudentFile={uploadStudentFile}
               savedPins={savedPins}
               onClearPins={clearSavedPins}
             />

@@ -1,6 +1,11 @@
 import { useEffect } from 'react'
 import { FolderDown, MessageSquare, NotebookPen, X } from 'lucide-react'
-import type { ChatMessage, ChatMode, SharedFile } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  ChatMode,
+  SharedFile,
+  StudentUploadResult,
+} from '../../domain/models/RoomState'
 import type { DrawerResource } from './ActionDock'
 import { ChatTab } from './ChatTab'
 import { FilesTab } from './FilesTab'
@@ -24,6 +29,10 @@ interface SideDrawerProps {
   files?: SharedFile[]
   filesEnabled?: boolean
   serverOrigin?: string
+  studentUploadsEnabled?: boolean
+  maxUploadSizeMb?: number
+  viewerEnrollment?: string
+  onUploadStudentFile?: (file: File) => Promise<StudentUploadResult>
   // Caderno
   savedPins?: ChatMessage[]
   onClearPins?: () => void
@@ -45,6 +54,10 @@ export const SideDrawer = ({
   files = [],
   filesEnabled = true,
   serverOrigin,
+  studentUploadsEnabled = false,
+  maxUploadSizeMb = 10,
+  viewerEnrollment,
+  onUploadStudentFile,
   savedPins,
   onClearPins,
 }: SideDrawerProps) => {
@@ -75,7 +88,9 @@ export const SideDrawer = ({
     files: {
       title: 'Materiais e Arquivos',
       subtitle: !filesEnabled
-        ? 'Compartilhamento desativado'
+        ? studentUploadsEnabled
+          ? 'Envio de atividades liberado'
+          : 'Compartilhamento desativado'
         : `${files.length} ${files.length === 1 ? 'arquivo disponível' : 'arquivos disponíveis'}`,
       icon: <FolderDown className="w-4 h-4" />,
     },
@@ -147,6 +162,11 @@ export const SideDrawer = ({
             files={files}
             filesEnabled={filesEnabled}
             serverOrigin={serverOrigin}
+            studentUploadsEnabled={studentUploadsEnabled}
+            maxUploadSizeMb={maxUploadSizeMb}
+            viewerName={viewerName}
+            viewerEnrollment={viewerEnrollment}
+            onUploadStudentFile={onUploadStudentFile}
           />
         )}
 
