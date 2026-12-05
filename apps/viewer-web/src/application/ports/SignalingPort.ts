@@ -29,6 +29,9 @@ export type SignalingPort = {
   /** Tenta entrar na sala com uma senha. */
   joinRoom: (password: string, identity: ViewerIdentity) => void
 
+  /** Sai da sala atual e reinicia a conexão anônima para permitir troca de identificação. */
+  leaveRoom: () => void
+
   /** Notifica o servidor sobre mudança de visibilidade da aba. */
   reportVisibility: (isVisible: boolean) => void
 

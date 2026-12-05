@@ -1,108 +1,272 @@
-import { Maximize, Minimize, Play, Users } from 'lucide-react'
-import type { RefObject } from 'react'
+import type React from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Loader2, Play } from 'lucide-react'
+
+interface VideoPlayerProps {
+  videoRef: React.RefObject<HTMLVideoElement | null>
+  containerRef: React.RefObject<HTMLDivElement | null>
+  isConnected: boolean
+  isFullScreen: boolean
+  needsForcePlay: boolean
+  keepControlsVisible?: boolean
+  onToggleFullScreen: () => void
+  onForcePlay: () => void
+  children?: React.ReactNode
+  drawer?: React.ReactNode
+}
 
 export const VideoPlayer = ({
   videoRef,
   containerRef,
-  connectedCount,
+  isConnected,
   isFullScreen,
   needsForcePlay,
+  keepControlsVisible = false,
   onToggleFullScreen,
   onForcePlay,
-  onContainerClick,
-}: {
-  videoRef: RefObject<HTMLVideoElement | null>
-  containerRef: RefObject<HTMLDivElement | null>
-  connectedCount: number
-  isFullScreen: boolean
-  needsForcePlay: boolean
-  onToggleFullScreen: () => void
-  onForcePlay: () => void
-  onContainerClick: () => void
-}) => (
-  <div
-    ref={containerRef}
-    className="relative w-full h-full group flex items-center justify-center overflow-hidden"
-    style={{ background: '#000' }}
-    onClick={onContainerClick}
-  >
-    {/* Ambient glow behind video */}
-    <div className="absolute inset-0 pointer-events-none"
-      style={{
-        background: 'radial-gradient(ellipse at center, rgba(99,102,241,0.06) 0%, transparent 70%)',
-      }} />
+  children,
+  drawer,
+}: VideoPlayerProps) => {
+  const [activityId, setActivityId] = useState(0)
+  const [hiddenForKey, setHiddenForKey] = useState('')
+  const [isBuffering, setIsBuffering] = useState(false)
+  const lastTapRef = useRef<number>(0)
 
-    {/* Status overlay */}
+  const activeControlKey = `${isFullScreen ? 'fs' : 'win'}:${activityId}`
+
+  /**
+   * Screen WakeLock: impede que a tela do notebook ou celular do aluno apague durante a aula
+   */
+  useEffect(() => {
+    let wakeLock: WakeLockSentinel | null = null
+    let cancelled = false
+
+    const requestWakeLock = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          const sentinel = await navigator.wakeLock.request('screen')
+          if (cancelled) {
+            sentinel.release().catch(() => {})
+          } else {
+            wakeLock = sentinel
+          }
+        }
+      } catch {
+        // WakeLock pode não estar disponível (ex: economia de bateria ou contexto sem HTTPS)
+      }
+    }
+
+    requestWakeLock()
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      if (wakeLock) {
+        wakeLock.release().catch(() => {})
+      }
+    }
+  }, [])
+
+  /**
+   * Atalho na tecla F para alternar tela cheia (ignorando inputs/textareas/selects)
+   */
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+
+      if ((event.key === 'f' || event.key === 'F') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        onToggleFullScreen()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onToggleFullScreen])
+
+  /**
+   * Auto-hide dos controles e doca em tela cheia após inatividade do mouse/toque
+   */
+  useEffect(() => {
+    if (!isFullScreen || keepControlsVisible || needsForcePlay) {
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setHiddenForKey(activeControlKey)
+    }, 2500)
+
+    return () => clearTimeout(timer)
+  }, [isFullScreen, keepControlsVisible, needsForcePlay, activeControlKey])
+
+  const handleActivity = useCallback(() => {
+    setActivityId((prev) => prev + 1)
+  }, [])
+
+  /**
+   * Duplo toque para alternar tela cheia em dispositivos móveis
+   */
+  const handleTouchTap = useCallback(() => {
+    const now = Date.now()
+    if (now - lastTapRef.current < 350) {
+      onToggleFullScreen()
+      lastTapRef.current = 0
+    } else {
+      lastTapRef.current = now
+    }
+  }, [onToggleFullScreen])
+
+  const controlsVisible =
+    !isFullScreen || keepControlsVisible || needsForcePlay || hiddenForKey !== activeControlKey
+
+  return (
     <div
-      id="status-overlay"
-      className={`absolute z-40 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none flex flex-col gap-2 ${isFullScreen ? 'top-4 left-4' : 'top-16 left-4'}`}
+      ref={containerRef}
+      onMouseMove={handleActivity}
+      onTouchStart={handleActivity}
+      onClick={handleActivity}
+      className={`relative flex-1 w-full h-full bg-vs-surface-stage overflow-hidden flex items-center justify-center select-none ${
+        isFullScreen ? 'rounded-none' : 'rounded-2xl ring-1 ring-white/10'
+      } ${!controlsVisible ? 'cursor-none' : ''}`}
     >
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold"
-        style={{
-          background: 'rgba(10,10,15,0.8)',
-          backdropFilter: 'blur(16px)',
-          border: '1px solid var(--vs-border)',
-        }}>
-        <Users className="w-3.5 h-3.5" style={{ color: 'var(--vs-accent)' }} />
-        <span style={{ color: 'var(--vs-text-muted)' }}>
-          <span className="text-white font-black">{connectedCount}</span> na sala
-        </span>
+      {/* Área do Vídeo WebRTC (duplo clique desktop / duplo toque mobile) */}
+      <div
+        className="w-full h-full flex items-center justify-center"
+        onDoubleClick={onToggleFullScreen}
+        onTouchEnd={handleTouchTap}
+      >
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          onWaiting={() => setIsBuffering(true)}
+          onStalled={() => setIsBuffering(true)}
+          onPlaying={() => setIsBuffering(false)}
+          onCanPlay={() => setIsBuffering(false)}
+          onLoadedData={() => setIsBuffering(false)}
+          className={`w-full h-full object-contain pointer-events-none ${
+            isFullScreen ? 'rounded-none' : 'rounded-2xl'
+          }`}
+        />
       </div>
-    </div>
 
-    {/* Video element */}
-    <video
-      ref={videoRef}
-      autoPlay
-      playsInline
-      muted
-      className="w-full h-full object-contain pointer-events-none"
-    />
+      {/* Reconexão / Sincronização discreta no topo sem piscar tela preta */}
+      {(!isConnected || isBuffering) && !needsForcePlay && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fade-in">
+          <div className="glass-panel px-4 py-2 rounded-full border border-white/15 shadow-xl flex items-center gap-2.5">
+            <Loader2 className="w-4 h-4 text-vs-primary animate-spin shrink-0" />
+            <span className="text-xs font-medium text-vs-text-primary tracking-wide">
+              {!isConnected ? 'Reconectando à sala...' : 'Sincronizando transmissão...'}
+            </span>
+          </div>
+        </div>
+      )}
 
-    {/* Force play overlay */}
-    {needsForcePlay && (
-      <div className="absolute inset-0 z-50 flex items-center justify-center animate-fade-up"
-        style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+      {/* Overlay limpo para autoplay bloqueado (needsForcePlay) */}
+      {needsForcePlay && (
+        <div
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/65 backdrop-blur-md animate-fade-in"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onForcePlay()
+            }}
+            aria-label="Iniciar reprodução da aula"
+            className="w-20 h-20 rounded-full bg-vs-primary text-vs-on-primary flex items-center justify-center shadow-2xl shadow-vs-primary/25 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+          >
+            <Play className="w-8 h-8 fill-current ml-1" />
+          </button>
+          <span className="px-4 py-1.5 rounded-full glass-panel text-xs font-medium text-vs-text-primary">
+            Toque para iniciar a transmissão
+          </span>
+        </div>
+      )}
+
+      {/* Botão de Tela Cheia quadrado estilo YouTube no canto inferior direito */}
+      <div
+        aria-hidden={!controlsVisible}
+        className={`absolute bottom-16 right-3 sm:bottom-4 sm:right-4 z-40 transition-opacity duration-300 ${
+          controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none [&_*]:!pointer-events-none'
+        }`}
+      >
         <button
-          onClick={(e) => { e.stopPropagation(); onForcePlay() }}
-          className="group/btn flex items-center justify-center w-20 h-20 rounded-full cursor-pointer transition-all duration-200 active:scale-90"
-          style={{
-            background: 'rgba(99,102,241,0.15)',
-            border: '2px solid rgba(99,102,241,0.4)',
-            boxShadow: 'var(--vs-glow-md)',
-          }}>
-          <Play className="w-8 h-8 text-white fill-white transition-transform duration-200 group-hover/btn:scale-110" />
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleFullScreen()
+          }}
+          onTouchEnd={(e) => e.stopPropagation()}
+          title={isFullScreen ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'}
+          aria-label={isFullScreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/60 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white/90 hover:text-white transition-all backdrop-blur-md shadow-lg pointer-events-auto cursor-pointer"
+        >
+          {isFullScreen ? (
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 10h4V6" />
+              <path d="M20 10h-4V6" />
+              <path d="M4 14h4v4" />
+              <path d="M20 14h-4v4" />
+            </svg>
+          ) : (
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M7 4H4v3" />
+              <path d="M17 4h3v3" />
+              <path d="M7 20H4v-3" />
+              <path d="M17 20h3v-3" />
+            </svg>
+          )}
         </button>
       </div>
-    )}
 
-    {/* Floating controls */}
-    <div
-      id="floating-controls"
-      className={`absolute z-50 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-300 ${isFullScreen ? 'bottom-6 right-6' : 'bottom-12 right-6'}`}
-    >
-      <button
-        onClick={(e) => { e.stopPropagation(); onToggleFullScreen() }}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer transition-all duration-200 active:scale-90"
-        style={{
-          background: 'rgba(10,10,15,0.85)',
-          backdropFilter: 'blur(16px)',
-          border: '1px solid var(--vs-border)',
-          color: 'var(--vs-text-muted)',
-        }}>
-        {isFullScreen
-          ? <Minimize className="w-4 h-4" />
-          : <Maximize className="w-4 h-4" />}
-        <span className="text-[10px] font-black uppercase tracking-wider hidden sm:block">
-          {isFullScreen ? 'Sair' : 'Expandir'}
-        </span>
-      </button>
+      {/* Camada de controles flutuantes (ActionDock) */}
+      <div
+        aria-hidden={!controlsVisible}
+        className={`absolute inset-0 w-full h-full pointer-events-none z-30 transition-opacity duration-300 ${
+          controlsVisible ? 'opacity-100' : 'opacity-0 [&_*]:!pointer-events-none'
+        }`}
+      >
+        {children}
+      </div>
+
+      {/* Gaveta Lateral (fora da camada de auto-hide, dentro do container fullscreen) */}
+      {drawer}
     </div>
-
-    {/* Desktop frame border */}
-    {!isFullScreen && (
-      <div className="absolute inset-0 border-[10px] pointer-events-none hidden md:block rounded-[2.5rem]"
-        style={{ borderColor: 'var(--vs-bg-base)' }} />
-    )}
-  </div>
-)
+  )
+}
