@@ -1,3 +1,4 @@
+import type { RemoteInfo } from 'node:dgram'
 import type { EventEmitter } from 'node:events'
 import net from 'node:net'
 import Bonjour from 'bonjour-service'
@@ -76,7 +77,7 @@ export class MdnsAnnouncer {
   private mdnsFailed = false
   private generation = 0
   private abortActiveProbe: (() => void) | null = null
-  private queryHandler: ((query: multicastDns.QueryPacket) => void) | null = null
+  private queryHandler: ((query: multicastDns.QueryPacket, rinfo?: RemoteInfo) => void) | null = null
 
   public getHostname(): string {
     return this.hostname
@@ -92,7 +93,7 @@ export class MdnsAnnouncer {
       this.currentPort = port
       this.hostname = DEFAULT_HOSTNAME
 
-      this.initMdnsResponder()
+      this.initMdnsResponder(ip)
       if (this.mdns && !this.mdnsFailed) {
         this.hostname = await this.resolveAvailableHostname(ip, runGeneration)
       }
@@ -104,8 +105,10 @@ export class MdnsAnnouncer {
       this.attachQueryResponder()
       this.sendHostRecord(this.currentIp, MDNS_RECORD_TTL_SECONDS)
       this.startBonjourPublisher(this.currentPort)
-    } catch {
+      console.info(`[mDNS] Anunciando http://${this.hostname}:${port} -> ${ip}`)
+    } catch (error) {
       // mDNS é best-effort: mantém o servidor operando mesmo se a porta 5353 falhar.
+      console.warn('[mDNS] Falha ao iniciar anunciador:', error)
     }
 
     return this.hostname
@@ -115,20 +118,30 @@ export class MdnsAnnouncer {
     try {
       if (!ip || ip === this.currentIp) return
       const previousIp = this.currentIp
-      this.currentIp = ip
 
-      if (this.stopped) return
+      if (this.stopped) {
+        this.currentIp = ip
+        return
+      }
 
       if (isValidIpv4(previousIp)) {
         this.sendHostRecord(previousIp, 0)
       }
+
+      if (this.currentPort > 0) {
+        void this.start(ip, this.currentPort)
+        return
+      }
+
+      this.currentIp = ip
       if (isValidIpv4(ip)) {
         this.sendHostRecord(ip, MDNS_RECORD_TTL_SECONDS)
       }
 
       this.syncBonjourIp(ip)
-    } catch {
+    } catch (error) {
       // Best-effort: troca de IP nunca deve propagar erro para o servidor.
+      console.warn('[mDNS] Falha ao atualizar IP:', error)
     }
   }
 
@@ -177,19 +190,35 @@ export class MdnsAnnouncer {
     }
   }
 
-  private initMdnsResponder(): void {
-    try {
-      const instance = multicastDns()
-      instance.on('error', () => {
+  private initMdnsResponder(ip: string): void {
+    const createInstance = (opts: multicastDns.Options) => {
+      const instance = multicastDns(opts)
+      instance.on('error', (error) => {
         this.mdnsFailed = true
+        console.warn('[mDNS] Erro no socket multicast:', error.message)
       })
       instance.on('warning', () => {
         /* ignora avisos de rede não fatais */
       })
-      this.mdns = instance
-    } catch {
+      return instance
+    }
+
+    try {
+      const baseOpts: multicastDns.Options = {
+        reuseAddr: true,
+        loopback: true,
+      }
+      try {
+        this.mdns = createInstance(
+          isValidIpv4(ip) ? { ...baseOpts, interface: ip } : baseOpts
+        )
+      } catch {
+        this.mdns = createInstance(baseOpts)
+      }
+    } catch (error) {
       this.mdns = null
       this.mdnsFailed = true
+      console.warn('[mDNS] Não foi possível inicializar responder:', error)
     }
   }
 
@@ -308,8 +337,8 @@ export class MdnsAnnouncer {
     try {
       if (!this.mdns || this.mdnsFailed) return
 
-      const handler = (query: multicastDns.QueryPacket) => {
-        this.handleQuery(query)
+      const handler = (query: multicastDns.QueryPacket, rinfo?: RemoteInfo) => {
+        this.handleQuery(query, rinfo)
       }
       this.queryHandler = handler
       this.mdns.on('query', handler)
@@ -318,7 +347,7 @@ export class MdnsAnnouncer {
     }
   }
 
-  private handleQuery(query: multicastDns.QueryPacket): void {
+  private handleQuery(query: multicastDns.QueryPacket, rinfo?: RemoteInfo): void {
     try {
       if (this.stopped || !this.mdns || !isValidIpv4(this.currentIp)) return
 
@@ -372,12 +401,17 @@ export class MdnsAnnouncer {
 
       if (answers.length === 0) return
 
-      this.mdns.respond(
-        additionals.length > 0 ? { answers, additionals } : { answers },
-        () => {
-          /* callback evita erro não tratado no socket UDP */
-        }
-      )
+      const responsePacket = additionals.length > 0 ? { answers, additionals } : { answers }
+
+      this.mdns.respond(responsePacket, () => {
+        /* callback evita erro não tratado no socket UDP */
+      })
+
+      if (rinfo?.port && rinfo.port !== 5353) {
+        this.mdns.respond(responsePacket, rinfo, () => {
+          /* resposta unicast direta para clientes QU */
+        })
+      }
     } catch {
       /* noop */
     }
@@ -407,8 +441,15 @@ export class MdnsAnnouncer {
 
   private startBonjourPublisher(port: number): void {
     try {
-      const bonjour = new Bonjour({}, () => {
+      const bonjourOpts = {
+        reuseAddr: true,
+        loopback: true,
+        ...(isValidIpv4(this.currentIp) ? { interface: this.currentIp } : {}),
+      } as Record<string, unknown>
+
+      const bonjour = new Bonjour(bonjourOpts, (error: unknown) => {
         /* erro assíncrono do Bonjour é ignorado (best-effort) */
+        if (error) console.warn('[mDNS] Erro Bonjour:', error)
       })
       this.bonjour = bonjour
 
