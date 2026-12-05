@@ -4,6 +4,7 @@ import type {
   RoomState,
   SharedFile,
   StreamReport,
+  StudentUpload,
 } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
@@ -31,6 +32,7 @@ export type SignalingPort = {
   onChatMessage?: (cb: (message: ChatMessage) => void) => () => void
   onChatCleared?: (cb: () => void) => () => void
   onFilesUpdate?: (cb: (files: SharedFile[]) => void) => () => void
+  onUploadsUpdate?: (cb: (uploads: StudentUpload[]) => void) => () => void
 
   sendChatMessage?: (text: string, recipient: 'all' | string) => void
   pinChatMessage?: (messageId: string | null) => void
@@ -42,6 +44,8 @@ export type SignalingPort = {
   addFile?: (filePath: string) => void
   removeFile?: (fileId: string) => void
   setFilesEnabled?: (enabled: boolean) => void
+  setStudentUploadsEnabled?: (enabled: boolean) => void
+  setMaxUploadSizeMb?: (mb: number) => void
   setRoomLocked?: (locked: boolean) => void
   kickViewer?: (enrollment: string) => void
 

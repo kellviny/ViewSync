@@ -5,6 +5,7 @@ import type {
   RoomState,
   SharedFile,
   StreamReport,
+  StudentUpload,
 } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
@@ -56,6 +57,7 @@ export const createSocketIoSignalingClient = (
   const chatMessageListeners = new Set<(message: ChatMessage) => void>()
   const chatClearedListeners = new Set<() => void>()
   const filesUpdateListeners = new Set<(files: SharedFile[]) => void>()
+  const uploadsUpdateListeners = new Set<(uploads: StudentUpload[]) => void>()
 
   const subscribe = <T>(listeners: Set<T>, cb: T): (() => void) => {
     listeners.add(cb)
@@ -155,6 +157,22 @@ export const createSocketIoSignalingClient = (
             ? payload.files
             : []
         filesUpdateListeners.forEach((cb) => cb(files))
+      }
+    )
+
+    nextSocket.on(
+      'uploads:update',
+      (
+        payload:
+          | StudentUpload[]
+          | { enabled?: boolean; maxUploadSizeMb?: number; uploads?: StudentUpload[] }
+      ) => {
+        const uploads = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.uploads)
+            ? payload.uploads
+            : []
+        uploadsUpdateListeners.forEach((cb) => cb(uploads))
       }
     )
 
@@ -314,6 +332,9 @@ export const createSocketIoSignalingClient = (
   const onFilesUpdate: SignalingPort['onFilesUpdate'] = (cb) =>
     subscribe(filesUpdateListeners, cb)
 
+  const onUploadsUpdate: SignalingPort['onUploadsUpdate'] = (cb) =>
+    subscribe(uploadsUpdateListeners, cb)
+
   const sendChatMessage: SignalingPort['sendChatMessage'] = (text, recipient) => {
     socket?.emit('chat:send', { text, recipient })
   }
@@ -354,6 +375,14 @@ export const createSocketIoSignalingClient = (
     socket?.emit('host:set_files_enabled', enabled)
   }
 
+  const setStudentUploadsEnabled: SignalingPort['setStudentUploadsEnabled'] = (enabled) => {
+    socket?.emit('host:set_student_uploads_enabled', enabled)
+  }
+
+  const setMaxUploadSizeMb: SignalingPort['setMaxUploadSizeMb'] = (mb) => {
+    socket?.emit('host:set_max_upload_size_mb', mb)
+  }
+
   const setRoomLocked: SignalingPort['setRoomLocked'] = (locked) => {
     socket?.emit('host:set_room_locked', locked)
   }
@@ -371,6 +400,7 @@ export const createSocketIoSignalingClient = (
     chatMessageListeners.clear()
     chatClearedListeners.clear()
     filesUpdateListeners.clear()
+    uploadsUpdateListeners.clear()
   }
 
   return {
@@ -391,6 +421,7 @@ export const createSocketIoSignalingClient = (
     onChatMessage,
     onChatCleared,
     onFilesUpdate,
+    onUploadsUpdate,
     sendChatMessage,
     pinChatMessage,
     clearChat,
@@ -401,6 +432,8 @@ export const createSocketIoSignalingClient = (
     addFile,
     removeFile,
     setFilesEnabled,
+    setStudentUploadsEnabled,
+    setMaxUploadSizeMb,
     setRoomLocked,
     kickViewer,
     dispose,

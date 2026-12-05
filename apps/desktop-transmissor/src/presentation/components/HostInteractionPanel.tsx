@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Ban,
   Download,
+  FileCheck2,
   FilePlus,
   FileText,
   FolderDown,
+  FolderOpen,
   Globe,
   Hand,
   Lock,
   MessageSquare,
-  Pause,
   Pin,
   PinOff,
-  Play,
   Send,
+  ShieldCheck,
   Trash2,
+  UploadCloud,
   X,
 } from 'lucide-react'
 import type {
   ChatMessage,
   ChatMode,
   SharedFile,
+  StagedFile,
+  StudentUpload,
   ViewerPresence,
 } from '../../domain/models/RoomState'
 
@@ -32,6 +37,10 @@ interface HostInteractionPanelProps {
   chatPaused: boolean
   files: SharedFile[]
   filesEnabled: boolean
+  stagedFiles: StagedFile[]
+  uploads: StudentUpload[]
+  studentUploadsEnabled: boolean
+  maxUploadSizeMb: number
   onSendMessage: (text: string, recipient: 'all' | string) => void
   onPinMessage: (messageId: string | null) => void
   onClearChat: () => void
@@ -39,12 +48,20 @@ interface HostInteractionPanelProps {
   onSetChatPaused: (paused: boolean) => void
   onLowerHand: (enrollment: string) => void
   onLowerAllHands: () => void
-  onPickAndAddFiles: () => void
+  onPickFilesToStage: () => void
+  onToggleStagedFile: (filePath: string) => void
+  onToggleAllStagedFiles: () => void
+  onRemoveStagedFile: (filePath: string) => void
+  onClearStagedFiles: () => void
+  onSendSelectedStagedFiles: () => void
   onRemoveFile: (fileId: string) => void
   onSetFilesEnabled: (enabled: boolean) => void
+  onSetStudentUploadsEnabled: (enabled: boolean) => void
+  onOpenUploadsFolder: () => void
 }
 
 type ActiveTab = 'chat' | 'files'
+type ChatControlState = 'disabled' | 'direct' | 'all'
 
 type ChannelItem = {
   id: string
@@ -88,6 +105,10 @@ export const HostInteractionPanel = ({
   chatPaused,
   files,
   filesEnabled,
+  stagedFiles,
+  uploads,
+  studentUploadsEnabled,
+  maxUploadSizeMb,
   onSendMessage,
   onPinMessage,
   onClearChat,
@@ -95,9 +116,16 @@ export const HostInteractionPanel = ({
   onSetChatPaused,
   onLowerHand,
   onLowerAllHands,
-  onPickAndAddFiles,
+  onPickFilesToStage,
+  onToggleStagedFile,
+  onToggleAllStagedFiles,
+  onRemoveStagedFile,
+  onClearStagedFiles,
+  onSendSelectedStagedFiles,
   onRemoveFile,
   onSetFilesEnabled,
+  onSetStudentUploadsEnabled,
+  onOpenUploadsFolder,
 }: HostInteractionPanelProps) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('chat')
   const [selectedChannel, setSelectedChannel] = useState<string>('all')
@@ -105,6 +133,23 @@ export const HostInteractionPanel = ({
   const [confirmClear, setConfirmClear] = useState(false)
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  const chatControlState: ChatControlState = chatPaused
+    ? 'disabled'
+    : chatMode === 'direct'
+      ? 'direct'
+      : 'all'
+
+  const handleSelectChatState = (nextState: ChatControlState) => {
+    if (nextState === 'disabled') {
+      onSetChatPaused(true)
+      return
+    }
+    onSetChatMode(nextState)
+    if (chatPaused) {
+      onSetChatPaused(false)
+    }
+  }
 
   // Marca como lidas as mensagens do canal aberto quando a aba Chat está ativa
   useEffect(() => {
@@ -219,6 +264,18 @@ export const HostInteractionPanel = ({
     }
   }, [activeTab, channelMessages.length, selectedChannel])
 
+  const selectedStagedCount = useMemo(
+    () => stagedFiles.filter((item) => item.selected).length,
+    [stagedFiles]
+  )
+
+  const sortedUploads = useMemo(
+    () => [...uploads].sort((a, b) => b.uploadedAt - a.uploadedAt),
+    [uploads]
+  )
+
+  const filesBadgeCount = files.length + uploads.length
+
   const handleSubmitMessage = (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = draftText.trim()
@@ -230,21 +287,16 @@ export const HostInteractionPanel = ({
   return (
     <aside
       aria-label="Interação com a turma"
-      className="glass-panel rounded-3xl border border-white/10 flex flex-col overflow-hidden h-[520px]"
-      style={{ background: '#1a1a1e' }}
+      className="bg-[#1a1a1e] rounded-3xl border border-white/10 flex flex-col overflow-hidden h-[560px]"
     >
       {/* ── Fila de Mãos Levantadas (Faixa Âmbar) ───────────────── */}
       {handQueue.length > 0 && (
         <section
           aria-label="Fila de mãos levantadas"
-          className="px-3.5 py-2.5 shrink-0 space-y-2"
-          style={{
-            background: 'rgba(249, 171, 0, 0.12)',
-            borderBottom: '1px solid rgba(249, 171, 0, 0.3)',
-          }}
+          className="px-3.5 py-2.5 shrink-0 space-y-2 bg-[#f9ab00]/10 border-b border-[#f9ab00]/30"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: '#f9ab00' }}>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#f9ab00]">
               <Hand className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {handQueue.length === 1
@@ -256,11 +308,7 @@ export const HostInteractionPanel = ({
             <button
               type="button"
               onClick={onLowerAllHands}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-              style={{
-                background: 'rgba(249, 171, 0, 0.2)',
-                color: '#f9ab00',
-              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#f9ab00]/20 text-[#f9ab00] transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
             >
               Abaixar todas
             </button>
@@ -270,20 +318,10 @@ export const HostInteractionPanel = ({
             {handQueue.map((viewer, index) => (
               <div
                 key={viewer.socketId ?? viewer.enrollment}
-                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl"
-                style={{
-                  background: '#202025',
-                  border: '1px solid rgba(249, 171, 0, 0.22)',
-                }}
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#202025] border border-[#f9ab00]/25"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <span
-                    className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0"
-                    style={{
-                      background: 'rgba(249, 171, 0, 0.18)',
-                      color: '#f9ab00',
-                    }}
-                  >
+                  <span className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0 bg-[#f9ab00]/20 text-[#f9ab00]">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -300,11 +338,7 @@ export const HostInteractionPanel = ({
                 <button
                   type="button"
                   onClick={() => onLowerHand(viewer.enrollment)}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 transition-m3 cursor-pointer hover:bg-white/10 active:scale-95"
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    color: '#e3e3e3',
-                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 bg-[#2a2a30] hover:bg-white/15 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
                 >
                   Abaixar
                 </button>
@@ -315,36 +349,21 @@ export const HostInteractionPanel = ({
       )}
 
       {/* ── Abas Chat / Arquivos ───────────────────────────────── */}
-      <div
-        className="px-3.5 pt-3 pb-2.5 shrink-0"
-        style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-      >
-        <div
-          className="grid grid-cols-2 gap-1 p-1 rounded-full"
-          style={{
-            background: '#202025',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
+      <div className="px-3.5 pt-3 pb-2.5 shrink-0 border-b border-white/10">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[#202025] border border-white/10">
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer"
-            style={{
-              background: activeTab === 'chat' ? '#a8c7fa' : 'transparent',
-              color: activeTab === 'chat' ? '#062e6f' : '#9aa0a6',
-            }}
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
+              activeTab === 'chat'
+                ? 'bg-[#a8c7fa] text-[#062e6f]'
+                : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+            }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Chat</span>
             {activeTab !== 'chat' && totalUnread > 0 && (
-              <span
-                className="px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono"
-                style={{
-                  background: '#a8c7fa',
-                  color: '#062e6f',
-                }}
-              >
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#a8c7fa] text-[#062e6f]">
                 {totalUnread}
               </span>
             )}
@@ -353,23 +372,23 @@ export const HostInteractionPanel = ({
           <button
             type="button"
             onClick={() => setActiveTab('files')}
-            className="flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer"
-            style={{
-              background: activeTab === 'files' ? '#a8c7fa' : 'transparent',
-              color: activeTab === 'files' ? '#062e6f' : '#9aa0a6',
-            }}
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
+              activeTab === 'files'
+                ? 'bg-[#a8c7fa] text-[#062e6f]'
+                : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+            }`}
           >
             <FolderDown className="w-3.5 h-3.5" />
             <span>Arquivos</span>
-            {files.length > 0 && (
+            {filesBadgeCount > 0 && (
               <span
-                className="px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono"
-                style={{
-                  background: activeTab === 'files' ? 'rgba(6, 46, 111, 0.16)' : 'rgba(255, 255, 255, 0.08)',
-                  color: activeTab === 'files' ? '#062e6f' : '#e3e3e3',
-                }}
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${
+                  activeTab === 'files'
+                    ? 'bg-[#062e6f]/15 text-[#062e6f]'
+                    : 'bg-[#2a2a30] text-[#e3e3e3]'
+                }`}
               >
-                {files.length}
+                {filesBadgeCount}
               </span>
             )}
           </button>
@@ -378,86 +397,65 @@ export const HostInteractionPanel = ({
 
       {activeTab === 'chat' ? (
         <div className="flex-1 min-h-0 flex flex-col">
-          {/* Controles rápidos do Chat */}
-          <div
-            className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-1.5 shrink-0"
-            style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}
-          >
-            <div className="flex items-center gap-1.5">
+          {/* Controles rápidos do Chat: Seletor de 3 estados + Limpar */}
+          <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/10">
+            <div
+              role="group"
+              aria-label="Modo do chat para os alunos"
+              className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#202025] border border-white/10"
+            >
               <button
                 type="button"
-                onClick={() => onSetChatMode(chatMode === 'all' ? 'direct' : 'all')}
-                title={
-                  chatMode === 'all'
-                    ? 'Chat Aberto: todos veem as mensagens públicas. Clique para alternar para Privado.'
-                    : 'Chat Privado: alunos enviam mensagens apenas para você. Clique para abrir.'
-                }
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-                style={{
-                  background:
-                    chatMode === 'direct'
-                      ? 'rgba(249, 171, 0, 0.16)'
-                      : 'rgba(168, 199, 250, 0.14)',
-                  border:
-                    chatMode === 'direct'
-                      ? '1px solid rgba(249, 171, 0, 0.35)'
-                      : '1px solid rgba(168, 199, 250, 0.25)',
-                  color: chatMode === 'direct' ? '#f9ab00' : '#a8c7fa',
-                }}
+                onClick={() => handleSelectChatState('disabled')}
+                title="Bloquear envio de mensagens pelos alunos"
+                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                  chatControlState === 'disabled'
+                    ? 'bg-[#f28b82]/20 text-[#f28b82] border border-[#f28b82]/35'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                }`}
               >
-                {chatMode === 'direct' ? (
-                  <>
-                    <Lock className="w-3 h-3" />
-                    <span>Privado</span>
-                  </>
-                ) : (
-                  <>
-                    <Globe className="w-3 h-3" />
-                    <span>Chat Aberto</span>
-                  </>
-                )}
+                <Ban className="w-3 h-3 shrink-0" />
+                <span className="truncate">Desativado</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => onSetChatPaused(!chatPaused)}
-                title={chatPaused ? 'Retomar envio de mensagens pelos alunos' : 'Pausar chat para os alunos'}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-                style={{
-                  background: chatPaused ? 'rgba(249, 171, 0, 0.18)' : '#202025',
-                  border: chatPaused
-                    ? '1px solid rgba(249, 171, 0, 0.35)'
-                    : '1px solid rgba(255, 255, 255, 0.08)',
-                  color: chatPaused ? '#f9ab00' : '#e3e3e3',
-                }}
+                onClick={() => handleSelectChatState('direct')}
+                title="Alunos enviam mensagens somente para o professor"
+                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                  chatControlState === 'direct'
+                    ? 'bg-[#f9ab00]/20 text-[#f9ab00] border border-[#f9ab00]/35'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                }`}
               >
-                {chatPaused ? (
-                  <>
-                    <Play className="w-3 h-3" />
-                    <span>Retomar</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3 h-3" />
-                    <span>Pausar</span>
-                  </>
-                )}
+                <Lock className="w-3 h-3 shrink-0" />
+                <span className="truncate">Só Professor</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectChatState('all')}
+                title="Chat aberto para toda a turma"
+                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                  chatControlState === 'all'
+                    ? 'bg-[#a8c7fa] text-[#062e6f] border border-[#a8c7fa]'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                }`}
+              >
+                <Globe className="w-3 h-3 shrink-0" />
+                <span className="truncate">Todos</span>
               </button>
             </div>
 
             {confirmClear ? (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     onClearChat()
                     setConfirmClear(false)
                   }}
-                  className="px-2 py-1 rounded-full text-[10px] font-semibold cursor-pointer transition-m3 hover:brightness-110"
-                  style={{
-                    background: 'rgba(242, 139, 130, 0.2)',
-                    color: '#f28b82',
-                  }}
+                  className="px-2 py-1 rounded-full text-[10px] font-semibold bg-[#f28b82]/20 text-[#f28b82] cursor-pointer transition-m3 hover:brightness-110"
                 >
                   Confirmar
                 </button>
@@ -465,8 +463,7 @@ export const HostInteractionPanel = ({
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   aria-label="Cancelar limpeza do chat"
-                  className="p-1 rounded-full hover:bg-white/10 cursor-pointer"
-                  style={{ color: '#9aa0a6' }}
+                  className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -477,10 +474,7 @@ export const HostInteractionPanel = ({
                 disabled={messages.length === 0}
                 onClick={() => setConfirmClear(true)}
                 title="Limpar todas as mensagens do chat"
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  color: '#f28b82',
-                }}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#f28b82] bg-[#202025] hover:bg-[#2a2a30] border border-white/10 transition-m3 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>Limpar</span>
@@ -489,10 +483,7 @@ export const HostInteractionPanel = ({
           </div>
 
           {/* Seletor de conversa multicanal */}
-          <div
-            className="px-3.5 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0"
-            style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}
-          >
+          <div className="px-3.5 py-2 flex items-center gap-1.5 overflow-x-auto shrink-0 border-b border-white/10">
             {channels.map((ch) => {
               const isSelected = selectedChannel === ch.id
               const unread = unreadByChannel[ch.id] ?? 0
@@ -501,14 +492,11 @@ export const HostInteractionPanel = ({
                   key={ch.id}
                   type="button"
                   onClick={() => setSelectedChannel(ch.id)}
-                  className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer"
-                  style={{
-                    background: isSelected ? 'rgba(168, 199, 250, 0.2)' : '#202025',
-                    border: isSelected
-                      ? '1px solid rgba(168, 199, 250, 0.45)'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
-                    color: isSelected ? '#a8c7fa' : '#e3e3e3',
-                  }}
+                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer border ${
+                    isSelected
+                      ? 'bg-[#a8c7fa]/20 border-[#a8c7fa]/45 text-[#a8c7fa]'
+                      : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10 text-[#e3e3e3]'
+                  }`}
                 >
                   {ch.id !== 'all' && (
                     <span
@@ -518,13 +506,7 @@ export const HostInteractionPanel = ({
                   )}
                   <span className="max-w-[115px] truncate">{ch.label}</span>
                   {unread > 0 && !isSelected && (
-                    <span
-                      className="px-1.5 rounded-full text-[10px] font-bold font-mono"
-                      style={{
-                        background: '#a8c7fa',
-                        color: '#062e6f',
-                      }}
-                    >
+                    <span className="px-1.5 rounded-full text-[10px] font-bold font-mono bg-[#a8c7fa] text-[#062e6f]">
                       {unread}
                     </span>
                   )}
@@ -535,17 +517,11 @@ export const HostInteractionPanel = ({
 
           {/* Mensagem Fixada */}
           {pinnedMessage && (
-            <div
-              className="mx-3.5 mt-2.5 px-3 py-2 rounded-2xl flex items-start justify-between gap-2 shrink-0"
-              style={{
-                background: 'rgba(168, 199, 250, 0.12)',
-                border: '1px solid rgba(168, 199, 250, 0.28)',
-              }}
-            >
+            <div className="mx-3.5 mt-2.5 px-3 py-2 rounded-2xl flex items-start justify-between gap-2 shrink-0 bg-[#a8c7fa]/10 border border-[#a8c7fa]/30">
               <div className="min-w-0 flex items-start gap-2">
-                <Pin className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: '#a8c7fa' }} />
+                <Pin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#a8c7fa]" />
                 <div className="min-w-0">
-                  <span className="block text-[10px] font-semibold" style={{ color: '#a8c7fa' }}>
+                  <span className="block text-[10px] font-semibold text-[#a8c7fa]">
                     Fixada • {pinnedMessage.senderRole === 'host' ? 'Professor' : pinnedMessage.senderName}
                   </span>
                   <p className="text-xs text-[#e3e3e3] line-clamp-2 break-words">
@@ -559,25 +535,17 @@ export const HostInteractionPanel = ({
                 onClick={() => onPinMessage(null)}
                 title="Desafixar mensagem"
                 aria-label="Desafixar mensagem"
-                className="p-1 rounded-full hover:bg-white/10 shrink-0 cursor-pointer"
-                style={{ color: '#9aa0a6' }}
+                className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] shrink-0 cursor-pointer"
               >
                 <PinOff className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Banner de Chat Pausado */}
+          {/* Banner de Chat Desativado */}
           {chatPaused && (
-            <div
-              className="mx-3.5 mt-2 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center shrink-0"
-              style={{
-                background: 'rgba(249, 171, 0, 0.1)',
-                border: '1px solid rgba(249, 171, 0, 0.25)',
-                color: '#f9ab00',
-              }}
-            >
-              Chat pausado para os alunos
+            <div className="mx-3.5 mt-2 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center shrink-0 bg-[#f28b82]/10 border border-[#f28b82]/30 text-[#f28b82]">
+              Chat desativado para envio dos alunos
             </div>
           )}
 
@@ -585,11 +553,11 @@ export const HostInteractionPanel = ({
           <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-2">
             {channelMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2">
-                <MessageSquare className="w-7 h-7 opacity-30" style={{ color: '#a8c7fa' }} />
+                <MessageSquare className="w-7 h-7 opacity-30 text-[#a8c7fa]" />
                 <p className="text-xs font-medium text-[#e3e3e3]/80">
                   Nenhuma mensagem {selectedChannel === 'all' ? 'na turma' : `com ${activeChannelLabel}`}
                 </p>
-                <p className="text-[11px]" style={{ color: '#9aa0a6' }}>
+                <p className="text-[11px] text-[#9aa0a6]">
                   {selectedChannel === 'all'
                     ? 'Mensagens enviadas para toda a sala aparecem aqui.'
                     : 'Use o campo abaixo para iniciar uma conversa privada.'}
@@ -602,37 +570,28 @@ export const HostInteractionPanel = ({
                 return (
                   <div
                     key={msg.id}
-                    className="group rounded-2xl px-3 py-2 space-y-1 transition-m3"
-                    style={{
-                      background: isHost ? 'rgba(168, 199, 250, 0.12)' : '#202025',
-                      border: isPinned
-                        ? '1px solid rgba(168, 199, 250, 0.45)'
-                        : '1px solid rgba(255, 255, 255, 0.06)',
-                    }}
+                    className={`group rounded-2xl px-3 py-2 space-y-1 transition-m3 border ${
+                      isHost ? 'bg-[#0842a0]/30' : 'bg-[#202025]'
+                    } ${isPinned ? 'border-[#a8c7fa]/50' : 'border-white/10'}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="text-[11px] font-semibold truncate"
-                          style={{ color: isHost ? '#a8c7fa' : '#e3e3e3' }}
+                          className={`text-[11px] font-semibold truncate ${
+                            isHost ? 'text-[#a8c7fa]' : 'text-[#e3e3e3]'
+                          }`}
                         >
                           {isHost ? 'Você (Professor)' : msg.senderName}
                         </span>
                         {msg.recipient !== 'all' && (
-                          <span
-                            className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0"
-                            style={{
-                              background: 'rgba(249, 171, 0, 0.15)',
-                              color: '#f9ab00',
-                            }}
-                          >
+                          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0 bg-[#f9ab00]/15 text-[#f9ab00]">
                             Privado
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-[10px] font-mono" style={{ color: '#9aa0a6' }}>
+                        <span className="text-[10px] font-mono text-[#9aa0a6]">
                           {formatTime(msg.timestamp)}
                         </span>
                         <button
@@ -640,10 +599,9 @@ export const HostInteractionPanel = ({
                           onClick={() => onPinMessage(isPinned ? null : msg.id)}
                           title={isPinned ? 'Desafixar mensagem' : 'Fixar mensagem'}
                           aria-label={isPinned ? 'Desafixar mensagem' : 'Fixar mensagem'}
-                          className={`p-1 rounded-full hover:bg-white/10 transition-opacity cursor-pointer ${
-                            isPinned ? 'opacity-100' : 'opacity-40 group-hover:opacity-100'
+                          className={`p-1 rounded-full hover:bg-[#2a2a30] transition-opacity cursor-pointer ${
+                            isPinned ? 'opacity-100 text-[#a8c7fa]' : 'opacity-40 group-hover:opacity-100 text-[#9aa0a6]'
                           }`}
-                          style={{ color: isPinned ? '#a8c7fa' : '#9aa0a6' }}
                         >
                           {isPinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
                         </button>
@@ -663,16 +621,9 @@ export const HostInteractionPanel = ({
           {/* Campo de envio em pílula */}
           <form
             onSubmit={handleSubmitMessage}
-            className="p-3 shrink-0"
-            style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}
+            className="p-3 shrink-0 border-t border-white/10"
           >
-            <div
-              className="flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full focus-within:border-[#a8c7fa] transition-m3"
-              style={{
-                background: '#202025',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-              }}
-            >
+            <div className="flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-[#202025] border border-white/10 focus-within:border-[#a8c7fa] transition-m3">
               <input
                 type="text"
                 maxLength={1000}
@@ -689,11 +640,7 @@ export const HostInteractionPanel = ({
                 type="submit"
                 disabled={!draftText.trim()}
                 aria-label="Enviar mensagem"
-                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  background: '#a8c7fa',
-                  color: '#062e6f',
-                }}
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-[#a8c7fa] text-[#062e6f] transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -701,24 +648,16 @@ export const HostInteractionPanel = ({
           </form>
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {/* Chave ligar/desligar + Botão adicionar arquivos */}
-          <div
-            className="p-3.5 space-y-2.5 shrink-0"
-            style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-          >
-            <div
-              className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3"
-              style={{
-                background: '#202025',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
-            >
+        <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3">
+          {/* Duas chaves claras de controle de arquivos */}
+          <div className="space-y-2">
+            {/* Chave 1: Prof -> Alunos */}
+            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202025] border border-white/10">
               <div className="min-w-0">
                 <span className="block text-xs font-semibold text-[#e3e3e3]">
-                  Compartilhar com alunos
+                  Compartilhar materiais (Prof → Alunos)
                 </span>
-                <span className="block text-[11px]" style={{ color: '#9aa0a6' }}>
+                <span className="block text-[11px] text-[#9aa0a6]">
                   {filesEnabled ? 'Downloads liberados na rede' : 'Compartilhamento pausado'}
                 </span>
               </div>
@@ -727,7 +666,7 @@ export const HostInteractionPanel = ({
                 type="button"
                 role="switch"
                 aria-checked={filesEnabled}
-                aria-label="Alternar compartilhamento de arquivos para alunos"
+                aria-label="Compartilhar materiais (Prof para Alunos)"
                 onClick={() => onSetFilesEnabled(!filesEnabled)}
                 className="w-11 h-6 rounded-full p-0.5 transition-m3 cursor-pointer shrink-0 flex items-center"
                 style={{
@@ -744,98 +683,262 @@ export const HostInteractionPanel = ({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onPickAndAddFiles}
-              className="w-full py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98]"
-              style={{
-                background: '#a8c7fa',
-                color: '#062e6f',
-              }}
-            >
-              <FilePlus className="w-4 h-4" />
-              <span>Adicionar arquivo(s)</span>
-            </button>
+            {/* Chave 2: Alunos -> Prof */}
+            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202025] border border-white/10">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#e3e3e3] truncate">
+                    Permitir entrega de arquivos (Alunos → Prof)
+                  </span>
+                </div>
+                <span className="flex items-center gap-1 text-[11px] text-[#9aa0a6] mt-0.5">
+                  <ShieldCheck className="w-3 h-3 text-[#a8c7fa] shrink-0" />
+                  <span className="truncate">
+                    Limite: {maxUploadSizeMb} MB • Executáveis bloqueados
+                  </span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={studentUploadsEnabled}
+                aria-label="Permitir entrega de arquivos (Alunos para Prof)"
+                onClick={() => onSetStudentUploadsEnabled(!studentUploadsEnabled)}
+                className="w-11 h-6 rounded-full p-0.5 transition-m3 cursor-pointer shrink-0 flex items-center"
+                style={{
+                  background: studentUploadsEnabled ? '#46d378' : 'rgba(255, 255, 255, 0.16)',
+                  justifyContent: studentUploadsEnabled ? 'flex-end' : 'flex-start',
+                }}
+              >
+                <span
+                  className="w-5 h-5 rounded-full shadow-sm transition-m3"
+                  style={{
+                    background: studentUploadsEnabled ? '#052e16' : '#e3e3e3',
+                  }}
+                />
+              </button>
+            </div>
           </div>
 
-          {/* Lista de arquivos compartilhados */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-2">
-            {files.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2">
-                <FolderDown className="w-7 h-7 opacity-30" style={{ color: '#a8c7fa' }} />
-                <p className="text-xs font-medium text-[#e3e3e3]/80">
-                  Nenhum arquivo compartilhado
-                </p>
-                <p className="text-[11px]" style={{ color: '#9aa0a6' }}>
-                  Adicione slides, PDFs ou códigos para os alunos baixarem diretamente pela rede local.
-                </p>
-              </div>
-            ) : (
-              files.map((file) => (
-                <div
-                  key={file.id}
-                  className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5"
-                  style={{
-                    background: '#202025',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                  }}
-                >
-                  <div className="min-w-0 flex items-center gap-2.5">
-                    <div
-                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                      style={{
-                        background: 'rgba(168, 199, 250, 0.14)',
-                        color: '#a8c7fa',
-                      }}
-                    >
-                      <FileText className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span
-                        className="block text-xs font-medium text-[#e3e3e3] truncate"
-                        title={file.name}
-                      >
-                        {file.name}
-                      </span>
-                      <div className="flex items-center gap-2 text-[11px]" style={{ color: '#9aa0a6' }}>
-                        <span className="font-mono">{formatFileSize(file.size)}</span>
-                        <span>•</span>
-                        <span
-                          className="inline-flex items-center gap-1 font-mono"
-                          style={{ color: file.downloadCount > 0 ? '#46d378' : '#9aa0a6' }}
-                          title={`${file.downloadCount} downloads`}
-                        >
-                          <Download className="w-3 h-3" />
-                          {file.downloadCount}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+          {/* Botão Escolher arquivos + Caixa de seleção (staging) */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={onPickFilesToStage}
+              className="w-full py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 bg-[#a8c7fa] text-[#062e6f] transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98]"
+            >
+              <FilePlus className="w-4 h-4" />
+              <span>Escolher arquivos</span>
+            </button>
+
+            {stagedFiles.length > 0 && (
+              <div className="rounded-2xl p-3 bg-[#202025] border border-[#a8c7fa]/35 space-y-2.5 animate-fade-in">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#e3e3e3] cursor-pointer min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={stagedFiles.length > 0 && selectedStagedCount === stagedFiles.length}
+                      onChange={onToggleAllStagedFiles}
+                      className="rounded border-white/25 accent-[#a8c7fa] cursor-pointer shrink-0"
+                    />
+                    <span className="truncate">
+                      Prontos para envio ({selectedStagedCount}/{stagedFiles.length})
+                    </span>
+                  </label>
 
                   <button
                     type="button"
-                    onClick={() => onRemoveFile(file.id)}
-                    aria-label={`Remover ${file.name}`}
-                    title="Remover arquivo"
-                    className="p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                    style={{ color: '#f28b82' }}
+                    onClick={onClearStagedFiles}
+                    className="text-[11px] text-[#9aa0a6] hover:text-[#f28b82] transition-colors cursor-pointer shrink-0"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    Limpar
                   </button>
                 </div>
-              ))
+
+                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                  {stagedFiles.map((item) => (
+                    <div
+                      key={item.path}
+                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#1a1a1e] border border-white/10"
+                    >
+                      <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={item.selected}
+                          onChange={() => onToggleStagedFile(item.path)}
+                          className="rounded border-white/25 accent-[#a8c7fa] cursor-pointer shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span
+                            className="block text-xs font-medium text-[#e3e3e3] truncate"
+                            title={item.name}
+                          >
+                            {item.name}
+                          </span>
+                          <span className="block text-[10px] font-mono text-[#9aa0a6]">
+                            {item.size > 0 ? formatFileSize(item.size) : 'Arquivo selecionado'}
+                          </span>
+                        </div>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveStagedFile(item.path)}
+                        aria-label={`Remover ${item.name} da fila`}
+                        title="Remover da fila"
+                        className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#f28b82] transition-colors cursor-pointer shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={selectedStagedCount === 0}
+                  onClick={onSendSelectedStagedFiles}
+                  className="w-full py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#46d378] text-[#052e16] transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Enviar selecionados ({selectedStagedCount})</span>
+                </button>
+              </div>
             )}
           </div>
 
-          {/* Rodapé discreto preparado para Backlog B1 */}
-          <div
-            className="px-3.5 py-2.5 text-center text-[11px] shrink-0"
-            style={{
-              color: '#9aa0a6',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-            }}
-          >
-            Entrega de arquivos pelos alunos estará disponível em breve
+          {/* Lista de materiais compartilhados (Prof -> Alunos) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9aa0a6]">
+                Materiais enviados ({files.length})
+              </span>
+            </div>
+
+            {files.length === 0 ? (
+              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202025] border border-white/10">
+                <p className="text-xs font-medium text-[#e3e3e3]/80">
+                  Nenhum material enviado
+                </p>
+                <p className="text-[11px] text-[#9aa0a6] mt-0.5">
+                  Use &ldquo;Escolher arquivos&rdquo; para preparar e liberar materiais para a turma.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {files.map((file) => (
+                  <div
+                    key={file.id}
+                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202025] border border-white/10"
+                  >
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span
+                          className="block text-xs font-medium text-[#e3e3e3] truncate"
+                          title={file.name}
+                        >
+                          {file.name}
+                        </span>
+                        <div className="flex items-center gap-2 text-[11px] text-[#9aa0a6]">
+                          <span className="font-mono">{formatFileSize(file.size)}</span>
+                          <span>•</span>
+                          <span
+                            className="inline-flex items-center gap-1 font-mono"
+                            style={{ color: file.downloadCount > 0 ? '#46d378' : '#9aa0a6' }}
+                            title={`${file.downloadCount} downloads`}
+                          >
+                            <Download className="w-3 h-3" />
+                            {file.downloadCount}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onRemoveFile(file.id)}
+                      aria-label={`Remover ${file.name}`}
+                      title="Remover arquivo"
+                      className="p-1.5 rounded-full hover:bg-[#2a2a30] transition-colors cursor-pointer shrink-0 text-[#f28b82]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Lista de entregas recebidas dos alunos (Alunos -> Prof) */}
+          <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9aa0a6] flex items-center gap-1.5">
+                <UploadCloud className="w-3.5 h-3.5 text-[#a8c7fa]" />
+                <span>Entregas dos alunos ({uploads.length})</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={onOpenUploadsFolder}
+                title="Abrir pasta onde os arquivos dos alunos são salvos"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer shrink-0"
+              >
+                <FolderOpen className="w-3 h-3" />
+                <span>Abrir pasta de entregas</span>
+              </button>
+            </div>
+
+            {sortedUploads.length === 0 ? (
+              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202025] border border-white/10">
+                <p className="text-xs font-medium text-[#e3e3e3]/80">
+                  Nenhuma entrega recebida ainda
+                </p>
+                <p className="text-[11px] text-[#9aa0a6] mt-0.5">
+                  {studentUploadsEnabled
+                    ? 'Os arquivos enviados pelos alunos aparecerão aqui em tempo real.'
+                    : 'Ative a opção acima para liberar o envio de arquivos pelos alunos.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {sortedUploads.map((upload) => (
+                  <div
+                    key={upload.id}
+                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202025] border border-white/10"
+                  >
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#46d378]/15 text-[#46d378]">
+                        <FileCheck2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span
+                          className="block text-xs font-medium text-[#e3e3e3] truncate"
+                          title={upload.fileName}
+                        >
+                          {upload.fileName}
+                        </span>
+                        <span className="block text-[11px] text-[#9aa0a6] truncate">
+                          {upload.studentName} • <span className="font-mono">{upload.enrollment}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="block text-[11px] font-mono font-medium text-[#e3e3e3]">
+                        {formatFileSize(upload.size)}
+                      </span>
+                      <span className="block text-[10px] font-mono text-[#9aa0a6]">
+                        {formatTime(upload.uploadedAt)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

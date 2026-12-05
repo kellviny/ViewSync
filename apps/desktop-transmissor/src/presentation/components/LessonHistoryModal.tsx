@@ -158,7 +158,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
       aria-label="Histórico de Aulas"
       className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
     >
-      <div className="glass-panel w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
+      <div className="bg-[#1a1a1e] w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
         {/* Cabeçalho do Modal */}
         <div
           className="flex items-center justify-between gap-4 px-6 py-4 shrink-0"
@@ -240,8 +240,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
           {/* Coluna Esquerda: Lista de Aulas Salvas */}
           <aside
             aria-label="Lista de aulas salvas"
-            className="min-h-0 overflow-y-auto p-3.5 space-y-2 border-b md:border-b-0 md:border-r border-white/10"
-            style={{ background: 'rgba(16, 16, 18, 0.4)' }}
+            className="min-h-0 overflow-y-auto p-3.5 space-y-2 border-b md:border-b-0 md:border-r border-white/10 bg-[#141417]"
           >
             {isLoading ? (
               <div className="space-y-2">

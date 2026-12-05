@@ -26,10 +26,10 @@ export const CopyableLinkRow = ({
         isPrimary ? 'p-2.5' : 'px-3 py-2'
       }`}
       style={{
-        background: isPrimary ? 'var(--vs-surface-container)' : 'rgba(32, 32, 37, 0.65)',
+        background: 'var(--vs-surface-container)',
         border: isPrimary
-          ? '1px solid rgba(168, 199, 250, 0.3)'
-          : '1px solid rgba(255, 255, 255, 0.08)',
+          ? '1px solid rgba(168, 199, 250, 0.35)'
+          : '1px solid rgba(255, 255, 255, 0.1)',
       }}
     >
       <div className="min-w-0 flex-1">
