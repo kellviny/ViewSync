@@ -7,6 +7,7 @@ import type {
   SharedFile,
   StreamReport,
   StreamReportViewer,
+  StudentUpload,
 } from '@mirror/shared-types'
 
 export type {
@@ -17,6 +18,7 @@ export type {
   SharedFile,
   StreamReport,
   StreamReportViewer,
+  StudentUpload,
 }
 
 export type StreamConfig = {
@@ -66,6 +68,8 @@ export type RoomPublicState = {
   chatMode: ChatMode
   chatPaused: boolean
   filesEnabled: boolean
+  studentUploadsEnabled: boolean
+  maxUploadSizeMb: number
   pinnedMessage: ChatMessage | null
   config: StreamConfig | null
   hostId: string | null

@@ -21,6 +21,16 @@ export interface SharedFile {
   downloadCount: number;
 }
 
+export interface StudentUpload {
+  id: string;
+  enrollment: string;
+  studentName: string;
+  fileName: string;
+  savedPath?: string;
+  size: number;
+  uploadedAt: number;
+}
+
 export interface StreamReportViewer {
   enrollment: string;
   name: string;
@@ -73,6 +83,8 @@ export interface RoomState {
   chatMode?: ChatMode;
   chatPaused?: boolean;
   filesEnabled?: boolean;
+  studentUploadsEnabled?: boolean;
+  maxUploadSizeMb?: number;
   pinnedMessage?: ChatMessage | null;
   config: StreamConfig | null;
 }
