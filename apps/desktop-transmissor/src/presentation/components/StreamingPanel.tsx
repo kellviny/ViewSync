@@ -1,12 +1,33 @@
-import { Check, Copy, Eye, EyeOff, Lock, Monitor, QrCode, Radio, Shield, Users, Wifi, X } from 'lucide-react'
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Hand,
+  Lock,
+  Monitor,
+  QrCode,
+  Radio,
+  Shield,
+  Users,
+  Wifi,
+  X,
+} from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { RefObject } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
-import type { RoomState } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  ChatMode,
+  RoomState,
+  SharedFile,
+  ViewerPresence,
+} from '../../domain/models/RoomState'
 import type { RoomMode } from '../../domain/models/StreamConfig'
 import { useCopyFeedback } from '../hooks/useCopyFeedback'
 import { CopyableLinkRow } from './CopyableLinkRow'
+import { HostInteractionPanel } from './HostInteractionPanel'
 
 const getFpsLabel = (fps: number): string => {
   if (fps <= 15) return `Econômica • ${fps} FPS`
@@ -25,6 +46,13 @@ interface StreamingPanelProps {
   password: string
   adminToken: string | null
   roomState: RoomState
+  messages: ChatMessage[]
+  pinnedMessage: ChatMessage | null
+  chatMode: ChatMode
+  chatPaused: boolean
+  files: SharedFile[]
+  filesEnabled: boolean
+  handQueue: ViewerPresence[]
   selectedSource: string | null
   serverIp: string
   serverPort: number
@@ -34,6 +62,16 @@ interface StreamingPanelProps {
   onCopyIpUrl: () => void
   onSelectSource: (sourceId: string) => void
   onPrivacyShield?: (enabled: boolean) => void
+  onSendMessage: (text: string, recipient: 'all' | string) => void
+  onPinMessage: (messageId: string | null) => void
+  onClearChat: () => void
+  onSetChatMode: (mode: ChatMode) => void
+  onSetChatPaused: (paused: boolean) => void
+  onLowerHand: (enrollment: string) => void
+  onLowerAllHands: () => void
+  onPickAndAddFiles: () => void
+  onRemoveFile: (fileId: string) => void
+  onSetFilesEnabled: (enabled: boolean) => void
 }
 
 export const StreamingPanel = ({
@@ -47,6 +85,13 @@ export const StreamingPanel = ({
   password,
   adminToken,
   roomState,
+  messages,
+  pinnedMessage,
+  chatMode,
+  chatPaused,
+  files,
+  filesEnabled,
+  handQueue,
   selectedSource,
   serverIp,
   serverPort,
@@ -56,6 +101,16 @@ export const StreamingPanel = ({
   onCopyIpUrl,
   onSelectSource,
   onPrivacyShield,
+  onSendMessage,
+  onPinMessage,
+  onClearChat,
+  onSetChatMode,
+  onSetChatPaused,
+  onLowerHand,
+  onLowerAllHands,
+  onPickAndAddFiles,
+  onRemoveFile,
+  onSetFilesEnabled,
 }: StreamingPanelProps) => {
   const [isAudienceModalOpen, setIsAudienceModalOpen] = useState(false)
   const [isAdminQrModalOpen, setIsAdminQrModalOpen] = useState(false)
@@ -224,8 +279,8 @@ export const StreamingPanel = ({
         </div>
       </div>
 
-      {/* ── Métricas + Preview ─────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start">
+      {/* ── Métricas + Preview + Painel de Interação ────────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-[190px_1fr] gap-4 items-start">
         {/* Coluna lateral de métricas e ações rápidas */}
         <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
           <MetricCard
@@ -266,104 +321,163 @@ export const StreamingPanel = ({
           </button>
 
           {roomMode === 'institutional' && (
-            <button
-              type="button"
-              onClick={() => handleSetAdminQrModalOpen(true)}
-              className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98]"
-              style={{
-                background: 'var(--vs-primary-container)',
-                border: '1px solid rgba(168, 199, 250, 0.3)',
-                color: 'var(--vs-primary)',
-              }}
-            >
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            <>
+              <button
+                type="button"
+                onClick={() => handleSetAdminQrModalOpen(true)}
+                className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98]"
                 style={{
-                  background: 'rgba(168, 199, 250, 0.16)',
+                  background: 'var(--vs-primary-container)',
+                  border: '1px solid rgba(168, 199, 250, 0.3)',
                   color: 'var(--vs-primary)',
                 }}
               >
-                <Shield className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className="block text-xs font-semibold text-[#e3e3e3]">Painel Admin</span>
-                <span className="block text-[11px] truncate" style={{ color: 'var(--vs-primary)' }}>
-                  QR protegido
-                </span>
-              </div>
-            </button>
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    background: 'rgba(168, 199, 250, 0.16)',
+                    color: 'var(--vs-primary)',
+                  }}
+                >
+                  <Shield className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block text-xs font-semibold text-[#e3e3e3]">Painel Admin</span>
+                  <span className="block text-[11px] truncate" style={{ color: 'var(--vs-primary)' }}>
+                    QR protegido
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                disabled={!adminUrl}
+                onClick={() => adminCopy.copy(adminUrl)}
+                title="Copiar link do Painel Admin sem exibir o QR na tela"
+                className="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border border-white/10 hover:border-[#a8c7fa]/40 hover:bg-[#2a2a30] transition-m3 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed col-span-2 md:col-span-1"
+              >
+                <div
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    background: adminCopy.copied
+                      ? 'rgba(70, 211, 120, 0.16)'
+                      : 'rgba(168, 199, 250, 0.12)',
+                    color: adminCopy.copied ? 'var(--vs-live)' : 'var(--vs-primary)',
+                  }}
+                >
+                  {adminCopy.copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </div>
+                <div className="min-w-0">
+                  <span
+                    className="block text-xs font-semibold truncate"
+                    style={{ color: adminCopy.copied ? 'var(--vs-live)' : '#e3e3e3' }}
+                  >
+                    {adminCopy.copied ? 'Link copiado!' : 'Copiar Link Admin'}
+                  </span>
+                  <span className="block text-[10px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
+                    Sem exibir QR
+                  </span>
+                </div>
+              </button>
+            </>
           )}
         </div>
 
-        {/* Preview da transmissão */}
-        <div
-          className="relative rounded-2xl overflow-hidden border border-white/10 shadow-xl"
-          style={{
-            background: 'var(--vs-surface-stage)',
-            aspectRatio: '16/9',
-          }}
-        >
-          <video ref={videoRef} className="w-full h-full object-contain" muted autoPlay playsInline />
-          <div
-            className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
-            style={{
-              background: 'rgba(16, 16, 18, 0.78)',
-              backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(70, 211, 120, 0.35)',
-              color: 'var(--vs-live)',
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full animate-pulse"
-              style={{ background: 'var(--vs-live)' }}
-            />
-            <span>Transmitindo</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Bandeja de troca de fonte ───────────────────────────── */}
-      <div className="glass-panel rounded-2xl p-4 border border-white/10">
-        <div className="flex items-center gap-2 mb-3">
-          <Monitor className="w-4 h-4" style={{ color: 'var(--vs-primary)' }} />
-          <span className="text-xs font-semibold text-[#e3e3e3]">Trocar Fonte</span>
-        </div>
-        <div className="flex gap-3 overflow-x-auto pb-1">
-          {sources.map((source) => {
-            const isActive = selectedSource === source.id
-            return (
-              <button
-                key={source.id}
-                type="button"
-                onClick={() => onSelectSource(source.id)}
-                className={`shrink-0 w-32 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 ${
-                  isActive ? 'opacity-100' : 'opacity-70 hover:opacity-100'
-                }`}
+        {/* Preview + Trocar Fonte + Painel Lateral de Interação */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start min-w-0">
+          <div className="min-w-0 space-y-4">
+            {/* Preview da transmissão */}
+            <div
+              className="relative rounded-2xl overflow-hidden border border-white/10 shadow-xl"
+              style={{
+                background: 'var(--vs-surface-stage)',
+                aspectRatio: '16/9',
+              }}
+            >
+              <video ref={videoRef} className="w-full h-full object-contain" muted autoPlay playsInline />
+              <div
+                className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
                 style={{
-                  background: 'var(--vs-surface-container)',
-                  border: isActive
-                    ? '1.5px solid var(--vs-primary)'
-                    : '1px solid rgba(255, 255, 255, 0.1)',
+                  background: 'rgba(16, 16, 18, 0.78)',
+                  backdropFilter: 'blur(8px)',
+                  border: '1px solid rgba(70, 211, 120, 0.35)',
+                  color: 'var(--vs-live)',
                 }}
               >
-                <img
-                  src={source.thumbnail}
-                  alt={source.name}
-                  className="w-full h-16 object-cover"
-                  style={{ background: 'var(--vs-surface-stage)' }}
+                <span
+                  className="w-1.5 h-1.5 rounded-full animate-pulse"
+                  style={{ background: 'var(--vs-live)' }}
                 />
-                <div
-                  className="px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/5"
-                  style={{
-                    background: isActive ? 'rgba(168, 199, 250, 0.12)' : 'transparent',
-                    color: isActive ? 'var(--vs-primary)' : 'var(--vs-text-secondary)',
-                  }}
-                >
-                  {source.name}
-                </div>
-              </button>
-            )
-          })}
+                <span>Transmitindo</span>
+              </div>
+            </div>
+
+            {/* ── Bandeja de troca de fonte ───────────────────────────── */}
+            <div className="glass-panel rounded-2xl p-4 border border-white/10">
+              <div className="flex items-center gap-2 mb-3">
+                <Monitor className="w-4 h-4" style={{ color: 'var(--vs-primary)' }} />
+                <span className="text-xs font-semibold text-[#e3e3e3]">Trocar Fonte</span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {sources.map((source) => {
+                  const isActive = selectedSource === source.id
+                  return (
+                    <button
+                      key={source.id}
+                      type="button"
+                      onClick={() => onSelectSource(source.id)}
+                      className={`shrink-0 w-32 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 ${
+                        isActive ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+                      }`}
+                      style={{
+                        background: 'var(--vs-surface-container)',
+                        border: isActive
+                          ? '1.5px solid var(--vs-primary)'
+                          : '1px solid rgba(255, 255, 255, 0.1)',
+                      }}
+                    >
+                      <img
+                        src={source.thumbnail}
+                        alt={source.name}
+                        className="w-full h-16 object-cover"
+                        style={{ background: 'var(--vs-surface-stage)' }}
+                      />
+                      <div
+                        className="px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/5"
+                        style={{
+                          background: isActive ? 'rgba(168, 199, 250, 0.12)' : 'transparent',
+                          color: isActive ? 'var(--vs-primary)' : 'var(--vs-text-secondary)',
+                        }}
+                      >
+                        {source.name}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          <HostInteractionPanel
+            viewers={roomState.viewers}
+            handQueue={handQueue}
+            messages={messages}
+            pinnedMessage={pinnedMessage}
+            chatMode={chatMode}
+            chatPaused={chatPaused}
+            files={files}
+            filesEnabled={filesEnabled}
+            onSendMessage={onSendMessage}
+            onPinMessage={onPinMessage}
+            onClearChat={onClearChat}
+            onSetChatMode={onSetChatMode}
+            onSetChatPaused={onSetChatPaused}
+            onLowerHand={onLowerHand}
+            onLowerAllHands={onLowerAllHands}
+            onPickAndAddFiles={onPickAndAddFiles}
+            onRemoveFile={onRemoveFile}
+            onSetFilesEnabled={onSetFilesEnabled}
+          />
         </div>
       </div>
 
@@ -371,6 +485,7 @@ export const StreamingPanel = ({
         <AudienceModal
           connectedCount={roomState.connectedCount}
           activeViewersCount={roomState.activeViewersCount}
+          totalUniqueCount={roomState.totalUniqueCount}
           viewers={roomState.viewers}
           onClose={() => setIsAudienceModalOpen(false)}
         />
@@ -525,10 +640,28 @@ const ViewerRow = memo(({ viewer }: { viewer: RoomState['viewers'][number] }) =>
     }}
   >
     <div className="min-w-0">
-      <div className="text-sm font-semibold text-[#e3e3e3] truncate">{viewer.name}</div>
+      <div className="flex items-center gap-1.5">
+        <span className="text-sm font-semibold text-[#e3e3e3] truncate">{viewer.name}</span>
+        {viewer.handRaisedAt != null && (
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
+            style={{
+              background: 'rgba(249, 171, 0, 0.16)',
+              color: 'var(--vs-hand)',
+            }}
+          >
+            <Hand className="w-3 h-3" />
+            Mão levantada
+          </span>
+        )}
+      </div>
       <div className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
         Matrícula: {viewer.enrollment}
-        {!viewer.isAuthorized ? ' • Não autenticado' : ''}
+        {viewer.isAuthorized === false
+          ? ' • Não autenticado'
+          : viewer.isOnline === false
+            ? ' • Desconectado'
+            : ''}
       </div>
     </div>
 
@@ -550,11 +683,13 @@ const ViewerRow = memo(({ viewer }: { viewer: RoomState['viewers'][number] }) =>
 const AudienceModal = memo(({
   connectedCount,
   activeViewersCount,
+  totalUniqueCount,
   viewers,
   onClose,
 }: {
   connectedCount: number
   activeViewersCount: number
+  totalUniqueCount?: number
   viewers: RoomState['viewers']
   onClose: () => void
 }) => {
@@ -593,7 +728,7 @@ const AudienceModal = memo(({
         </div>
 
         <div
-          className="px-6 py-3 flex items-center gap-3 text-xs"
+          className="px-6 py-3 flex flex-wrap items-center gap-3 text-xs"
           style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
         >
           <span
@@ -614,6 +749,17 @@ const AudienceModal = memo(({
           >
             Assistindo: <strong className="font-mono">{activeViewersCount}</strong>
           </span>
+          {totalUniqueCount != null && (
+            <span
+              className="px-3 py-1 rounded-full font-medium"
+              style={{
+                background: 'var(--vs-surface-container)',
+                color: 'var(--vs-text-secondary)',
+              }}
+            >
+              Únicos: <strong className="text-[#e3e3e3] font-mono">{totalUniqueCount}</strong>
+            </span>
+          )}
         </div>
 
         <div className="max-h-[420px] overflow-y-auto p-5 space-y-2">
@@ -630,7 +776,7 @@ const AudienceModal = memo(({
             </div>
           ) : (
             sortedViewers.map((viewer) => (
-              <ViewerRow key={viewer.socketId} viewer={viewer} />
+              <ViewerRow key={viewer.socketId ?? viewer.enrollment} viewer={viewer} />
             ))
           )}
         </div>

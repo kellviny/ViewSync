@@ -1,4 +1,4 @@
-import type { RoomState } from '../../domain/models/RoomState'
+import type { ChatMessage, ChatMode, RoomState, SharedFile } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
@@ -20,5 +20,22 @@ export type SignalingPort = {
   hostSetRoomMode?: (roomMode: RoomMode) => void
   hostSetNetwork?: (ip: string, network: string) => void
   onStreamReport?: (cb: (report: any) => void) => () => void
+
+  onChatHistory?: (cb: (messages: ChatMessage[]) => void) => () => void
+  onChatMessage?: (cb: (message: ChatMessage) => void) => () => void
+  onChatCleared?: (cb: () => void) => () => void
+  onFilesUpdate?: (cb: (files: SharedFile[]) => void) => () => void
+
+  sendChatMessage?: (text: string, recipient: 'all' | string) => void
+  pinChatMessage?: (messageId: string | null) => void
+  clearChat?: () => void
+  setChatMode?: (mode: ChatMode) => void
+  setChatPaused?: (paused: boolean) => void
+  lowerHand?: (enrollment: string) => void
+  lowerAllHands?: () => void
+  addFile?: (filePath: string) => void
+  removeFile?: (fileId: string) => void
+  setFilesEnabled?: (enabled: boolean) => void
+
   dispose: () => void
 }
