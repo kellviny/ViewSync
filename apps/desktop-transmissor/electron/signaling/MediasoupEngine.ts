@@ -46,10 +46,14 @@ const mediaCodecs: mediasoup.types.RtpCodecCapability[] = [
     preferredPayloadType: 101,
     parameters: {
       'x-google-start-bitrate': 1000,
-      'x-google-max-bitrate': 5000,
+      'x-google-max-bitrate': 3500,
     },
   },
 ]
+
+type TransportAppData = {
+  socketId?: string
+}
 
 type ConsumerAppData = {
   socketId: string
@@ -58,7 +62,8 @@ type ConsumerAppData = {
 export class MediasoupEngine {
   private worker: mediasoup.types.Worker | null = null
   private router: mediasoup.types.Router | null = null
-  private transports = new Map<string, mediasoup.types.WebRtcTransport>()
+  private transports = new Map<string, mediasoup.types.WebRtcTransport<TransportAppData>>()
+  private socketTransports = new Map<string, Set<string>>()
   private producers = new Map<string, mediasoup.types.Producer>()
   private consumers = new Map<string, mediasoup.types.Consumer<ConsumerAppData>>()
 
@@ -83,12 +88,15 @@ export class MediasoupEngine {
     return this.router.rtpCapabilities
   }
 
-  public async createWebRtcTransport(announcedIp: string): Promise<mediasoup.types.WebRtcTransport> {
+  public async createWebRtcTransport(
+    announcedIp: string,
+    socketId?: string
+  ): Promise<mediasoup.types.WebRtcTransport<TransportAppData>> {
     if (!this.router) {
       throw new Error('Router not initialized')
     }
 
-    const transport = await this.router.createWebRtcTransport({
+    const transport = await this.router.createWebRtcTransport<TransportAppData>({
       listenIps: [
         { ip: '0.0.0.0', announcedIp },
         { ip: '0.0.0.0', announcedIp: '127.0.0.1' },
@@ -96,26 +104,52 @@ export class MediasoupEngine {
       enableUdp: true,
       enableTcp: true,
       preferUdp: true,
-      initialAvailableOutgoingBitrate: 1000000,
+      initialAvailableOutgoingBitrate: 1500000,
+      appData: { socketId },
     })
+
+    const unregisterTransport = () => {
+      this.transports.delete(transport.id)
+      if (!socketId) return
+      const transportIds = this.socketTransports.get(socketId)
+      if (!transportIds) return
+      transportIds.delete(transport.id)
+      if (transportIds.size === 0) {
+        this.socketTransports.delete(socketId)
+      }
+    }
 
     transport.on('dtlsstatechange', (dtlsState) => {
-      if (dtlsState === 'closed') transport.close()
+      if (dtlsState === 'closed') {
+        if (!transport.closed) transport.close()
+        unregisterTransport()
+      }
     })
 
+    transport.observer.on('close', unregisterTransport)
+
     this.transports.set(transport.id, transport)
+    if (socketId) {
+      let transportIds = this.socketTransports.get(socketId)
+      if (!transportIds) {
+        transportIds = new Set<string>()
+        this.socketTransports.set(socketId, transportIds)
+      }
+      transportIds.add(transport.id)
+    }
+
     return transport
   }
 
   public async connectWebRtcTransport(payload: ConnectWebRtcTransportPayload): Promise<void> {
     const transport = this.transports.get(payload.transportId)
-    if (!transport) return
+    if (!transport || transport.closed) return
     await transport.connect({ dtlsParameters: payload.dtlsParameters })
   }
 
   public async produce(payload: ProducePayload): Promise<string | null> {
     const transport = this.transports.get(payload.transportId)
-    if (!transport) return null
+    if (!transport || transport.closed) return null
 
     const producer = await transport.produce({
       kind: payload.kind,
@@ -125,7 +159,7 @@ export class MediasoupEngine {
     this.producers.set(producer.id, producer)
 
     producer.on('transportclose', () => {
-      producer.close()
+      if (!producer.closed) producer.close()
       this.producers.delete(producer.id)
     })
 
@@ -139,7 +173,7 @@ export class MediasoupEngine {
     }
 
     const transport = this.transports.get(payload.transportId)
-    if (!transport) return null
+    if (!transport || transport.closed) return null
 
     const consumer = await transport.consume({
       producerId: payload.producerId,
@@ -150,10 +184,21 @@ export class MediasoupEngine {
 
     this.consumers.set(consumer.id, consumer)
 
-    consumer.on('transportclose', () => {
-      consumer.close()
+    const unregisterConsumer = () => {
       this.consumers.delete(consumer.id)
+    }
+
+    consumer.on('transportclose', () => {
+      if (!consumer.closed) consumer.close()
+      unregisterConsumer()
     })
+
+    consumer.on('producerclose', () => {
+      if (!consumer.closed) consumer.close()
+      unregisterConsumer()
+    })
+
+    consumer.observer.on('close', unregisterConsumer)
 
     return {
       id: consumer.id,
@@ -165,12 +210,45 @@ export class MediasoupEngine {
 
   public async resume(payload: ResumePayload): Promise<void> {
     const consumer = this.consumers.get(payload.consumerId)
-    if (!consumer) return
+    if (!consumer || consumer.closed) return
     await consumer.resume()
   }
 
+  /**
+   * Fecha e remove todos os consumers e WebRtcTransports associados a um socket,
+   * liberando portas UDP/TCP alocadas no worker ao desconectar ou expulsar.
+   */
+  public cleanupSocket(socketId: string): void {
+    if (!socketId) return
+
+    for (const [consumerId, consumer] of Array.from(this.consumers.entries())) {
+      if (consumer.appData.socketId !== socketId) continue
+      this.consumers.delete(consumerId)
+      try {
+        if (!consumer.closed) consumer.close()
+      } catch {
+        // Limpeza best-effort: não interrompe remoção dos demais recursos.
+      }
+    }
+
+    const transportIds = this.socketTransports.get(socketId)
+    if (!transportIds) return
+
+    this.socketTransports.delete(socketId)
+    for (const transportId of Array.from(transportIds)) {
+      const transport = this.transports.get(transportId)
+      this.transports.delete(transportId)
+      if (!transport) continue
+      try {
+        if (!transport.closed) transport.close()
+      } catch {
+        // Limpeza best-effort: garante liberação dos demais transports.
+      }
+    }
+  }
+
   public async syncViewerVisibility(socketId: string, isVisible: boolean): Promise<void> {
-    for (const consumer of this.consumers.values()) {
+    for (const consumer of Array.from(this.consumers.values())) {
       if (consumer.appData.socketId !== socketId) continue
       if (consumer.closed) continue
 

@@ -21,7 +21,12 @@ export const startStream = async (deps: {
   const rtpCapabilities = await deps.signaling.getRouterRtpCapabilities()
   const transportParams = await deps.signaling.createWebRtcTransport('send')
 
-  const { producerId } = await deps.producer.startProducing({ rtpCapabilities, transportParams, track })
+  const { producerId } = await deps.producer.startProducing({
+    rtpCapabilities,
+    transportParams,
+    track,
+    fps: deps.params.fps,
+  })
 
   const config: StreamConfig = {
     fps: deps.params.fps,
