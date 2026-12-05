@@ -1,4 +1,10 @@
-import type { ChatMessage, ChatMode, RoomState, SharedFile } from '../../domain/models/RoomState'
+import type {
+  ChatMessage,
+  ChatMode,
+  RoomState,
+  SharedFile,
+  StreamReport,
+} from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
@@ -19,7 +25,7 @@ export type SignalingPort = {
   requestServerInfo?: () => void
   hostSetRoomMode?: (roomMode: RoomMode) => void
   hostSetNetwork?: (ip: string, network: string) => void
-  onStreamReport?: (cb: (report: any) => void) => () => void
+  onStreamReport?: (cb: (report: StreamReport) => void) => () => void
 
   onChatHistory?: (cb: (messages: ChatMessage[]) => void) => () => void
   onChatMessage?: (cb: (message: ChatMessage) => void) => () => void
@@ -36,6 +42,8 @@ export type SignalingPort = {
   addFile?: (filePath: string) => void
   removeFile?: (fileId: string) => void
   setFilesEnabled?: (enabled: boolean) => void
+  setRoomLocked?: (locked: boolean) => void
+  kickViewer?: (enrollment: string) => void
 
   dispose: () => void
 }

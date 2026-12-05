@@ -1,10 +1,11 @@
-import { Monitor, Square, Wifi } from 'lucide-react'
+import { History, Monitor, Square, Wifi } from 'lucide-react'
 
 interface StudioHeaderProps {
   isConnected: boolean
   isStreaming: boolean
   networkName?: string
   onStopStream?: () => void
+  onOpenHistory?: () => void
 }
 
 export const StudioHeader = ({
@@ -12,6 +13,7 @@ export const StudioHeader = ({
   isStreaming,
   networkName,
   onStopStream,
+  onOpenHistory,
 }: StudioHeaderProps) => {
   return (
     <header
@@ -48,6 +50,23 @@ export const StudioHeader = ({
 
       {/* Controles e Status à direita */}
       <div className="flex items-center gap-2.5 shrink-0">
+        {onOpenHistory && (
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            title="Abrir histórico de aulas salvas"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-m3 cursor-pointer hover:bg-[#2a2a30] hover:border-white/20 active:scale-95"
+            style={{
+              background: 'var(--vs-surface-container)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              color: 'var(--vs-text-primary)',
+            }}
+          >
+            <History className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
+            <span>Histórico</span>
+          </button>
+        )}
+
         {networkName && networkName !== 'Detectando...' && (
           <div
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
