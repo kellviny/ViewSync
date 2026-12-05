@@ -1,4 +1,25 @@
 export type RoomMode = 'normal' | 'institutional'
+export type ChatMode = 'all' | 'direct'
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderRole: 'host' | 'student';
+  recipient: 'all' | 'host' | string;
+  text: string;
+  timestamp: number;
+  isPinned?: boolean;
+}
+
+export interface SharedFile {
+  id: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  addedAt: number;
+  downloadCount: number;
+}
 
 // Configurações que o transmissor define
 export interface StreamConfig {
@@ -13,7 +34,12 @@ export interface RoomState {
   isStreaming: boolean;
   connectedCount: number;
   activeViewersCount: number;
+  totalUniqueCount?: number;
   roomMode: RoomMode;
+  chatMode?: ChatMode;
+  chatPaused?: boolean;
+  filesEnabled?: boolean;
+  pinnedMessage?: ChatMessage | null;
   config: StreamConfig | null;
 }
 
