@@ -1,7 +1,16 @@
 import { useState } from 'react'
-import { CheckCircle2, Monitor, ShieldAlert } from 'lucide-react'
+import { Check, Monitor, ShieldAlert } from 'lucide-react'
 import type { ScreenAccessStatus } from '../../infrastructure/types/window'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
+
+interface SourceSelectionGridProps {
+  sources: DesktopSource[]
+  selectedSource: string | null
+  onSelectSource: (sourceId: string) => void
+  screenAccess?: ScreenAccessStatus
+  onRequestScreenAccess?: (openSettings: boolean) => void
+  onRestartApp?: () => void
+}
 
 export const SourceSelectionGrid = ({
   sources,
@@ -10,139 +19,196 @@ export const SourceSelectionGrid = ({
   screenAccess = 'granted',
   onRequestScreenAccess,
   onRestartApp,
-}: {
-  sources: DesktopSource[]
-  selectedSource: string | null
-  onSelectSource: (sourceId: string) => void
-  screenAccess?: ScreenAccessStatus
-  onRequestScreenAccess?: (openSettings: boolean) => void
-  onRestartApp?: () => void
-}) => {
+}: SourceSelectionGridProps) => {
   // Depois do primeiro clique o pedido já está registrado: clicar de novo só
   // faria o macOS repetir o alerta, então o botão sai de cena.
   const [requested, setRequested] = useState(false)
 
   return (
-  <div className="animate-fade-up space-y-5">
-    <div className="flex items-center gap-2.5">
-      <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-        style={{ background: 'var(--vs-accent-dim)', border: '1px solid var(--vs-border-accent)' }}>
-        <Monitor className="w-4 h-4" style={{ color: 'var(--vs-neon)' }} />
+    <div className="animate-fade-up space-y-4">
+      <div className="flex items-center gap-3">
+        <div
+          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+          style={{
+            background: 'rgba(168, 199, 250, 0.14)',
+            border: '1px solid rgba(168, 199, 250, 0.25)',
+            color: 'var(--vs-primary)',
+          }}
+        >
+          <Monitor className="w-4 h-4" />
+        </div>
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-[#e3e3e3]">
+            Selecionar Fonte
+          </h2>
+          <p className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
+            Escolha a tela ou janela para transmitir aos alunos
+          </p>
+        </div>
       </div>
-      <div>
-        <h2 className="text-sm font-bold tracking-tight text-white">Selecionar Fonte</h2>
-        <p className="text-[10px] font-medium" style={{ color: 'var(--vs-text-muted)' }}>
-          Escolha a tela ou janela para transmitir
-        </p>
-      </div>
-    </div>
 
-    {screenAccess !== 'granted' ? (
-      <div
-        className="rounded-xl p-5 space-y-3"
-        style={{ background: 'rgba(244,63,94,0.06)', border: '1px solid rgba(244,63,94,0.25)' }}
-      >
-        <div className="flex items-center gap-2.5">
-          <ShieldAlert className="w-4 h-4" style={{ color: 'var(--vs-danger, #f43f5e)' }} />
-          <h3 className="text-sm font-bold text-white">Permissão de Gravação de Tela necessária</h3>
-        </div>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--vs-text-muted)' }}>
-          O macOS precisa autorizar o ViewSync a capturar a tela. Autorize em
-          <strong> Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela</strong>.
-          Depois de marcar o ViewSync na lista, use <strong>Reiniciar o app</strong> — o
-          macOS não aplica a autorização ao processo que já está aberto.
-        </p>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              setRequested(true)
-              onRequestScreenAccess?.(true)
-            }}
-            disabled={requested}
-            className="px-3 py-2 rounded-lg text-xs font-bold transition-opacity hover:opacity-80 disabled:opacity-40 disabled:cursor-default"
-            style={{ background: 'var(--vs-accent-dim)', border: '1px solid var(--vs-border-accent)', color: 'white' }}
-          >
-            {requested ? 'Aguardando autorização…' : 'Abrir Ajustes do Sistema'}
-          </button>
-          <button
-            onClick={() => onRequestScreenAccess?.(false)}
-            className="px-3 py-2 rounded-lg text-xs font-bold transition-opacity hover:opacity-80"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--vs-border)', color: 'var(--vs-text-muted)' }}
-          >
-            Já autorizei — verificar
-          </button>
-          <button
-            onClick={() => onRestartApp?.()}
-            className="px-3 py-2 rounded-lg text-xs font-bold transition-opacity hover:opacity-80"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--vs-border)', color: 'var(--vs-text-muted)' }}
-          >
-            Reiniciar o app
-          </button>
-        </div>
-      </div>
-    ) : sources.length === 0 ? (
-      <div className="grid grid-cols-3 gap-4">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--vs-border)' }}>
-            <div className="aspect-video shimmer" />
-            <div className="p-3">
-              <div className="shimmer h-2.5 rounded-full w-3/4" />
-            </div>
-          </div>
-        ))}
-      </div>
-    ) : (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {sources.map((source, idx) => {
-          const isSelected = selectedSource === source.id
-          return (
+      {screenAccess !== 'granted' ? (
+        <div
+          className="glass-panel rounded-2xl p-5 space-y-4"
+          style={{
+            borderColor: 'rgba(242, 139, 130, 0.35)',
+          }}
+        >
+          <div className="flex items-start gap-3">
             <div
-              key={source.id}
-              onClick={() => onSelectSource(source.id)}
-              className="group cursor-pointer rounded-xl overflow-hidden transition-all duration-200 animate-fade-up"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                animationDelay: `${idx * 40}ms`,
-                border: `1px solid ${isSelected ? 'var(--vs-accent)' : 'var(--vs-border)'}`,
-                background: isSelected ? 'var(--vs-accent-dim)' : 'var(--vs-bg-card)',
-                boxShadow: isSelected ? 'var(--vs-glow-sm)' : 'none',
-                transform: isSelected ? 'scale(1.02)' : undefined,
+                background: 'rgba(242, 139, 130, 0.14)',
+                border: '1px solid rgba(242, 139, 130, 0.3)',
+                color: 'var(--vs-danger)',
               }}
             >
-              <div className="relative aspect-video bg-black overflow-hidden">
-                <img
-                  src={source.thumbnail}
-                  alt={source.name}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  style={{ opacity: isSelected ? 1 : 0.7 }}
-                />
-                {/* Overlay hover */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{ background: 'rgba(99,102,241,0.1)' }} />
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-sm font-semibold text-[#e3e3e3]">
+                Permissão de Gravação de Tela necessária
+              </h3>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--vs-text-secondary)' }}>
+                O macOS precisa autorizar o ViewSync a capturar a tela. Autorize em{' '}
+                <strong className="text-[#e3e3e3]">
+                  Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela
+                </strong>
+                . Depois de marcar o ViewSync na lista, use{' '}
+                <strong className="text-[#e3e3e3]">Reiniciar o app</strong> — o macOS não aplica
+                a autorização ao processo que já está aberto.
+              </p>
+            </div>
+          </div>
 
-                {/* Selected check */}
-                {isSelected && (
-                  <div className="absolute inset-0 flex items-center justify-center animate-scale-in"
-                    style={{ background: 'rgba(99,102,241,0.15)' }}>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center"
-                      style={{ background: 'var(--vs-accent)', boxShadow: 'var(--vs-glow-md)' }}>
-                      <CheckCircle2 className="w-5 h-5 text-white" />
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="px-3 py-2.5 flex items-center gap-2">
-                <Monitor className="w-3 h-3 flex-shrink-0"
-                  style={{ color: isSelected ? 'var(--vs-neon)' : 'var(--vs-text-muted)' }} />
-                <span className="text-xs font-semibold truncate"
-                  style={{ color: isSelected ? 'var(--vs-text)' : 'var(--vs-text-muted)' }}>
-                  {source.name}
-                </span>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setRequested(true)
+                onRequestScreenAccess?.(true)
+              }}
+              disabled={requested}
+              className="px-4 py-2 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:opacity-45 disabled:cursor-default"
+              style={{
+                background: 'var(--vs-primary)',
+                color: 'var(--vs-on-primary)',
+              }}
+            >
+              {requested ? 'Aguardando autorização…' : 'Abrir Ajustes do Sistema'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onRequestScreenAccess?.(false)}
+              className="px-4 py-2 rounded-full text-xs font-medium transition-m3 cursor-pointer hover:bg-white/10"
+              style={{
+                background: 'var(--vs-surface-container-high)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: 'var(--vs-text-primary)',
+              }}
+            >
+              Já autorizei — verificar
+            </button>
+            <button
+              type="button"
+              onClick={() => onRestartApp?.()}
+              className="px-4 py-2 rounded-full text-xs font-medium transition-m3 cursor-pointer hover:bg-white/10"
+              style={{
+                background: 'var(--vs-surface-container)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: 'var(--vs-text-secondary)',
+              }}
+            >
+              Reiniciar o app
+            </button>
+          </div>
+        </div>
+      ) : sources.length === 0 ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="rounded-2xl overflow-hidden bg-[#1a1a1e] border border-white/10"
+            >
+              <div className="aspect-video shimmer" />
+              <div className="p-3">
+                <div className="shimmer h-3 rounded-full w-3/4" />
               </div>
             </div>
-          )
-        })}
-      </div>
-    )}
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {sources.map((source, idx) => {
+            const isSelected = selectedSource === source.id
+            return (
+              <button
+                key={source.id}
+                type="button"
+                onClick={() => onSelectSource(source.id)}
+                className={`group rounded-2xl overflow-hidden text-left bg-[#1a1a1e] transition-m3 cursor-pointer animate-fade-up active:scale-[0.99] ${
+                  isSelected
+                    ? 'border-[#a8c7fa]'
+                    : 'border-white/10 hover:border-white/25 hover:bg-[#202025]'
+                }`}
+                style={{
+                  animationDelay: `${idx * 35}ms`,
+                  borderWidth: isSelected ? '1.5px' : '1px',
+                  borderStyle: 'solid',
+                  boxShadow: isSelected ? '0 0 0 1px rgba(168, 199, 250, 0.35)' : 'none',
+                }}
+              >
+                <div
+                  className="relative aspect-video overflow-hidden"
+                  style={{ background: 'var(--vs-surface-stage)' }}
+                >
+                  <img
+                    src={source.thumbnail}
+                    alt={source.name}
+                    className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                      isSelected ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
+                    }`}
+                  />
+
+                  {isSelected && (
+                    <div
+                      className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow-md animate-scale-in"
+                      style={{
+                        background: 'var(--vs-primary)',
+                        color: 'var(--vs-on-primary)',
+                      }}
+                    >
+                      <Check className="w-4 h-4 stroke-[2.5]" />
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="px-3.5 py-2.5 flex items-center gap-2 border-t border-white/5"
+                  style={{
+                    background: isSelected ? 'rgba(168, 199, 250, 0.1)' : 'transparent',
+                  }}
+                >
+                  <Monitor
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{
+                      color: isSelected ? 'var(--vs-primary)' : 'var(--vs-text-secondary)',
+                    }}
+                  />
+                  <span
+                    className="text-xs font-medium truncate"
+                    style={{
+                      color: isSelected ? 'var(--vs-text-primary)' : 'var(--vs-text-secondary)',
+                    }}
+                  >
+                    {source.name}
+                  </span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,145 +1,97 @@
-import { Activity, Radio, Square, Globe, Copy, Check } from 'lucide-react'
-import { useState } from 'react'
+import { Monitor, Square, Wifi } from 'lucide-react'
+
+interface StudioHeaderProps {
+  isConnected: boolean
+  isStreaming: boolean
+  networkName?: string
+  onStopStream?: () => void
+}
 
 export const StudioHeader = ({
   isConnected,
   isStreaming,
   networkName,
-  serverIp,
-  serverPort,
   onStopStream,
-}: {
-  isConnected: boolean
-  isStreaming: boolean
-  networkName?: string
-  serverIp?: string
-  serverPort?: number
-  onStopStream?: () => void
-}) => {
-  const [copied, setCopied] = useState(false)
-  const showAddress = isConnected && serverIp && serverIp !== 'Carregando...'
-  const url = `http://${serverIp}:${serverPort}`
-
-  const copyUrl = () => {
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    }).catch(() => {})
-  }
-
+}: StudioHeaderProps) => {
   return (
     <header
-      className="relative z-50 flex items-center justify-between px-5 py-2.5"
+      className="relative z-40 flex items-center justify-between gap-4 px-6 py-3 shrink-0"
       style={{
-        borderBottom: '1px solid var(--vs-border)',
-        background: 'rgba(10,10,15,0.9)',
+        background: 'rgba(16, 16, 18, 0.92)',
         backdropFilter: 'blur(20px)',
-        minHeight: '52px',
+        WebkitBackdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        minHeight: '60px',
       }}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-3 flex-shrink-0">
+      {/* Marca ViewSync */}
+      <div className="flex items-center gap-3 shrink-0">
         <div
-          className="relative flex items-center justify-center w-8 h-8 rounded-xl font-black text-xs text-white"
+          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
           style={{
-            background: 'linear-gradient(135deg, #6366F1, #4338CA)',
-            boxShadow: '0 0 14px rgba(99,102,241,0.5)',
+            background: 'var(--vs-primary-container)',
+            color: 'var(--vs-primary)',
+            border: '1px solid rgba(168, 199, 250, 0.25)',
           }}
         >
-          Vs
+          <Monitor className="w-4 h-4" />
         </div>
         <div>
-          <h1 className="text-sm font-bold leading-none tracking-tight text-white">
-            View<span className="font-light" style={{ color: 'var(--vs-neon)' }}>Sync</span>
+          <h1 className="text-base font-bold leading-tight tracking-tight text-[#e3e3e3]">
+            View<span style={{ color: 'var(--vs-primary)' }}>Sync</span>
           </h1>
+          <p className="text-[11px] leading-tight" style={{ color: 'var(--vs-text-secondary)' }}>
+            Estúdio do Professor
+          </p>
         </div>
       </div>
 
-      {/* Center — Server Address com botão de copiar */}
-      {showAddress && !isStreaming && (
-        <div
-          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-xl"
-          style={{
-            background: 'rgba(99,102,241,0.08)',
-            border: '1px solid var(--vs-border-accent)',
-          }}
-        >
-          <Globe className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--vs-accent)' }} />
-          <span className="text-xs font-bold" style={{ color: 'var(--vs-text-muted)' }}>
-            Acesso:{' '}
-          </span>
-          <span
-            className="text-xs font-black"
-            style={{ color: 'var(--vs-neon)', fontFamily: 'var(--font-mono)' }}
-          >
-            {url}
-          </span>
-          {/* Botão copiar */}
-          <button
-            onClick={copyUrl}
-            title={copied ? 'Copiado!' : 'Copiar endereço'}
-            className="p-1 rounded-md cursor-pointer transition-all duration-200 active:scale-90"
-            style={{
-              background: copied ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)',
-              color: copied ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
-              border: `1px solid ${copied ? 'var(--vs-border-accent)' : 'var(--vs-border)'}`,
-            }}
-          >
-            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          </button>
-        </div>
-      )}
-
-      {/* Right side */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {/* Network name */}
+      {/* Controles e Status à direita */}
+      <div className="flex items-center gap-2.5 shrink-0">
         {networkName && networkName !== 'Detectando...' && (
           <div
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
             style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--vs-border)',
-              color: 'var(--vs-text-muted)',
+              background: 'var(--vs-surface-container)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              color: 'var(--vs-text-secondary)',
             }}
           >
-            <Radio className="w-3 h-3" style={{ color: 'var(--vs-accent)' }} />
-            {networkName}
+            <Wifi className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
+            <span className="max-w-[180px] truncate">{networkName}</span>
           </div>
         )}
 
-        {/* Status pill */}
         <div
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
           style={{
-            background: isConnected ? 'rgba(99,102,241,0.08)' : 'rgba(244,63,94,0.08)',
-            border: `1px solid ${isConnected ? 'rgba(99,102,241,0.25)' : 'rgba(244,63,94,0.25)'}`,
-            color: isConnected ? 'var(--vs-neon)' : 'var(--vs-danger)',
+            background: isConnected ? 'rgba(70, 211, 120, 0.12)' : 'rgba(242, 139, 130, 0.12)',
+            border: `1px solid ${isConnected ? 'rgba(70, 211, 120, 0.28)' : 'rgba(242, 139, 130, 0.28)'}`,
+            color: isConnected ? 'var(--vs-live)' : 'var(--vs-danger)',
           }}
         >
-          <Activity className="w-3 h-3" />
-          {isConnected ? 'Server On' : 'Conectando'}
           <span
-            className="w-1.5 h-1.5 rounded-full"
+            className={`w-2 h-2 rounded-full ${isConnected ? '' : 'animate-pulse'}`}
             style={{
-              background: isConnected ? 'var(--vs-accent)' : 'var(--vs-danger)',
-              boxShadow: isConnected ? '0 0 6px var(--vs-accent-glow)' : 'none',
+              background: isConnected ? 'var(--vs-live)' : 'var(--vs-danger)',
             }}
           />
+          <span>{isConnected ? 'Servidor ativo' : 'Conectando'}</span>
         </div>
 
-        {/* Stop button — only shown when streaming */}
         {isStreaming && onStopStream && (
           <button
+            type="button"
             onClick={onStopStream}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer transition-all duration-200 active:scale-95"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
             style={{
-              background: 'rgba(244,63,94,0.12)',
-              border: '1px solid rgba(244,63,94,0.3)',
+              background: 'rgba(242, 139, 130, 0.16)',
+              border: '1px solid rgba(242, 139, 130, 0.35)',
               color: 'var(--vs-danger)',
             }}
           >
-            <Square className="w-3 h-3 fill-current" />
-            Encerrar
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>Encerrar transmissão</span>
           </button>
         )}
       </div>

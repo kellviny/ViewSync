@@ -1,16 +1,33 @@
-import { Play, Shield, Users, Zap, Globe } from 'lucide-react'
+import { useId } from 'react'
+import { Globe, Lock, Play, Users, Zap } from 'lucide-react'
 import type { RoomMode } from '../../domain/models/StreamConfig'
 
 const FPS_OPTIONS = [
-  { value: 15, label: '15 FPS', desc: 'Eco' },
-  { value: 30, label: '30 FPS', desc: 'Ideal' },
-  { value: 60, label: '60 FPS', desc: 'Fluido' },
+  { value: 15, label: 'Econômica', hint: '15 FPS' },
+  { value: 30, label: 'Equilibrada', hint: '30 FPS' },
+  { value: 60, label: 'Mais Fluida', hint: '60 FPS' },
 ]
 
-const ROOM_MODE_OPTIONS: { value: RoomMode; label: string; desc: string }[] = [
-  { value: 'normal', label: 'Padrão', desc: 'Só nome' },
-  { value: 'institutional', label: 'Institucional', desc: 'Matrícula + nome' },
+const ROOM_MODE_OPTIONS: { value: RoomMode; label: string; hint: string }[] = [
+  { value: 'normal', label: 'Padrão', hint: 'Só nome' },
+  { value: 'institutional', label: 'Institucional', hint: 'Matrícula + nome' },
 ]
+
+interface StreamSettingsBarProps {
+  fps: number
+  roomMode: RoomMode
+  password: string
+  isStreaming: boolean
+  isStarting: boolean
+  canStart: boolean
+  networkInterfaces: { name: string; ip: string }[]
+  serverIp: string
+  onChangeFps: (fps: number) => void
+  onChangeRoomMode: (mode: RoomMode) => void
+  onChangePassword: (password: string) => void
+  onSetNetwork: (ip: string, network: string) => void
+  onStartStream: () => void
+}
 
 export const StreamSettingsBar = ({
   fps,
@@ -26,160 +43,163 @@ export const StreamSettingsBar = ({
   onChangePassword,
   onSetNetwork,
   onStartStream,
-}: {
-  fps: number
-  roomMode: RoomMode
-  password: string
-  isStreaming: boolean
-  isStarting: boolean
-  canStart: boolean
-  networkInterfaces: { name: string; ip: string }[]
-  serverIp: string
-  onChangeFps: (fps: number) => void
-  onChangeRoomMode: (mode: RoomMode) => void
-  onChangePassword: (password: string) => void
-  onSetNetwork: (ip: string, network: string) => void
-  onStartStream: () => void
-}) => {
+}: StreamSettingsBarProps) => {
+  const passwordInputId = useId()
+
   // Oculta completamente durante o streaming (controles ficam no header e no painel)
   if (isStreaming) return null
 
   return (
-    <div
-      className="rounded-2xl px-5 py-4 flex flex-wrap gap-4 items-center"
-      style={{
-        background: 'var(--vs-bg-card)',
-        border: '1px solid var(--vs-border)',
-        backdropFilter: 'blur(20px)',
-      }}
+    <section
+      aria-label="Configurações da transmissão"
+      className="glass-panel rounded-3xl p-4 flex flex-wrap lg:flex-nowrap items-end gap-3 xl:gap-4"
     >
-      {/* FPS Segmented Control */}
-      <div className="flex flex-col gap-1.5">
-        <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
+      {/* Fluidez da Transmissão */}
+      <div className="flex flex-col gap-1.5 shrink-0">
+        <span
+          className="text-[11px] font-medium flex items-center gap-1.5 px-0.5"
+          style={{ color: 'var(--vs-text-secondary)' }}
         >
-          <Zap className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-          Taxa de Quadros
-        </label>
+          <Zap className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
+          Fluidez da Transmissão
+        </span>
         <div
-          className="flex rounded-xl overflow-hidden"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+          className="inline-flex items-center gap-0.5 p-1 rounded-2xl"
+          style={{
+            background: 'var(--vs-surface-container)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+          }}
         >
-          {FPS_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              disabled={isStreaming}
-              onClick={() => onChangeFps(opt.value)}
-              className="px-4 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
-              style={{
-                background: fps === opt.value ? 'var(--vs-accent)' : 'transparent',
-                color: fps === opt.value ? '#fff' : 'var(--vs-text-muted)',
-                boxShadow: fps === opt.value ? 'var(--vs-glow-sm)' : 'none',
-              }}
-            >
-              <span className="block leading-none">{opt.label}</span>
-              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
-            </button>
-          ))}
+          {FPS_OPTIONS.map((opt) => {
+            const active = fps === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={isStreaming}
+                onClick={() => onChangeFps(opt.value)}
+                className="px-2.5 py-1.5 rounded-xl text-left transition-m3 cursor-pointer disabled:opacity-50"
+                style={{
+                  background: active ? 'var(--vs-primary)' : 'transparent',
+                  color: active ? 'var(--vs-on-primary)' : 'var(--vs-text-secondary)',
+                }}
+              >
+                <span className="block text-[11px] font-semibold leading-tight whitespace-nowrap">
+                  {opt.label}
+                </span>
+                <span className="block text-[10px] leading-tight opacity-80 whitespace-nowrap">
+                  {opt.hint}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
-
-      {/* Room Mode Segmented Control */}
-      <div className="flex flex-col gap-1.5">
-        <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
+      {/* Modo da Sala */}
+      <div className="flex flex-col gap-1.5 shrink-0">
+        <span
+          className="text-[11px] font-medium flex items-center gap-1.5 px-0.5"
+          style={{ color: 'var(--vs-text-secondary)' }}
         >
-          <Users className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
+          <Users className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
           Modo da Sala
-        </label>
+        </span>
         <div
-          className="flex rounded-xl overflow-hidden"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+          className="inline-flex items-center gap-0.5 p-1 rounded-2xl"
+          style={{
+            background: 'var(--vs-surface-container)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+          }}
         >
-          {ROOM_MODE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={isStreaming}
-              onClick={() => onChangeRoomMode(opt.value)}
-              className="px-4 py-2 text-xs font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                background: roomMode === opt.value ? 'var(--vs-accent)' : 'transparent',
-                color: roomMode === opt.value ? '#fff' : 'var(--vs-text-muted)',
-                boxShadow: roomMode === opt.value ? 'var(--vs-glow-sm)' : 'none',
-              }}
-            >
-              <span className="block leading-none">{opt.label}</span>
-              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
-            </button>
-          ))}
+          {ROOM_MODE_OPTIONS.map((opt) => {
+            const active = roomMode === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={isStreaming}
+                onClick={() => onChangeRoomMode(opt.value)}
+                className="px-2.5 py-1.5 rounded-xl text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{
+                  background: active ? 'var(--vs-primary)' : 'transparent',
+                  color: active ? 'var(--vs-on-primary)' : 'var(--vs-text-secondary)',
+                }}
+              >
+                <span className="block text-[11px] font-semibold leading-tight whitespace-nowrap">
+                  {opt.label}
+                </span>
+                <span className="block text-[10px] leading-tight opacity-80 whitespace-nowrap">
+                  {opt.hint}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
-
-      {/* Network Select */}
-      <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
+      {/* Rede Local */}
+      <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
         <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
+          htmlFor={`${passwordInputId}-network`}
+          className="text-[11px] font-medium flex items-center gap-1.5 px-0.5"
+          style={{ color: 'var(--vs-text-secondary)' }}
         >
-          <Globe className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-          Interface de Rede
+          <Globe className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
+          Rede Local
         </label>
         <div className="relative flex items-center">
           <Globe
-            className="absolute left-3 w-4 h-4 pointer-events-none z-10"
-            style={{ color: 'var(--vs-text-muted)' }}
+            className="absolute left-3 w-3.5 h-3.5 pointer-events-none"
+            style={{ color: 'var(--vs-text-secondary)' }}
           />
           <select
-            className="vs-input appearance-none w-full cursor-pointer text-sm font-bold"
-            style={{ paddingLeft: '2.25rem' }}
+            id={`${passwordInputId}-network`}
+            className="vs-select h-[44px] text-xs font-medium"
+            style={{ paddingLeft: '2.125rem' }}
             value={serverIp}
             onChange={(e) => {
-              const selected = networkInterfaces.find(n => n.ip === e.target.value)
+              const selected = networkInterfaces.find((n) => n.ip === e.target.value)
               if (selected) onSetNetwork(selected.ip, selected.name)
             }}
             disabled={isStreaming || networkInterfaces.length === 0}
           >
             {networkInterfaces.length === 0 && <option value={serverIp}>Carregando...</option>}
-            {networkInterfaces.map(n => (
-              <option key={n.ip} value={n.ip}>{n.name} ({n.ip})</option>
+            {networkInterfaces.map((n) => (
+              <option key={n.ip} value={n.ip}>
+                {n.name} ({n.ip})
+              </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Password Input — Hidden in institutional mode; protected against autofill in normal mode */}
+      {/* Senha da Sala (oculta no modo Institucional) */}
       {roomMode !== 'institutional' && (
-        <div className="flex flex-col gap-1.5 flex-1 min-w-[160px] max-w-xs">
+        <div className="flex flex-col gap-1.5 flex-1 min-w-[125px] max-w-[180px]">
           <label
-            className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-            style={{ color: 'var(--vs-text-muted)' }}
+            htmlFor={passwordInputId}
+            className="text-[11px] font-medium flex items-center gap-1.5 px-0.5"
+            style={{ color: 'var(--vs-text-secondary)' }}
           >
-            <Shield className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
+            <Lock className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
             Senha da Sala
           </label>
           <div className="relative flex items-center">
-            <Shield
-              className="absolute left-3 w-4 h-4 pointer-events-none z-10"
-              style={{ color: 'var(--vs-text-muted)' }}
+            <Lock
+              className="absolute left-3 w-3.5 h-3.5 pointer-events-none"
+              style={{ color: 'var(--vs-text-secondary)' }}
             />
             <input
+              id={passwordInputId}
               type="password"
-              name={`room-pass-${Date.now()}`}
+              name={`room-pass-${passwordInputId}`}
               readOnly
               onFocus={(e) => e.target.removeAttribute('readonly')}
               autoComplete="new-password"
               placeholder="Opcional..."
-              className="vs-input"
-              style={{ paddingLeft: '2.25rem' }}
+              className="vs-input h-[44px] text-xs"
+              style={{ paddingLeft: '2.125rem' }}
               value={password}
               onChange={(e) => onChangePassword(e.target.value)}
               disabled={isStreaming}
@@ -188,32 +208,35 @@ export const StreamSettingsBar = ({
         </div>
       )}
 
-
-      {/* CTA — always at right */}
+      {/* CTA Primário M3 */}
       <button
+        type="button"
         onClick={onStartStream}
         disabled={!canStart || isStarting}
-        className="ml-auto flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-sm text-white cursor-pointer transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+        className="ml-auto shrink-0 h-[44px] px-5 rounded-full font-semibold text-xs whitespace-nowrap flex items-center justify-center gap-2 transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
         style={{
-          background:
-            canStart && !isStarting
-              ? 'linear-gradient(135deg, #6366F1, #4338CA)'
-              : 'rgba(255,255,255,0.05)',
-          boxShadow: canStart && !isStarting ? 'var(--vs-glow-md)' : 'none',
+          background: 'var(--vs-primary)',
+          color: 'var(--vs-on-primary)',
         }}
       >
         {isStarting ? (
           <>
-            <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-            Iniciando...
+            <span
+              className="w-4 h-4 rounded-full border-2 animate-spin"
+              style={{
+                borderColor: 'rgba(6, 46, 111, 0.25)',
+                borderTopColor: 'var(--vs-on-primary)',
+              }}
+            />
+            <span>Iniciando...</span>
           </>
         ) : (
           <>
-            <Play className="w-4 h-4 fill-current" />
-            Iniciar Transmissão
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Iniciar Transmissão</span>
           </>
         )}
       </button>
-    </div>
+    </section>
   )
 }

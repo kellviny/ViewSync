@@ -1,12 +1,14 @@
+import { QrCode, Shield } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useTransmissorController } from '../hooks/useTransmissorController'
+import { useCopyFeedback } from '../hooks/useCopyFeedback'
+import { CopyableLinkRow } from '../components/CopyableLinkRow'
 import { SourceSelectionGrid } from '../components/SourceSelectionGrid'
 import { StreamSettingsBar } from '../components/StreamSettingsBar'
 import { StreamingPanel } from '../components/StreamingPanel'
 import { StudioHeader } from '../components/StudioHeader'
 import { ReportModal } from '../components/ReportModal'
 import { UpdateNotification } from '../components/UpdateNotification'
-import { Shield } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
 
 export const TransmissorPage = () => {
   const {
@@ -46,25 +48,28 @@ export const TransmissorPage = () => {
     videoRef,
   } = useTransmissorController()
 
+  const adminCopy = useCopyFeedback()
+  const adminUrl = roomMode === 'institutional' && adminToken ? `${ipUrl}/admin#${adminToken}` : ''
+  const qrValue = adminUrl || ipUrl
+
   return (
     <div
       className="flex flex-col h-screen select-none"
-      style={{ background: 'var(--vs-bg-base)', color: 'var(--vs-text)' }}
+      style={{
+        background: 'var(--vs-surface-dim)',
+        color: 'var(--vs-text-primary)',
+      }}
     >
-      {/* Header — always visible; shows IP and stop button when streaming */}
       <StudioHeader
         isConnected={isConnected}
         isStreaming={isStreaming}
         networkName={networkName}
-        serverIp={serverIp}
-        serverPort={serverPort}
         onStopStream={onStopStream}
       />
 
-      <main className="flex-1 overflow-y-auto p-4">
-        <div className="max-w-5xl mx-auto space-y-4">
-
-          {/* Settings bar — hides itself when isStreaming */}
+      <main className="flex-1 overflow-y-auto p-5">
+        <div className="max-w-6xl mx-auto space-y-5">
+          {/* Barra de configurações — oculta automaticamente quando isStreaming */}
           <StreamSettingsBar
             fps={fps}
             roomMode={roomMode}
@@ -81,7 +86,6 @@ export const TransmissorPage = () => {
             onStartStream={onStartStream}
           />
 
-          {/* Main content */}
           {isStreaming ? (
             <StreamingPanel
               copied={copied}
@@ -105,8 +109,8 @@ export const TransmissorPage = () => {
               onPrivacyShield={setPrivacyShield}
             />
           ) : (
-            <div className="flex gap-6 items-start">
-              <div className="flex-1">
+            <div className="flex flex-col lg:flex-row gap-5 items-start">
+              <div className="flex-1 min-w-0 w-full">
                 <SourceSelectionGrid
                   sources={sources}
                   selectedSource={selectedSource}
@@ -116,78 +120,69 @@ export const TransmissorPage = () => {
                   onRestartApp={restartApp}
                 />
               </div>
-              
-              {/* QR Code sidebar shown before starting */}
-              <div className="w-[280px] animate-fade-up shrink-0">
-                <div className="rounded-2xl p-6 flex flex-col items-center text-center gap-4" style={{ background: 'var(--vs-bg-card)', border: '1px solid var(--vs-border)' }}>
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/20 border border-indigo-500/30">
-                    <Shield className="w-5 h-5 text-indigo-400" />
+
+              {/* Card único: Acesso da Sala / Painel do Professor */}
+              <aside className="w-full lg:w-[310px] shrink-0 animate-fade-up">
+                <div className="glass-panel rounded-3xl p-5 flex flex-col items-center text-center gap-4 border border-white/10">
+                  <div
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center"
+                    style={{
+                      background: 'rgba(168, 199, 250, 0.14)',
+                      border: '1px solid rgba(168, 199, 250, 0.25)',
+                      color: 'var(--vs-primary)',
+                    }}
+                  >
+                    {roomMode === 'institutional' ? (
+                      <Shield className="w-5 h-5" />
+                    ) : (
+                      <QrCode className="w-5 h-5" />
+                    )}
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white mb-1">
+
+                  <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-[#e3e3e3]">
                       {roomMode === 'institutional' ? 'Painel do Professor' : 'Acesso da Sala'}
                     </h3>
-                    <p className="text-[10px] text-gray-400">
+                    <p className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
                       {roomMode === 'institutional'
-                        ? 'Gerencie a sala pelo seu celular'
-                        : 'Escaneie para acessar a transmissão'}
+                        ? 'Escaneie para gerenciar a sala pelo celular'
+                        : 'Escaneie ou envie o endereço aos alunos'}
                     </p>
                   </div>
-                  <div className="p-3 bg-white rounded-xl">
-                    <QRCodeSVG
-                      value={
-                        roomMode === 'institutional' && adminToken
-                          ? `${ipUrl}/admin#${adminToken}`
-                          : ipUrl
-                      }
-                      size={160}
+
+                  <div className="p-3.5 bg-white rounded-2xl shadow-sm">
+                    <QRCodeSVG value={qrValue} size={156} fgColor="#101012" bgColor="#ffffff" />
+                  </div>
+
+                  <div className="w-full space-y-2">
+                    {adminUrl && (
+                      <CopyableLinkRow
+                        label="Link de administração"
+                        value={adminUrl}
+                        copied={adminCopy.copied}
+                        onCopy={() => adminCopy.copy(adminUrl)}
+                        variant="primary"
+                      />
+                    )}
+
+                    <CopyableLinkRow
+                      label={roomMode === 'institutional' ? 'Link da sala (.local)' : 'Endereço principal'}
+                      value={mdnsUrl}
+                      copied={copied}
+                      onCopy={copyUrl}
+                      variant="primary"
+                    />
+
+                    <CopyableLinkRow
+                      label="IP alternativo"
+                      value={ipUrl}
+                      copied={copiedIp}
+                      onCopy={copyIpUrl}
+                      variant="subtle"
                     />
                   </div>
-
-                  <div className="w-full space-y-1.5 text-center">
-                    {roomMode === 'institutional' && adminToken ? (
-                      <p className="text-[10px] text-gray-500 font-mono break-all px-2">
-                        {`${ipUrl}/admin#${adminToken}`}
-                      </p>
-                    ) : (
-                      <>
-                        <p className="text-xs text-cyan-400 font-mono font-bold break-all px-2">
-                          {mdnsUrl}
-                        </p>
-                        <p className="text-[10px] text-gray-500 font-mono break-all px-2">
-                          IP: {ipUrl}
-                        </p>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      onClick={() => {
-                        const targetUrl = roomMode === 'institutional' && adminToken
-                          ? `${ipUrl}/admin#${adminToken}`
-                          : mdnsUrl
-                        navigator.clipboard.writeText(targetUrl)
-                        alert(roomMode === 'institutional' ? 'Link de admin copiado!' : 'Link amigável copiado!')
-                      }}
-                      className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {roomMode === 'institutional' ? 'Copiar Link Admin' : 'Copiar (.local)'}
-                    </button>
-                    {roomMode !== 'institutional' && (
-                      <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(ipUrl)
-                          alert('Link por IP copiado!')
-                        }}
-                        className="text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors cursor-pointer"
-                      >
-                        Copiar (IP)
-                      </button>
-                    )}
-                  </div>
                 </div>
-              </div>
+              </aside>
             </div>
           )}
         </div>
@@ -203,15 +198,16 @@ export const TransmissorPage = () => {
       <UpdateNotification />
 
       <footer
-        className="px-5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.3em]"
+        className="px-6 py-2 text-center text-[11px] font-medium shrink-0"
         style={{
-          color: 'var(--vs-text-dim)',
-          borderTop: '1px solid var(--vs-border)',
-          background: 'rgba(0,0,0,0.2)',
+          color: 'var(--vs-text-secondary)',
+          opacity: 0.65,
+          borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+          background: 'var(--vs-surface-dim)',
           fontFamily: 'var(--font-mono)',
         }}
       >
-        © 2026 ViewSync &bull; by Kellviny
+        © 2026 ViewSync • by Kellviny
       </footer>
     </div>
   )
