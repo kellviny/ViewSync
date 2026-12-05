@@ -1,10 +1,42 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import * as mediasoup from 'mediasoup'
+import { IS_PACKAGED } from './config'
 import type {
   ConnectWebRtcTransportPayload,
   ConsumePayload,
   ProducePayload,
   ResumePayload,
 } from './types'
+
+const resolveMediasoupDir = (): string | null => {
+  try {
+    return path.dirname(require.resolve('mediasoup/package.json'))
+  } catch {
+    try {
+      // mediasoup >=3.x define "exports" sem "./package.json";
+      // o entrypoint padrão resolve para "<pkg>/node/lib/index.js".
+      return path.resolve(path.dirname(require.resolve('mediasoup')), '..', '..')
+    } catch {
+      return null
+    }
+  }
+}
+
+/** Resolve o caminho desempacotado do binário mediasoup-worker quando em build ASAR. */
+const resolveWorkerBin = (): string | undefined => {
+  if (!IS_PACKAGED) return undefined
+
+  const mediasoupDir = resolveMediasoupDir()
+  if (!mediasoupDir) return undefined
+
+  const binaryName = process.platform === 'win32' ? 'mediasoup-worker.exe' : 'mediasoup-worker'
+  const resolvedPath = path
+    .join(mediasoupDir, 'worker', 'out', 'Release', binaryName)
+    .replace(/app\.asar(?=[\\/])/g, 'app.asar.unpacked')
+
+  return fs.existsSync(resolvedPath) ? resolvedPath : undefined
+}
 
 const mediaCodecs: mediasoup.types.RtpCodecCapability[] = [
   {
@@ -31,10 +63,12 @@ export class MediasoupEngine {
   private consumers = new Map<string, mediasoup.types.Consumer<ConsumerAppData>>()
 
   public async initialize(rtcMinPort: number, rtcMaxPort: number): Promise<void> {
+    const workerBin = resolveWorkerBin()
     this.worker = await mediasoup.createWorker({
       rtcMinPort,
       rtcMaxPort,
       logLevel: 'warn',
+      ...(workerBin ? { workerBin } : {}),
     })
 
     this.worker.on('died', () => process.exit(1))

@@ -1,3 +1,5 @@
+import type { UpdateStatus } from './main/autoUpdater'
+
 const { ipcRenderer, contextBridge } = require('electron');
 
 contextBridge.exposeInMainWorld('mirrorAPI', {
@@ -6,7 +8,16 @@ contextBridge.exposeInMainWorld('mirrorAPI', {
   getScreenAccessStatus: () => ipcRenderer.invoke('get-screen-access-status'),
   requestScreenAccess: (openSettings: boolean) =>
     ipcRenderer.invoke('request-screen-access', openSettings),
-  restartApp: () => ipcRenderer.invoke('restart-app')
+  restartApp: () => ipcRenderer.invoke('restart-app'),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  openReleasePage: (url?: string) => ipcRenderer.invoke('update:open-release', url),
+  onUpdateStatus: (callback: (status: UpdateStatus) => void) => {
+    const wrappedListener = (_event: unknown, status: UpdateStatus) => callback(status)
+    ipcRenderer.on('update:status', wrappedListener)
+    return () => ipcRenderer.removeListener('update:status', wrappedListener)
+  },
 })
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(channel: string, listener: (...args: any[]) => void) {
