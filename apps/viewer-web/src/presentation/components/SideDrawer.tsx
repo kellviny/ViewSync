@@ -1,12 +1,32 @@
 import { useEffect } from 'react'
-import { FolderDown, HardDriveDownload, MessageSquare, X } from 'lucide-react'
+import { FolderDown, MessageSquare, NotebookPen, X } from 'lucide-react'
+import type { ChatMessage, ChatMode, SharedFile } from '../../domain/models/RoomState'
 import type { DrawerResource } from './ActionDock'
+import { ChatTab } from './ChatTab'
+import { FilesTab } from './FilesTab'
+import { NotesTab } from './NotesTab'
 
 interface SideDrawerProps {
   isOpen: boolean
   activeResource: DrawerResource
   onClose: () => void
   viewerName?: string
+  currentUserIds?: string[]
+  // Chat
+  messages?: ChatMessage[]
+  pinnedMessage?: ChatMessage | null
+  chatMode?: ChatMode
+  chatPaused?: boolean
+  onSendMessage?: (text: string, recipient?: string) => void
+  isHandRaised?: boolean
+  onToggleHand?: () => void
+  // Arquivos
+  files?: SharedFile[]
+  filesEnabled?: boolean
+  serverOrigin?: string
+  // Caderno
+  savedPins?: ChatMessage[]
+  onClearPins?: () => void
 }
 
 export const SideDrawer = ({
@@ -14,6 +34,19 @@ export const SideDrawer = ({
   activeResource,
   onClose,
   viewerName,
+  currentUserIds = [],
+  messages = [],
+  pinnedMessage = null,
+  chatMode = 'all',
+  chatPaused = false,
+  onSendMessage,
+  isHandRaised = false,
+  onToggleHand,
+  files = [],
+  filesEnabled = true,
+  serverOrigin,
+  savedPins,
+  onClearPins,
 }: SideDrawerProps) => {
   useEffect(() => {
     if (!isOpen) return
@@ -30,12 +63,35 @@ export const SideDrawer = ({
 
   if (!isOpen) return null
 
-  const isChat = activeResource === 'chat'
+  const headerConfig: Record<
+    DrawerResource,
+    { title: string; subtitle: string; icon: React.ReactNode }
+  > = {
+    chat: {
+      title: 'Chat da Turma',
+      subtitle: viewerName ? `Participando como ${viewerName}` : 'Mensagens em tempo real',
+      icon: <MessageSquare className="w-4 h-4" />,
+    },
+    files: {
+      title: 'Materiais e Arquivos',
+      subtitle: !filesEnabled
+        ? 'Compartilhamento desativado'
+        : `${files.length} ${files.length === 1 ? 'arquivo disponível' : 'arquivos disponíveis'}`,
+      icon: <FolderDown className="w-4 h-4" />,
+    },
+    notes: {
+      title: 'Caderno Local',
+      subtitle: 'Salvo automaticamente no navegador',
+      icon: <NotebookPen className="w-4 h-4" />,
+    },
+  }
+
+  const currentHeader = headerConfig[activeResource]
 
   return (
     <aside
       className="fixed inset-x-0 bottom-0 top-12 sm:top-4 sm:bottom-4 sm:left-auto sm:right-4 w-full sm:w-96 glass-panel rounded-t-3xl sm:rounded-3xl border-t sm:border border-white/10 shadow-drawer flex flex-col z-50 overflow-hidden animate-slide-in-right select-none max-h-[calc(100dvh-3rem)] sm:max-h-none"
-      aria-label={isChat ? 'Chat da Turma' : 'Materiais e Arquivos'}
+      aria-label={currentHeader.title}
       onClick={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
     >
@@ -46,22 +102,14 @@ export const SideDrawer = ({
       <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-vs-primary/15 border border-vs-primary/25 flex items-center justify-center text-vs-primary shrink-0">
-            {isChat ? (
-              <MessageSquare className="w-4 h-4" />
-            ) : (
-              <FolderDown className="w-4 h-4" />
-            )}
+            {currentHeader.icon}
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-white tracking-wide truncate">
-              {isChat ? 'Chat da Turma' : 'Materiais e Arquivos'}
+              {currentHeader.title}
             </h3>
             <p className="text-[11px] text-vs-text-secondary truncate">
-              {isChat
-                ? viewerName
-                  ? `Participando como ${viewerName}`
-                  : 'Mensagens em tempo real'
-                : '0 arquivos disponíveis'}
+              {currentHeader.subtitle}
             </p>
           </div>
         </div>
@@ -77,35 +125,38 @@ export const SideDrawer = ({
         </button>
       </div>
 
-      {/* Estado vazio elegante pronto para receber as funcionalidades da Fase 3 */}
-      <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center text-center">
-        <div className="w-16 h-16 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-          {isChat ? (
-            <MessageSquare className="w-7 h-7 text-vs-primary/70" />
-          ) : (
-            <HardDriveDownload className="w-7 h-7 text-vs-primary/70" />
-          )}
-        </div>
+      {/* Conteúdo dedicado da visualização ativa */}
+      <div className="flex-1 overflow-hidden">
+        {activeResource === 'chat' && (
+          <ChatTab
+            messages={messages}
+            pinnedMessage={pinnedMessage}
+            currentUserRole="student"
+            currentUserIds={currentUserIds}
+            currentUserName={viewerName}
+            chatMode={chatMode}
+            chatPaused={chatPaused}
+            onSendMessage={(text, recipient) => onSendMessage?.(text, recipient)}
+            isHandRaised={isHandRaised}
+            onToggleHand={onToggleHand}
+          />
+        )}
 
-        <h4 className="text-sm font-semibold text-white mb-1.5">
-          {isChat ? 'Nenhuma mensagem enviada ainda' : 'Nenhum arquivo compartilhado'}
-        </h4>
-        <p className="text-xs text-vs-text-secondary leading-relaxed max-w-[260px]">
-          {isChat
-            ? 'As mensagens e dúvidas da turma durante a transmissão aparecerão aqui em tempo real.'
-            : 'Os arquivos e materiais disponibilizados pelo professor ficarão listados aqui para download direto na rede local.'}
-        </p>
+        {activeResource === 'files' && (
+          <FilesTab
+            files={files}
+            filesEnabled={filesEnabled}
+            serverOrigin={serverOrigin}
+          />
+        )}
 
-        <div className="mt-5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-vs-text-secondary">
-          {isChat ? 'Canal de mensagens da sala' : 'Transferência direta na rede local'}
-        </div>
-      </div>
-
-      {/* Rodapé informativo discreto */}
-      <div className="px-4 py-3 border-t border-white/10 text-center text-[11px] text-white/35 shrink-0">
-        {isChat
-          ? 'Comunicação local sem necessidade de internet'
-          : 'Downloads em alta velocidade pela rede local'}
+        {activeResource === 'notes' && (
+          <NotesTab
+            savedPins={savedPins}
+            viewerName={viewerName}
+            onClearPins={onClearPins}
+          />
+        )}
       </div>
     </aside>
   )

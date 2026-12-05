@@ -1,34 +1,35 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { io } from 'socket.io-client'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { io, type Socket } from 'socket.io-client'
 import {
   BarChart3,
   Clock,
   Download,
   Eye,
+  Hand,
+  Lock,
+  MessageSquare,
+  Pause,
+  Pin,
+  PinOff,
+  Play,
   Radio,
+  Send,
   Shield,
   ShieldAlert,
   Trophy,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react'
-
-interface AdminViewerPresence {
-  enrollment: string
-  name: string
-  isViewing: boolean
-  isOnline: boolean
-}
-
-interface AdminRoomState {
-  isStreaming: boolean
-  connectedCount: number
-  activeViewersCount: number
-  roomMode?: 'normal' | 'institutional'
-  viewers?: AdminViewerPresence[]
-}
+import type {
+  ChatMessage,
+  ChatMode,
+  RoomState,
+  ViewerPresence,
+} from '../../src/domain/models/RoomState'
+import { getServerOrigin } from '../../src/infrastructure/signaling/serverOrigin'
 
 interface AdminReportViewer {
   enrollment: string
@@ -47,7 +48,8 @@ interface AdminStreamReport {
 interface AdminJoinResponse {
   success: boolean
   error?: string
-  state?: AdminRoomState
+  state?: RoomState
+  messages?: ChatMessage[]
 }
 
 const formatMs = (ms: number): string => {
@@ -60,6 +62,9 @@ const formatMs = (ms: number): string => {
   if (minutes > 0) return `${minutes}m ${seconds}s`
   return `${seconds}s`
 }
+
+const formatTime = (ts: number): string =>
+  new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 const getInitials = (name: string): string => {
   const trimmed = name.trim()
@@ -85,22 +90,35 @@ export default function AdminDashboardPage() {
   )
   const [authError, setAuthError] = useState('')
   const [isSocketConnected, setIsSocketConnected] = useState(false)
-  const [roomState, setRoomState] = useState<AdminRoomState | null>(null)
+  const [roomState, setRoomState] = useState<RoomState | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [report, setReport] = useState<AdminStreamReport | null>(null)
+
+  const [chatInput, setChatInput] = useState('')
+  const [replyRecipient, setReplyRecipient] = useState<string>('all')
+
+  const socketRef = useRef<Socket | null>(null)
+  const chatEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (!urlToken) return
 
-    const s = io()
+    const s = io(getServerOrigin(), { reconnectionDelay: 1000, reconnectionAttempts: Infinity })
+    socketRef.current = s
 
     s.on('connect', () => {
       setIsSocketConnected(true)
       s.emit('admin:join', { token: urlToken }, (res: AdminJoinResponse) => {
         if (!res?.success) {
           setAuthError(res?.error || 'Falha ao autenticar no painel.')
-        } else if (res.state) {
-          setAuthError('')
+          return
+        }
+        setAuthError('')
+        if (res.state) {
           setRoomState(res.state)
+        }
+        if (Array.isArray(res.messages)) {
+          setMessages(res.messages)
         }
       })
     })
@@ -109,8 +127,25 @@ export default function AdminDashboardPage() {
       setIsSocketConnected(false)
     })
 
-    s.on('room:state_update', (state: AdminRoomState) => {
+    s.on('room:state_update', (state: RoomState) => {
       setRoomState(state)
+    })
+
+    s.on('chat:history', (payload: ChatMessage[] | { messages?: ChatMessage[] }) => {
+      const list = Array.isArray(payload) ? payload : (payload?.messages ?? [])
+      setMessages(list)
+    })
+
+    s.on('chat:message', (msg: ChatMessage) => {
+      if (!msg?.id) return
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev
+        return [...prev, msg]
+      })
+    })
+
+    s.on('chat:cleared', () => {
+      setMessages([])
     })
 
     s.on('host:stream_report', (rep: AdminStreamReport) => {
@@ -118,28 +153,89 @@ export default function AdminDashboardPage() {
     })
 
     return () => {
+      socketRef.current = null
       s.disconnect()
     }
   }, [urlToken])
 
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages.length])
+
+  const viewers: ViewerPresence[] = useMemo(
+    () => roomState?.viewers ?? [],
+    [roomState?.viewers]
+  )
+
+  const handsQueue = useMemo(
+    () =>
+      viewers
+        .filter((v) => v.handRaisedAt != null)
+        .sort((a, b) => (a.handRaisedAt ?? 0) - (b.handRaisedAt ?? 0)),
+    [viewers]
+  )
+
+  const viewerNameByEnrollment = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const viewer of viewers) {
+      map.set(viewer.enrollment, viewer.name)
+    }
+    return map
+  }, [viewers])
+
   const error = urlToken === '' ? 'Token não fornecido na URL.' : authError
+
+  const chatMode: ChatMode = roomState?.chatMode ?? 'all'
+  const chatPaused = Boolean(roomState?.chatPaused)
+  const pinnedMessage = roomState?.pinnedMessage ?? null
+
+  const handleLowerHand = (enrollment: string) => {
+    socketRef.current?.emit('hand:lower', { enrollment })
+  }
+
+  const handleLowerAllHands = () => {
+    socketRef.current?.emit('hand:lower_all')
+  }
+
+  const handleSetChatMode = (mode: ChatMode) => {
+    socketRef.current?.emit('chat:set_mode', mode)
+  }
+
+  const handleToggleChatPaused = () => {
+    socketRef.current?.emit('chat:set_paused', !chatPaused)
+  }
+
+  const handlePinMessage = (messageId: string | null) => {
+    socketRef.current?.emit('chat:pin', { messageId })
+  }
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault()
+    const text = chatInput.trim()
+    if (!text) return
+    socketRef.current?.emit('chat:send', {
+      text,
+      recipient: replyRecipient || 'all',
+    })
+    setChatInput('')
+  }
 
   const handleDownloadReport = () => {
     if (!report) return
-    const viewers = report.viewers ?? []
+    const list = report.viewers ?? []
     const text = [
       'RELATÓRIO DE TRANSMISSÃO - VIEWSYNC',
       '===================================',
       `Duração Total: ${formatMs(report.durationMs)}`,
       `Tempo Médio Assistido: ${formatMs(report.averageTimeMs)}`,
-      `Total de Alunos Únicos: ${viewers.length}`,
+      `Total de Alunos Únicos: ${list.length}`,
       '',
       'DESTAQUES:',
       `- Maior tempo: ${report.maxViewer ? `${report.maxViewer.name} (${formatMs(report.maxViewer.totalTimeMs)})` : 'Nenhum'}`,
       `- Menor tempo: ${report.minViewer ? `${report.minViewer.name} (${formatMs(report.minViewer.totalTimeMs)})` : 'Nenhum'}`,
       '',
       'LISTA COMPLETA DE PRESENÇA:',
-      ...viewers.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`),
+      ...list.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`),
     ].join('\n')
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
@@ -185,8 +281,15 @@ export default function AdminDashboardPage() {
     )
   }
 
-  const viewers = roomState?.viewers ?? []
   const reportViewers = report?.viewers ?? []
+  const effectiveRecipient =
+    replyRecipient !== 'all' && !viewerNameByEnrollment.has(replyRecipient)
+      ? replyRecipient
+      : replyRecipient
+  const activeRecipientName =
+    effectiveRecipient !== 'all'
+      ? viewerNameByEnrollment.get(effectiveRecipient) ?? effectiveRecipient
+      : null
 
   return (
     <div className="relative min-h-[100dvh] bg-vs-surface-dim text-vs-text-primary">
@@ -398,12 +501,328 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
+            {/* Fila de Mãos Levantadas */}
+            <section
+              className={`bg-vs-surface-container-low rounded-3xl border p-4 sm:p-5 space-y-3 shadow-card transition-colors ${
+                handsQueue.length > 0 ? 'border-[#f9ab00]/35' : 'border-white/10'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                      handsQueue.length > 0
+                        ? 'bg-[#f9ab00]/20 text-[#f9ab00] border border-[#f9ab00]/30'
+                        : 'bg-white/5 text-vs-text-secondary border border-white/10'
+                    }`}
+                  >
+                    <Hand className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-white">Fila de Mãos Levantadas</h3>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+                      handsQueue.length > 0
+                        ? 'bg-[#f9ab00] text-black'
+                        : 'bg-vs-surface-container text-vs-text-secondary'
+                    }`}
+                  >
+                    {handsQueue.length}
+                  </span>
+                </div>
+
+                {handsQueue.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleLowerAllHands}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition-colors cursor-pointer active:scale-95"
+                  >
+                    Abaixar todas
+                  </button>
+                )}
+              </div>
+
+              {handsQueue.length === 0 ? (
+                <p className="text-xs text-vs-text-secondary px-1 py-2">
+                  Nenhuma mão levantada no momento.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {handsQueue.map((student, index) => (
+                    <div
+                      key={student.enrollment}
+                      className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f9ab00]/10 border border-[#f9ab00]/25 animate-fade-in"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-[#f9ab00] text-black text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                          #{index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-white truncate">{student.name}</p>
+                          <p className="text-[11px] font-mono text-vs-text-secondary truncate">
+                            {student.enrollment}
+                            {student.handRaisedAt ? ` • ${formatTime(student.handRaisedAt)}` : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleLowerHand(student.enrollment)}
+                        className="px-3 py-1.5 rounded-full bg-black/40 hover:bg-black/65 border border-[#f9ab00]/30 text-xs font-semibold text-[#f9ab00] hover:text-white transition-colors cursor-pointer shrink-0 active:scale-95"
+                      >
+                        Abaixar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Painel de Chat da Turma */}
+            <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 overflow-hidden shadow-card">
+              {/* Cabeçalho e Controles do Chat */}
+              <div className="p-4 sm:px-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-vs-primary/15 border border-vs-primary/25 flex items-center justify-center text-vs-primary">
+                    <MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">Chat da Turma</h3>
+                    <p className="text-[11px] text-vs-text-secondary">
+                      {messages.length} {messages.length === 1 ? 'mensagem' : 'mensagens'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Alternar Modo Aberto / Privado */}
+                  <div className="flex items-center gap-1 bg-black/40 p-1 rounded-full border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => handleSetChatMode('all')}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                        chatMode === 'all'
+                          ? 'bg-vs-primary text-vs-on-primary shadow-sm'
+                          : 'text-white/60 hover:text-white'
+                      }`}
+                    >
+                      Aberto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetChatMode('direct')}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                        chatMode === 'direct'
+                          ? 'bg-vs-primary text-vs-on-primary shadow-sm'
+                          : 'text-white/60 hover:text-white'
+                      }`}
+                    >
+                      Privado
+                    </button>
+                  </div>
+
+                  {/* Pausar / Retomar Chat */}
+                  <button
+                    type="button"
+                    onClick={handleToggleChatPaused}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
+                      chatPaused
+                        ? 'bg-vs-live/15 border-vs-live/30 text-vs-live hover:bg-vs-live/25'
+                        : 'bg-[#f9ab00]/15 border-[#f9ab00]/30 text-[#f9ab00] hover:bg-[#f9ab00]/25'
+                    }`}
+                  >
+                    {chatPaused ? (
+                      <>
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>Retomar</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="w-3 h-3" />
+                        <span>Pausar</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Banner de Mensagem Fixada (Pin) */}
+              {pinnedMessage && (
+                <div className="mx-4 mt-3 p-3 rounded-2xl bg-vs-primary/10 border border-vs-primary/25 flex items-start gap-2.5">
+                  <Pin className="w-4 h-4 text-vs-primary fill-vs-primary shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-vs-primary truncate">
+                        Fixado • {pinnedMessage.senderName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handlePinMessage(null)}
+                        title="Desfixar mensagem"
+                        className="inline-flex items-center gap-1 text-[11px] text-white/60 hover:text-white cursor-pointer shrink-0"
+                      >
+                        <PinOff className="w-3.5 h-3.5" />
+                        <span>Desfixar</span>
+                      </button>
+                    </div>
+                    <p className="text-xs text-white/90 mt-0.5 break-words selectable">
+                      {pinnedMessage.text}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Lista de Mensagens */}
+              <div className="p-4 max-h-80 sm:max-h-96 overflow-y-auto space-y-3">
+                {messages.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-vs-text-secondary">
+                    Nenhuma mensagem enviada nesta sessão ainda.
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const isHost = msg.senderRole === 'host'
+                    const isPrivate = Boolean(msg.recipient && msg.recipient !== 'all')
+                    const isPinned = pinnedMessage?.id === msg.id
+                    const targetLabel =
+                      msg.recipient === 'host'
+                        ? 'Professor'
+                        : viewerNameByEnrollment.get(msg.recipient) ?? msg.recipient
+
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col ${isHost ? 'items-end' : 'items-start'} animate-fade-in`}
+                      >
+                        <div className="flex items-center gap-1.5 mb-1 px-1 flex-wrap">
+                          <span className="text-[11px] font-semibold text-vs-text-secondary">
+                            {msg.senderName}
+                          </span>
+
+                          {isPrivate && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#f9ab00]/15 text-[#f9ab00] text-[9px] font-semibold">
+                              <Lock className="w-2.5 h-2.5" />
+                              <span>Privado → {targetLabel}</span>
+                            </span>
+                          )}
+
+                          <span className="text-[10px] text-white/35 tabular-nums">
+                            {formatTime(msg.timestamp)}
+                          </span>
+
+                          {!isHost && (
+                            <button
+                              type="button"
+                              onClick={() => setReplyRecipient(msg.senderId)}
+                              className="text-[10px] font-semibold text-vs-primary hover:underline cursor-pointer ml-1"
+                            >
+                              Responder
+                            </button>
+                          )}
+
+                          {!isPrivate && (
+                            <button
+                              type="button"
+                              onClick={() => handlePinMessage(isPinned ? null : msg.id)}
+                              title={isPinned ? 'Desfixar' : 'Fixar mensagem'}
+                              className={`p-1 rounded transition-colors cursor-pointer ${
+                                isPinned
+                                  ? 'text-vs-primary'
+                                  : 'text-white/40 hover:text-vs-primary'
+                              }`}
+                            >
+                              <Pin className={`w-3 h-3 ${isPinned ? 'fill-vs-primary' : ''}`} />
+                            </button>
+                          )}
+                        </div>
+
+                        <div
+                          className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed break-words selectable ${
+                            isHost
+                              ? 'bg-vs-primary-container text-white rounded-tr-xs'
+                              : 'bg-vs-surface-container text-vs-text-primary border border-white/10 rounded-tl-xs'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Seletor de Destinatário + Formulário de Resposta */}
+              <form
+                onSubmit={handleSendChat}
+                className="p-3.5 border-t border-white/10 bg-vs-surface-container/40 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <label
+                      htmlFor="admin-chat-recipient"
+                      className="text-[11px] font-medium text-vs-text-secondary shrink-0"
+                    >
+                      Enviar para:
+                    </label>
+                    <select
+                      id="admin-chat-recipient"
+                      value={replyRecipient}
+                      onChange={(e) => setReplyRecipient(e.target.value)}
+                      className="flex-1 min-w-0 max-w-xs px-3 py-1.5 rounded-full bg-vs-surface-container border border-white/10 text-xs text-white focus:border-vs-primary outline-none"
+                    >
+                      <option value="all">Todos da turma</option>
+                      {viewers.map((v) => (
+                        <option key={v.enrollment} value={v.enrollment}>
+                          {v.name} ({v.enrollment})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {activeRecipientName && (
+                    <button
+                      type="button"
+                      onClick={() => setReplyRecipient('all')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f9ab00]/15 border border-[#f9ab00]/25 text-[11px] font-semibold text-[#f9ab00] cursor-pointer"
+                    >
+                      <span>Privado: {activeRecipientName}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative flex items-center">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={
+                      activeRecipientName
+                        ? `Responder em privado para ${activeRecipientName}...`
+                        : 'Escreva um aviso ou resposta para toda a turma...'
+                    }
+                    maxLength={1000}
+                    className="w-full pl-4 pr-11 py-2.5 rounded-full bg-vs-surface-container border border-white/10 text-xs text-white placeholder-white/35 focus:border-vs-primary focus:bg-vs-surface-container-high transition-colors"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim()}
+                    title="Enviar mensagem"
+                    aria-label="Enviar mensagem"
+                    className="absolute right-1.5 w-7 h-7 rounded-full bg-vs-primary text-vs-on-primary flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5 ml-0.5" />
+                  </button>
+                </div>
+              </form>
+            </section>
+
             {/* Lista de Alunos Registrados */}
             <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3 shadow-card">
               <div className="flex items-center justify-between px-1">
                 <h3 className="text-sm font-semibold text-white">Alunos Registrados</h3>
                 <span className="px-2.5 py-0.5 rounded-full bg-vs-surface-container text-xs font-medium text-vs-text-secondary tabular-nums">
-                  {viewers.length}
+                  {roomState?.totalUniqueCount ?? viewers.length}
                 </span>
               </div>
 
@@ -427,7 +846,17 @@ export default function AdminDashboardPage() {
                           {getInitials(v.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-white truncate">{v.name}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-semibold text-white truncate">{v.name}</p>
+                            {v.handRaisedAt != null && (
+                              <span
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#f9ab00]/20 text-[#f9ab00] text-[10px] font-semibold shrink-0"
+                                title="Mão levantada"
+                              >
+                                <Hand className="w-2.5 h-2.5" />
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs font-mono text-vs-text-secondary truncate">
                             {v.enrollment}
                           </p>

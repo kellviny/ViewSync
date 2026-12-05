@@ -1,4 +1,4 @@
-import { Radio, RefreshCw, UserRound } from 'lucide-react'
+import { NotebookPen, Radio, RefreshCw, UserRound } from 'lucide-react'
 import type { RoomMode } from '../../domain/models/RoomState'
 
 interface WaitingScreenProps {
@@ -8,6 +8,7 @@ interface WaitingScreenProps {
   isConnected: boolean
   isStreaming?: boolean
   onChangeIdentity: () => void
+  onOpenNotes?: () => void
 }
 
 const getInitials = (name: string): string => {
@@ -25,6 +26,7 @@ export const WaitingScreen = ({
   isConnected,
   isStreaming = false,
   onChangeIdentity,
+  onOpenNotes,
 }: WaitingScreenProps) => {
   const showEnrollment =
     roomMode === 'institutional' && !!viewerEnrollment && !viewerEnrollment.startsWith('VIS-')
@@ -84,15 +86,28 @@ export const WaitingScreen = ({
           </div>
         </div>
 
-        {/* Botão discreto para trocar identificação */}
-        <button
-          type="button"
-          onClick={onChangeIdentity}
-          className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-vs-surface-container-high border border-white/10 text-xs font-medium text-vs-text-secondary hover:text-vs-text-primary transition-m3 active:scale-95 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Trocar identificação</span>
-        </button>
+        {/* Ações secundárias (Caderno Local + Trocar identificação) */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {onOpenNotes && (
+            <button
+              type="button"
+              onClick={onOpenNotes}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-vs-primary/15 hover:bg-vs-primary/25 border border-vs-primary/30 text-xs font-semibold text-vs-primary transition-m3 active:scale-95 cursor-pointer"
+            >
+              <NotebookPen className="w-3.5 h-3.5" />
+              <span>Abrir Caderno</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onChangeIdentity}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-vs-surface-container-high border border-white/10 text-xs font-medium text-vs-text-secondary hover:text-vs-text-primary transition-m3 active:scale-95 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Trocar identificação</span>
+          </button>
+        </div>
       </div>
     </div>
   )

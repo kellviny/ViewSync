@@ -1,0 +1,248 @@
+'use client'
+
+import { useState } from 'react'
+import { Check, Download, FileText, Pin, Trash2 } from 'lucide-react'
+import type { ChatMessage } from '../../domain/models/RoomState'
+
+const NOTES_STORAGE_KEY = 'vs_viewer_notes'
+const PINS_STORAGE_KEY = 'vs_viewer_pins'
+
+interface NotesTabProps {
+  savedPins?: ChatMessage[]
+  viewerName?: string
+  onClearPins?: () => void
+}
+
+const loadStoredNotes = (): string => {
+  if (typeof window === 'undefined') return ''
+  try {
+    return localStorage.getItem(NOTES_STORAGE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+const loadFallbackPins = (): ChatMessage[] => {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = localStorage.getItem(PINS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as ChatMessage[]) : []
+  } catch {
+    return []
+  }
+}
+
+const formatPinTime = (ts: number): string => {
+  const date = new Date(ts)
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+export const NotesTab = ({
+  savedPins,
+  viewerName,
+  onClearPins,
+}: NotesTabProps) => {
+  const [notes, setNotes] = useState<string>(() => loadStoredNotes())
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
+  const [localPins, setLocalPins] = useState<ChatMessage[]>(() => loadFallbackPins())
+
+  const effectivePins = savedPins ?? localPins
+
+  const handleNotesChange = (value: string) => {
+    setNotes(value)
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, value)
+      setLastSavedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      )
+    } catch {
+      // Ignora erro em modo privado
+    }
+  }
+
+  const handleClearPins = () => {
+    if (onClearPins) {
+      onClearPins()
+      return
+    }
+    setLocalPins([])
+    try {
+      localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify([]))
+    } catch {
+      // Ignora erro em modo privado
+    }
+  }
+
+  const triggerExport = (format: 'md' | 'txt') => {
+    const now = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dateSlug = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+    const formattedDate = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+
+    const content =
+      format === 'md'
+        ? [
+            '# Anotações da Aula — ViewSync',
+            '',
+            viewerName ? `- **Aluno:** ${viewerName}` : null,
+            `- **Exportado em:** ${formattedDate}`,
+            '',
+            '## Avisos Fixados pelo Professor',
+            effectivePins.length > 0
+              ? effectivePins
+                  .map(
+                    (pin) =>
+                      `- [${formatPinTime(pin.timestamp)}] **${pin.senderName}:** ${pin.text}`
+                  )
+                  .join('\n')
+              : '_Nenhum aviso fixado salvo._',
+            '',
+            '## Minhas Anotações',
+            notes.trim() ? notes : '_Sem anotações pessoais._',
+            '',
+          ]
+            .filter((line) => line !== null)
+            .join('\n')
+        : [
+            'ANOTAÇÕES DA AULA - VIEWSYNC',
+            '============================',
+            viewerName ? `Aluno: ${viewerName}` : null,
+            `Exportado em: ${formattedDate}`,
+            '',
+            'AVISOS FIXADOS PELO PROFESSOR:',
+            effectivePins.length > 0
+              ? effectivePins
+                  .map(
+                    (pin) =>
+                      `- [${formatPinTime(pin.timestamp)}] ${pin.senderName}: ${pin.text}`
+                  )
+                  .join('\n')
+              : 'Nenhum aviso fixado salvo.',
+            '',
+            'MINHAS ANOTAÇÕES:',
+            notes.trim() ? notes : 'Sem anotações pessoais.',
+            '',
+          ]
+            .filter((line) => line !== null)
+            .join('\n')
+
+    const mimeType =
+      format === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8'
+    const blob = new Blob([content], { type: mimeType })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `viewsync-anotacoes-${dateSlug}.${format}`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const hasContentToExport = notes.trim().length > 0 || effectivePins.length > 0
+
+  return (
+    <div className="flex flex-col h-full overflow-hidden select-none">
+      {/* Avisos Fixados Salvos Automaticamente da Aula */}
+      <div className="px-3.5 pt-3 pb-2.5 border-b border-white/10 shrink-0 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-vs-primary">
+            <Pin className="w-3.5 h-3.5 fill-vs-primary/30" />
+            <span>Avisos Fixados da Aula</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-vs-primary/15 text-[10px] tabular-nums">
+              {effectivePins.length}
+            </span>
+          </div>
+
+          {effectivePins.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearPins}
+              title="Limpar avisos salvos"
+              className="inline-flex items-center gap-1 text-[10px] text-white/45 hover:text-vs-danger transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Limpar</span>
+            </button>
+          )}
+        </div>
+
+        {effectivePins.length === 0 ? (
+          <p className="text-[11px] text-white/45 leading-relaxed">
+            Mensagens fixadas pelo professor aparecerão e ficarão salvas aqui automaticamente, mesmo após o término da aula.
+          </p>
+        ) : (
+          <div className="max-h-32 overflow-y-auto space-y-1.5 pr-0.5">
+            {effectivePins.map((pin) => (
+              <div
+                key={pin.id}
+                className="p-2 rounded-xl bg-vs-primary/10 border border-vs-primary/20 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2 text-[10px] text-vs-primary font-semibold mb-0.5">
+                  <span className="truncate">{pin.senderName}</span>
+                  <span className="text-white/40 tabular-nums shrink-0">
+                    {formatPinTime(pin.timestamp)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-white/90 break-words selectable leading-snug">
+                  {pin.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Área de Anotações Auto-Salva */}
+      <div className="flex-1 flex flex-col p-3.5 gap-2 min-h-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-vs-text-secondary">
+          <span className="font-medium text-white/80">Minhas Anotações</span>
+          <span className="inline-flex items-center gap-1 text-[10px] text-vs-live">
+            <Check className="w-3 h-3" />
+            <span>
+              {lastSavedAt ? `Salvo às ${lastSavedAt}` : 'Auto-save no navegador'}
+            </span>
+          </span>
+        </div>
+
+        <textarea
+          value={notes}
+          onChange={(e) => handleNotesChange(e.target.value)}
+          placeholder="Escreva aqui seus resumos, dúvidas e pontos importantes da aula... Tudo fica salvo localmente neste navegador."
+          className="flex-1 w-full resize-none rounded-2xl bg-vs-surface-container border border-white/10 p-3 text-xs text-vs-text-primary placeholder-white/30 focus:border-vs-primary focus:bg-vs-surface-container-high transition-colors leading-relaxed selectable"
+        />
+      </div>
+
+      {/* Rodapé com Exportação .MD e .TXT */}
+      <div className="p-3.5 border-t border-white/10 bg-vs-surface-container-low/60 shrink-0 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => triggerExport('md')}
+            disabled={!hasContentToExport}
+            className="py-2 px-3 rounded-full bg-vs-primary text-vs-on-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer shadow-sm"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Exportar .MD</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => triggerExport('txt')}
+            disabled={!hasContentToExport}
+            className="py-2 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Exportar .TXT</span>
+          </button>
+        </div>
+
+        <p className="text-center text-[10px] text-white/35">
+          Disponível mesmo após encerrar a transmissão
+        </p>
+      </div>
+    </div>
+  )
+}

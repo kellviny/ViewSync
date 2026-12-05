@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useViewerController } from '../src/presentation/hooks/useViewerController'
 import { ViewerHeader } from '../src/presentation/components/ViewerHeader'
 import { WaitingScreen } from '../src/presentation/components/WaitingScreen'
@@ -13,9 +13,13 @@ export default function ViewerPage() {
   const {
     isClient,
     isConnected,
+    socketId,
+    serverOrigin,
     networkName,
     roomState,
     roomMode,
+    chatMode,
+    chatPaused,
     isAuthenticated,
     hasViewerIdentity,
     viewerName,
@@ -30,9 +34,21 @@ export default function ViewerPage() {
     needsForcePlay,
     videoRef,
     containerRef,
+    messages,
+    pinnedMessage,
+    savedPins,
+    unreadChatCount,
+    isHandRaised,
+    files,
+    filesEnabled,
     submitViewerIdentity,
     leaveRoom,
     changeIdentity,
+    sendMessage,
+    toggleHand,
+    saveCurrentSlide,
+    setChatDrawerOpen,
+    clearSavedPins,
     forcePlay,
     toggleFullScreen,
   } = useViewerController()
@@ -41,17 +57,25 @@ export default function ViewerPage() {
     sessionKey: string
     resource: DrawerResource
   } | null>(null)
+  const [waitingNotesOpen, setWaitingNotesOpen] = useState(false)
 
-  if (!isClient) return null
-
-  const currentSessionKey = roomState?.isStreaming
-    ? (roomState.config?.producerId ?? 'live')
-    : null
+  const currentSessionKey =
+    roomState?.isStreaming && isAuthenticated
+      ? (roomState.config?.producerId ?? 'live')
+      : null
 
   const activeDrawer: DrawerResource | null =
     currentSessionKey && drawerState?.sessionKey === currentSessionKey
       ? drawerState.resource
       : null
+
+  useEffect(() => {
+    setChatDrawerOpen(activeDrawer === 'chat')
+  }, [activeDrawer, setChatDrawerOpen])
+
+  if (!isClient) return null
+
+  const currentUserIds = [socketId ?? '', viewerEnrollment].filter(Boolean)
 
   const handleToggleDrawer = (resource: DrawerResource) => {
     if (!currentSessionKey) return
@@ -64,11 +88,13 @@ export default function ViewerPage() {
 
   const handleLeaveRoom = () => {
     setDrawerState(null)
+    setWaitingNotesOpen(false)
     leaveRoom()
   }
 
   const handleChangeIdentity = () => {
     setDrawerState(null)
+    setWaitingNotesOpen(false)
     changeIdentity()
   }
 
@@ -93,7 +119,7 @@ export default function ViewerPage() {
     )
   }
 
-  // Estado 2: Sala de espera calma M3 (aguardando professor ou autenticando entrada)
+  // Estado 2: Sala de espera calma M3 (aguardando professor ou após encerramento, com acesso ao Caderno)
   if (!roomState?.isStreaming || !isAuthenticated) {
     return (
       <div className="relative min-h-[100dvh] w-full bg-vs-surface-dim flex flex-col overflow-x-hidden text-vs-text-primary select-none">
@@ -118,17 +144,27 @@ export default function ViewerPage() {
             isConnected={isConnected}
             isStreaming={roomState?.isStreaming ?? false}
             onChangeIdentity={handleChangeIdentity}
+            onOpenNotes={() => setWaitingNotesOpen(true)}
           />
         </main>
 
         <footer className="relative z-10 py-4 text-center text-[11px] font-medium text-white/35 px-4">
           ViewSync • Rede Local 100% Offline
         </footer>
+
+        <SideDrawer
+          isOpen={waitingNotesOpen}
+          activeResource="notes"
+          onClose={() => setWaitingNotesOpen(false)}
+          viewerName={viewerName}
+          savedPins={savedPins}
+          onClearPins={clearSavedPins}
+        />
       </div>
     )
   }
 
-  // Estado 3: Palco de vídeo focado estilo Google Meet / LanView (sem header/footer pesados)
+  // Estado 3: Palco de vídeo focado estilo Google Meet / LanView
   return (
     <div className="fixed inset-0 bg-vs-surface-dim flex flex-col overflow-hidden text-vs-text-primary select-none">
       <main
@@ -151,6 +187,19 @@ export default function ViewerPage() {
               activeResource={activeDrawer ?? 'chat'}
               onClose={() => setDrawerState(null)}
               viewerName={viewerName}
+              currentUserIds={currentUserIds}
+              messages={messages}
+              pinnedMessage={pinnedMessage}
+              chatMode={chatMode}
+              chatPaused={chatPaused}
+              onSendMessage={sendMessage}
+              isHandRaised={isHandRaised}
+              onToggleHand={toggleHand}
+              files={files}
+              filesEnabled={filesEnabled}
+              serverOrigin={serverOrigin}
+              savedPins={savedPins}
+              onClearPins={clearSavedPins}
             />
           }
         >
@@ -159,6 +208,10 @@ export default function ViewerPage() {
             viewerCount={roomState?.connectedCount ?? 0}
             activeDrawer={activeDrawer}
             onToggleDrawer={handleToggleDrawer}
+            onSaveSlide={saveCurrentSlide}
+            unreadChatCount={unreadChatCount}
+            filesCount={files.length}
+            filesEnabled={filesEnabled}
             onLeaveRoom={handleLeaveRoom}
           />
         </VideoPlayer>
