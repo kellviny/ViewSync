@@ -1,4 +1,4 @@
-import { BrowserWindow, desktopCapturer, ipcMain } from 'electron'
+import { BrowserWindow, desktopCapturer, dialog, ipcMain } from 'electron'
 import { getScreenAccessStatus, requestScreenAccess, restartApp } from './macPermissions'
 
 export const registerIpcHandlers = (getServerPort?: () => number): void => {
@@ -9,6 +9,7 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
   ipcMain.removeHandler('request-screen-access')
   ipcMain.removeHandler('restart-app')
   ipcMain.removeHandler('get-server-port')
+  ipcMain.removeHandler('files:pick')
 
   ipcMain.handle('get-desktop-sources', async () => {
     // No macOS, cada chamada a desktopCapturer.getSources() sem permissão faz o
@@ -70,6 +71,19 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
     } catch {
       return false
     }
+  })
+
+  ipcMain.handle('files:pick', async () => {
+    const focusedWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const options: Electron.OpenDialogOptions = {
+      title: 'Selecionar arquivos para compartilhar',
+      properties: ['openFile', 'multiSelections'],
+    }
+    const result = focusedWindow
+      ? await dialog.showOpenDialog(focusedWindow, options)
+      : await dialog.showOpenDialog(options)
+
+    return result.canceled ? [] : result.filePaths
   })
 
 }

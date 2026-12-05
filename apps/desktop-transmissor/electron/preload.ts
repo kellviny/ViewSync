@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('mirrorAPI', {
     ipcRenderer.on('update:status', wrappedListener)
     return () => ipcRenderer.removeListener('update:status', wrappedListener)
   },
+  pickFiles: () => ipcRenderer.invoke('files:pick'),
 })
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(channel: string, listener: (...args: any[]) => void) {
