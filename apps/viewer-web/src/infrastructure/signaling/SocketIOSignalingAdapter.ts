@@ -29,6 +29,10 @@ export const createSocketIOSignalingAdapter = (serverUrl: string): SignalingPort
       viewerEnrollment: identity.enrollment,
       viewerName: identity.name,
     }),
+    leaveRoom: () => {
+      socket.disconnect()
+      socket.connect()
+    },
     reportVisibility: (isVisible) => socket.emit('viewer:visibility_change', isVisible),
 
     getRouterRtpCapabilities: () =>

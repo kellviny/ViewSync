@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createViewerCompositionRoot } from '../../application/compositionRoot'
 import type { RoomMode, RoomState } from '../../domain/models/RoomState'
 
@@ -19,7 +19,7 @@ const validateEnrollment = (input: string): string | null => {
   const currentYear = new Date().getFullYear()
 
   if (enrollmentYear > currentYear || enrollmentYear < 1900) {
-    return `Ano da matrícula inválido.`
+    return 'Ano da matrícula inválido.'
   }
 
   return null
@@ -49,16 +49,48 @@ const validateName = (input: string): string | null => {
   return null
 }
 
+const subscribeClientStore = () => () => {}
+
+const getStoredIdentity = (): { name: string; enrollment: string; hasIdentity: boolean } => {
+  if (typeof window === 'undefined') {
+    return { name: '', enrollment: '', hasIdentity: false }
+  }
+
+  try {
+    const savedEnrollment = (localStorage.getItem('vs_viewer_enrollment') ?? '').trim().toUpperCase()
+    const savedName = normalizeName(localStorage.getItem('vs_viewer_name') ?? '')
+    const hasInstitutionalIdentity =
+      savedEnrollment !== '' &&
+      !savedEnrollment.startsWith('VIS-') &&
+      savedName !== '' &&
+      ENROLLMENT_PATTERN.test(savedEnrollment)
+
+    return {
+      name: savedName,
+      enrollment: hasInstitutionalIdentity ? savedEnrollment : '',
+      hasIdentity: hasInstitutionalIdentity,
+    }
+  } catch (err) {
+    console.warn('localStorage indisponível (modo privado?):', err)
+    return { name: '', enrollment: '', hasIdentity: false }
+  }
+}
+
 export const useViewerController = () => {
   const deps = useMemo(() => createViewerCompositionRoot(), [])
+  const initialIdentity = useMemo(() => getStoredIdentity(), [])
+  const isClient = useSyncExternalStore(
+    subscribeClientStore,
+    () => true,
+    () => false
+  )
 
-  const [isClient, setIsClient] = useState(false)
   const [isConnected, setIsConnected] = useState(false)
   const [roomState, setRoomState] = useState<RoomState | null>(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [hasViewerIdentity, setHasViewerIdentity] = useState(false)
-  const [viewerName, setViewerName] = useState('')
-  const [viewerEnrollment, setViewerEnrollment] = useState('')
+  const [hasViewerIdentity, setHasViewerIdentity] = useState(() => initialIdentity.hasIdentity)
+  const [viewerName, setViewerName] = useState(() => initialIdentity.name)
+  const [viewerEnrollment, setViewerEnrollment] = useState(() => initialIdentity.enrollment)
   const [identityError, setIdentityError] = useState('')
   const [networkName, setNetworkName] = useState('')
   const [inputPassword, setInputPassword] = useState('')
@@ -72,44 +104,22 @@ export const useViewerController = () => {
   const isConsumingRef = useRef(false)
   const isJoiningRef = useRef(false)
   const roomModeRef = useRef<RoomMode>('normal')
-  const viewerEnrollmentRef = useRef('')
-  const hasViewerIdentityRef = useRef(false)
+  const viewerEnrollmentRef = useRef(initialIdentity.enrollment)
+  const hasViewerIdentityRef = useRef(initialIdentity.hasIdentity)
+  const skipAutoIdentityRef = useRef(false)
 
   const roomMode: RoomMode = roomState?.config?.roomMode ?? roomState?.roomMode ?? 'normal'
-  roomModeRef.current = roomMode
 
-  const syncVisibility = () => {
-    deps.signaling.reportVisibility(document.visibilityState === 'visible' && document.hasFocus())
-  }
-
-  // Lida com mudanças de visibilidade da aba e inicialização client-side
   useEffect(() => {
-    setIsClient(true)
-    
-    // Inicializa localStorage com segurança (evita erro no Safari Private Mode)
-    try {
-      const savedEnrollment = (localStorage.getItem('vs_viewer_enrollment') ?? '').trim().toUpperCase()
-      const savedName       = normalizeName(localStorage.getItem('vs_viewer_name') ?? '')
+    roomModeRef.current = roomMode
+  }, [roomMode])
 
-      if (savedName !== '') {
-        setViewerName(savedName)
-      }
+  const syncVisibility = useCallback(() => {
+    deps.signaling.reportVisibility(document.visibilityState === 'visible' && document.hasFocus())
+  }, [deps])
 
-      if (
-        savedEnrollment !== '' &&
-        !savedEnrollment.startsWith('VIS-') &&
-        savedName !== '' &&
-        ENROLLMENT_PATTERN.test(savedEnrollment)
-      ) {
-        setViewerEnrollment(savedEnrollment)
-        viewerEnrollmentRef.current = savedEnrollment
-        setHasViewerIdentity(true)
-        hasViewerIdentityRef.current = true
-      }
-    } catch (err) {
-      console.warn('localStorage indisponível (modo privado?):', err)
-    }
-
+  // Lida com mudanças de visibilidade da aba e eventos de sinalização
+  useEffect(() => {
     const handleVisibility = () => syncVisibility()
     const handleFocus = () => syncVisibility()
     const handleBlur = () => syncVisibility()
@@ -146,7 +156,7 @@ export const useViewerController = () => {
           setHasViewerIdentity(false)
           hasViewerIdentityRef.current = false
         }
-      } else if (!hasViewerIdentityRef.current && !state.config?.hasPassword) {
+      } else if (!hasViewerIdentityRef.current && !state.config?.hasPassword && !skipAutoIdentityRef.current) {
         try {
           const savedName = normalizeName(localStorage.getItem('vs_viewer_name') ?? '')
           if (savedName !== '' && validateName(savedName) === null) {
@@ -167,10 +177,11 @@ export const useViewerController = () => {
       if (state.isStreaming) {
         if (state.config?.producerId) setActiveProducerId(state.config.producerId)
       } else {
-        // Stream encerrado — limpa tudo
+        // Stream encerrado — limpa estado da transmissão mantendo identidade
         setIsAuthenticated(false)
         isJoiningRef.current = false
         setActiveProducerId(null)
+        setNeedsForcePlay(false)
         setInputPassword('')
         setError('')
         isConsumingRef.current = false
@@ -191,15 +202,15 @@ export const useViewerController = () => {
       setError(err)
       isJoiningRef.current = false
       if (err.toLowerCase().includes('senha') && roomModeRef.current !== 'institutional') {
+        skipAutoIdentityRef.current = true
         setHasViewerIdentity(false)
         hasViewerIdentityRef.current = false
       }
     })
-    // Fullscreen
+
     const onFsChange = () => {
-      setIsFullScreen(
-        !!(document.fullscreenElement || (document as any).webkitFullscreenElement)
-      )
+      const doc = document as Document & { webkitFullscreenElement?: Element | null }
+      setIsFullScreen(!!(document.fullscreenElement || doc.webkitFullscreenElement))
     }
     document.addEventListener('fullscreenchange', onFsChange)
     document.addEventListener('webkitfullscreenchange', onFsChange)
@@ -222,7 +233,7 @@ export const useViewerController = () => {
       deps.signaling.dispose()
       deps.consumer.dispose()
     }
-  }, [deps])
+  }, [deps, syncVisibility])
 
   useEffect(() => {
     if (!hasViewerIdentity) return
@@ -264,7 +275,7 @@ export const useViewerController = () => {
   }, [isAuthenticated, activeProducerId, deps])
 
   // ── Sincronizador de Latência Zero (Catch-Up de Baixa Latência) ──
-  // Se o buffer do navegador acumular mais de 300ms de atraso devido a oscilações da Wi-Fi,
+  // Se o buffer do navegador acumular mais de 350ms de atraso devido a oscilações da Wi-Fi,
   // força o video.currentTime a pular direto para a borda do tempo real (buffered.end).
   useEffect(() => {
     if (!isAuthenticated || !activeProducerId) return
@@ -277,11 +288,10 @@ export const useViewerController = () => {
         const liveEdge = video.buffered.end(video.buffered.length - 1)
         const delay = liveEdge - video.currentTime
 
-        // Se o delay acumulado passar de 0.35s (350ms), salta para o tempo real instantaneamente
         if (delay > 0.35) {
           video.currentTime = liveEdge
         }
-      } catch (err) {
+      } catch {
         // Ignora erros de buffer vazios em transições
       }
     }, 1000)
@@ -289,7 +299,7 @@ export const useViewerController = () => {
     return () => clearInterval(interval)
   }, [isAuthenticated, activeProducerId])
 
-  const joinRoom = () => {
+  const joinRoom = useCallback(() => {
     if (roomState?.config?.hasPassword && !inputPassword.trim()) {
       setError('Digite a senha da sala')
       return
@@ -300,9 +310,9 @@ export const useViewerController = () => {
       enrollment: viewerEnrollment.trim() || `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
       name: viewerName.trim(),
     })
-  }
+  }, [deps, inputPassword, roomState?.config?.hasPassword, viewerEnrollment, viewerName])
 
-  const submitViewerIdentity = () => {
+  const submitViewerIdentity = useCallback(() => {
     const isInstitutional = roomMode === 'institutional'
     const normalizedEnrollment = viewerEnrollment.trim().toUpperCase()
     const normalizedName = normalizeName(viewerName)
@@ -337,61 +347,114 @@ export const useViewerController = () => {
           ? normalizedEnrollment
           : `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`)
 
+    skipAutoIdentityRef.current = false
     setViewerEnrollment(finalEnrollment)
     viewerEnrollmentRef.current = finalEnrollment
     setViewerName(normalizedName)
     setIdentityError('')
+    setError('')
     setHasViewerIdentity(true)
     hasViewerIdentityRef.current = true
 
-    // ── Persiste no localStorage para evitar redigitar na próxima visita ──
+    // Persiste no localStorage para evitar redigitar na próxima visita
     try {
       if (isInstitutional) {
         localStorage.setItem('vs_viewer_enrollment', finalEnrollment)
       }
       localStorage.setItem('vs_viewer_name', normalizedName)
-    } catch (e) {
+    } catch {
       // Ignora erro em modo privado
     }
-  }
+  }, [roomMode, viewerEnrollment, viewerName])
 
-  const onViewerEnrollmentChange = (value: string) => {
+  const exitToIdentityGate = useCallback(() => {
+    skipAutoIdentityRef.current = true
+    isJoiningRef.current = false
+    isConsumingRef.current = false
+    hasViewerIdentityRef.current = false
+    setHasViewerIdentity(false)
+    setIsAuthenticated(false)
+    setActiveProducerId(null)
+    setNeedsForcePlay(false)
+    setInputPassword('')
+    setError('')
+    setIdentityError('')
+
+    if (viewerEnrollmentRef.current.startsWith('VIS-')) {
+      viewerEnrollmentRef.current = ''
+      setViewerEnrollment('')
+    }
+
+    deps.consumer.dispose()
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void> | void
+    }
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {})
+    } else if (doc.webkitFullscreenElement) {
+      doc.webkitExitFullscreen?.()
+    }
+
+    deps.signaling.leaveRoom()
+  }, [deps])
+
+  const onViewerEnrollmentChange = useCallback((value: string) => {
     const nextValue = value.toUpperCase().replace(/\s+/g, '')
     setViewerEnrollment(nextValue)
     viewerEnrollmentRef.current = nextValue
     setIdentityError('')
-  }
+  }, [])
 
-  const onViewerNameChange = (value: string) => {
+  const onViewerNameChange = useCallback((value: string) => {
     setViewerName(value)
     setIdentityError('')
-  }
+  }, [])
 
-  const forcePlay = () => {
+  const forcePlay = useCallback(() => {
     videoRef.current?.play()
       .then(() => setNeedsForcePlay(false))
       .catch(() => {})
-  }
+  }, [])
 
-  const toggleFullScreen = () => {
-    const el = containerRef.current
-    const video = videoRef.current
+  const toggleFullScreen = useCallback(() => {
+    const el = containerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void
+    }) | null
+    const video = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void
+    }) | null
     if (!el || !video) return
 
     const isIphone = /iPhone/i.test(navigator.userAgent)
     if (isIphone) {
-      if ((video as any).webkitEnterFullscreen) (video as any).webkitEnterFullscreen()
+      if (video.webkitEnterFullscreen) video.webkitEnterFullscreen()
       else video.requestFullscreen?.()
       return
     }
 
-    const doc = document as any
-    if (!document.fullscreenElement && !doc.webkitFullscreenElement) {
-      (el.requestFullscreen?.() ?? (el as any).webkitRequestFullscreen?.())
-    } else {
-      (document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null
+      webkitExitFullscreen?: () => Promise<void> | void
     }
-  }
+    if (!document.fullscreenElement && !doc.webkitFullscreenElement) {
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {})
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen()
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {})
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen()
+      }
+    }
+  }, [])
 
   return {
     isClient,
@@ -415,6 +478,8 @@ export const useViewerController = () => {
     containerRef,
     submitViewerIdentity,
     joinRoom,
+    leaveRoom: exitToIdentityGate,
+    changeIdentity: exitToIdentityGate,
     forcePlay,
     toggleFullScreen,
   }
