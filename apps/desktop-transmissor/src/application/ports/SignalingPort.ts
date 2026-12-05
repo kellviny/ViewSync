@@ -1,6 +1,6 @@
 import type { RoomState } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
 export type WebRtcTransportDirection = 'send' | 'recv'
 
@@ -17,6 +17,7 @@ export type SignalingPort = {
   hostStartStream: (config: StreamConfig, password: string) => Promise<{ adminToken: string }>
   hostStopStream: () => void
   requestServerInfo?: () => void
+  hostSetRoomMode?: (roomMode: RoomMode) => void
   hostSetNetwork?: (ip: string, network: string) => void
   onStreamReport?: (cb: (report: any) => void) => () => void
   dispose: () => void

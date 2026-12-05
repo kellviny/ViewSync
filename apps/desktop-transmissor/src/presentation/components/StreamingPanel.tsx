@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { RefObject } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
+import type { RoomMode } from '../../domain/models/StreamConfig'
 
 // Cyan neon — combina melhor com o tema cyberpunk OLED
 const CYAN      = '#22D3EE'   // cyan-400
@@ -14,6 +15,7 @@ const CYAN_BDR  = 'rgba(34,211,238,0.2)'
 export const StreamingPanel = ({
   copied,
   fps,
+  roomMode,
   networkName,
   password,
   adminToken,
@@ -29,6 +31,7 @@ export const StreamingPanel = ({
 }: {
   copied: boolean
   fps: number
+  roomMode: RoomMode
   networkName: string
   password: string
   adminToken: string | null
@@ -136,7 +139,7 @@ export const StreamingPanel = ({
       </div>
 
       {/* ── Control Bar: Admin Panel Button (Institucional) ─────────────── */}
-      {import.meta.env.VITE_APP_MODE === 'institutional' && (
+      {roomMode === 'institutional' && (
         <div className="flex justify-end mt-2 mb-4">
           <button
             onClick={() => handleSetAdminQrModalOpen(true)}

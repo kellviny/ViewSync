@@ -2,7 +2,7 @@ import { io, type Socket } from 'socket.io-client'
 import type { SignalingPort, WebRtcTransportDirection } from '../../application/ports/SignalingPort'
 import type { RoomState } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
 export const createSocketIoSignalingClient = (url: string): SignalingPort => {
   const socket: Socket = io(url)
@@ -68,6 +68,10 @@ export const createSocketIoSignalingClient = (url: string): SignalingPort => {
     socket.emit('host:request_info')
   }
 
+  const hostSetRoomMode: SignalingPort['hostSetRoomMode'] = (roomMode: RoomMode) => {
+    socket.emit('host:set_room_mode', roomMode)
+  }
+
   const hostSetNetwork: SignalingPort['hostSetNetwork'] = (ip, network) => {
     socket.emit('host:set_network', { ip, network })
   }
@@ -96,6 +100,7 @@ export const createSocketIoSignalingClient = (url: string): SignalingPort => {
     hostStartStream,
     hostStopStream,
     requestServerInfo,
+    hostSetRoomMode,
     hostSetNetwork,
     onStreamReport,
     dispose,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
+import type { RoomMode } from '../../domain/models/StreamConfig'
 import { refreshSources } from '../../application/usecases/RefreshSources'
 import { startStream } from '../../application/usecases/StartStream'
 import { stopStream } from '../../application/usecases/StopStream'
@@ -16,6 +17,13 @@ export const useTransmissorController = () => {
   const [isStreaming, setIsStreaming] = useState(false)
   const [password, setPassword] = useState('')
   const [fps, setFps] = useState(30)
+  const [roomMode, setRoomModeState] = useState<RoomMode>(() => {
+    try {
+      const saved = localStorage.getItem('viewsync_room_mode')
+      if (saved === 'institutional' || saved === 'normal') return saved
+    } catch {}
+    return 'normal'
+  })
   const [serverIp, setServerIp] = useState('Carregando...')
   const [serverPort, setServerPort] = useState(3000)
   const [networkName, setNetworkName] = useState('Detectando...')
@@ -32,6 +40,17 @@ export const useTransmissorController = () => {
   const videoRef = useRef<HTMLVideoElement>(null)
   const isStartingRef = useRef(false)
   const privacyTrackRef = useRef<MediaStreamTrack | null>(null)
+
+  const roomModeRef = useRef(roomMode)
+  roomModeRef.current = roomMode
+
+  const setRoomMode = (nextMode: RoomMode) => {
+    setRoomModeState(nextMode)
+    try {
+      localStorage.setItem('viewsync_room_mode', nextMode)
+    } catch {}
+    deps.signaling.hostSetRoomMode?.(nextMode)
+  }
 
   useEffect(() => {
     if (videoRef.current && localStream) {
@@ -55,7 +74,10 @@ export const useTransmissorController = () => {
       setIsConnected(connected)
       // Ao conectar, pede os dados da sala: garante o adminToken mesmo se o
       // 'server:info' inicial tiver chegado antes deste listener existir.
-      if (connected) deps.signaling.requestServerInfo?.()
+      if (connected) {
+        deps.signaling.requestServerInfo?.()
+        deps.signaling.hostSetRoomMode?.(roomModeRef.current)
+      }
     })
     const unsubServerInfo = deps.signaling.onServerInfo((info) => {
       setServerIp(info.ip)
@@ -198,12 +220,12 @@ export const useTransmissorController = () => {
     setIsStarting(true)
 
     try {
-      const effectivePassword = import.meta.env.VITE_APP_MODE === 'institutional' ? '' : password
+      const effectivePassword = roomMode === 'institutional' ? '' : password
       const { stream, adminToken } = await startStream({
         signaling: deps.signaling,
         screenCapture: deps.screenCapture,
         producer: deps.producer,
-        params: { sourceId: selectedSource, fps, password: effectivePassword },
+        params: { sourceId: selectedSource, fps, roomMode, password: effectivePassword },
       })
 
       setLocalStream(stream)
@@ -246,6 +268,7 @@ export const useTransmissorController = () => {
     setPrivacyShield,
     onSetNetwork,
     password,
+    roomMode,
     roomState,
     screenAccess,
     requestScreenAccess,
@@ -255,6 +278,7 @@ export const useTransmissorController = () => {
     serverPort,
     setFps,
     setPassword,
+    setRoomMode,
     setSelectedSource,
     sources,
     videoRef,

@@ -33,9 +33,8 @@ const SUSPICIOUS_NAME_PATTERN = /\b(teste|test|asdf|qwerty|admin|usuario|nome|zo
 
 const normalizeName = (name: string): string => name.replace(/\s+/g, ' ').trim()
 
-const isValidEnrollment = (input: string): boolean => {
+const isValidInstitutionalEnrollment = (input: string): boolean => {
   if (!input) return false
-  if (input.startsWith('VIS-')) return true
   const match = input.match(ENROLLMENT_PATTERN)
   if (!match) return false
 
@@ -192,6 +191,15 @@ const startServer = async () => {
       }
     })
 
+    socket.on('host:set_room_mode', (mode: 'normal' | 'institutional') => {
+      if (mode !== 'normal' && mode !== 'institutional') return
+      if (!roomSessionState.isHostSocket(socket.id) && roomSessionState.buildPublicState().isStreaming) {
+        return
+      }
+      roomSessionState.setRoomMode(mode)
+      broadcastState()
+    })
+
     socket.on('host:set_network', (payload: { ip: string; network: string }) => {
       // Allow only if we are not streaming
       if (roomSessionState.buildPublicState().isStreaming) return
@@ -213,12 +221,22 @@ const startServer = async () => {
     })
 
     socket.on('viewer:join', (payload: ViewerJoinPayload) => {
-      const enrollment = payload.viewerEnrollment?.trim().toUpperCase() || ''
+      const rawEnrollment = payload.viewerEnrollment?.trim().toUpperCase() || ''
       const name = normalizeName(payload.viewerName || '')
+      const roomMode = roomSessionState.getRoomMode()
 
-      if (!isValidEnrollment(enrollment)) {
-        socket.emit('error', 'Matrícula inválida. Use o padrão AAAA999LLLL9999.')
-        return
+      let enrollment = rawEnrollment
+      if (roomMode === 'institutional') {
+        if (!isValidInstitutionalEnrollment(enrollment)) {
+          socket.emit('error', 'Matrícula inválida. Use o padrão AAAA999LLLL9999.')
+          return
+        }
+      } else {
+        if (!enrollment) {
+          enrollment = `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+        } else if (!enrollment.startsWith('VIS-') && !isValidInstitutionalEnrollment(enrollment)) {
+          enrollment = `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
+        }
       }
 
       if (!isValidName(name)) {
@@ -226,7 +244,7 @@ const startServer = async () => {
         return
       }
 
-      if (!roomSessionState.isViewerAuthorized(payload)) {
+      if (roomMode !== 'institutional' && !roomSessionState.isViewerAuthorized(payload)) {
         socket.emit('error', 'Senha incorreta.')
         return
       }

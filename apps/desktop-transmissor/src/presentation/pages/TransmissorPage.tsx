@@ -25,6 +25,7 @@ export const TransmissorPage = () => {
     setPrivacyShield,
     onSetNetwork,
     password,
+    roomMode,
     roomState,
     screenAccess,
     requestScreenAccess,
@@ -34,6 +35,7 @@ export const TransmissorPage = () => {
     serverPort,
     setFps,
     setPassword,
+    setRoomMode,
     setSelectedSource,
     sources,
     videoRef,
@@ -60,6 +62,7 @@ export const TransmissorPage = () => {
           {/* Settings bar — hides itself when isStreaming */}
           <StreamSettingsBar
             fps={fps}
+            roomMode={roomMode}
             password={password}
             isStreaming={isStreaming}
             isStarting={isStarting}
@@ -67,6 +70,7 @@ export const TransmissorPage = () => {
             networkInterfaces={networkInterfaces}
             serverIp={serverIp}
             onChangeFps={setFps}
+            onChangeRoomMode={setRoomMode}
             onChangePassword={setPassword}
             onSetNetwork={onSetNetwork}
             onStartStream={onStartStream}
@@ -77,6 +81,7 @@ export const TransmissorPage = () => {
             <StreamingPanel
               copied={copied}
               fps={fps}
+              roomMode={roomMode}
               networkName={networkName}
               password={password}
               adminToken={adminToken}
@@ -111,10 +116,10 @@ export const TransmissorPage = () => {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-white mb-1">
-                      {import.meta.env.VITE_APP_MODE === 'institutional' ? 'Painel do Professor' : 'Acesso da Sala'}
+                      {roomMode === 'institutional' ? 'Painel do Professor' : 'Acesso da Sala'}
                     </h3>
                     <p className="text-[10px] text-gray-400">
-                      {import.meta.env.VITE_APP_MODE === 'institutional'
+                      {roomMode === 'institutional'
                         ? 'Gerencie a sala pelo seu celular'
                         : 'Escaneie para acessar a transmissão'}
                     </p>
@@ -122,7 +127,7 @@ export const TransmissorPage = () => {
                   <div className="p-3 bg-white rounded-xl">
                     <QRCodeSVG
                       value={
-                        import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
+                        roomMode === 'institutional' && adminToken
                           ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
                           : `http://${serverIp}:${serverPort}`
                       }
@@ -131,22 +136,22 @@ export const TransmissorPage = () => {
                   </div>
 
                   <p className="text-[10px] text-gray-500 text-center font-mono break-all w-full px-2 mt-1">
-                    {import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
+                    {roomMode === 'institutional' && adminToken
                       ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
                       : `http://${serverIp}:${serverPort}`}
                   </p>
 
                   <button 
                     onClick={() => {
-                      const targetUrl = import.meta.env.VITE_APP_MODE === 'institutional' && adminToken
+                      const targetUrl = roomMode === 'institutional' && adminToken
                         ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
                         : `http://${serverIp}:${serverPort}`
                       navigator.clipboard.writeText(targetUrl)
-                      alert(import.meta.env.VITE_APP_MODE === 'institutional' ? 'Link de admin copiado!' : 'Link da sala copiado!')
+                      alert(roomMode === 'institutional' ? 'Link de admin copiado!' : 'Link da sala copiado!')
                     }}
                     className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {import.meta.env.VITE_APP_MODE === 'institutional' ? 'Copiar Link Admin' : 'Copiar Link da Sala'}
+                    {roomMode === 'institutional' ? 'Copiar Link Admin' : 'Copiar Link da Sala'}
                   </button>
                 </div>
               </div>

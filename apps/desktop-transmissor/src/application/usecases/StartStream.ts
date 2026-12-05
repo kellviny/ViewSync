@@ -1,7 +1,7 @@
 import type { ProducerPort } from '../ports/ProducerPort'
 import type { ScreenCapturePort } from '../ports/ScreenCapturePort'
 import type { SignalingPort } from '../ports/SignalingPort'
-import type { StreamConfig } from '../../domain/models/StreamConfig'
+import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
 export const startStream = async (deps: {
   signaling: SignalingPort
@@ -10,6 +10,7 @@ export const startStream = async (deps: {
   params: {
     sourceId: string
     fps: number
+    roomMode?: RoomMode
     password?: string
   }
 }) => {
@@ -25,6 +26,7 @@ export const startStream = async (deps: {
   const config: StreamConfig = {
     fps: deps.params.fps,
     hasPassword: !!deps.params.password && deps.params.password.length > 0,
+    roomMode: deps.params.roomMode,
     producerId,
   }
 
