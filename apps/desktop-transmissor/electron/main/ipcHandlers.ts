@@ -1,4 +1,11 @@
+import type { StreamReport } from '@mirror/shared-types'
 import { BrowserWindow, desktopCapturer, dialog, ipcMain } from 'electron'
+import {
+  deleteLessonHistory,
+  listLessonHistory,
+  openHistoryFolder,
+  saveLessonHistory,
+} from './lessonHistory'
 import { getScreenAccessStatus, requestScreenAccess, restartApp } from './macPermissions'
 
 export const registerIpcHandlers = (getServerPort?: () => number): void => {
@@ -10,6 +17,10 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
   ipcMain.removeHandler('restart-app')
   ipcMain.removeHandler('get-server-port')
   ipcMain.removeHandler('files:pick')
+  ipcMain.removeHandler('history:save')
+  ipcMain.removeHandler('history:list')
+  ipcMain.removeHandler('history:delete')
+  ipcMain.removeHandler('history:open-folder')
 
   ipcMain.handle('get-desktop-sources', async () => {
     // No macOS, cada chamada a desktopCapturer.getSources() sem permissão faz o
@@ -84,6 +95,25 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
       : await dialog.showOpenDialog(options)
 
     return result.canceled ? [] : result.filePaths
+  })
+
+  ipcMain.handle('history:save', (_event, report: StreamReport, title?: string) => {
+    if (!report || typeof report !== 'object') {
+      throw new Error('Relatório inválido para salvar no histórico.')
+    }
+    return saveLessonHistory(report, title)
+  })
+
+  ipcMain.handle('history:list', () => {
+    return listLessonHistory()
+  })
+
+  ipcMain.handle('history:delete', (_event, id: string) => {
+    return deleteLessonHistory(id)
+  })
+
+  ipcMain.handle('history:open-folder', () => {
+    return openHistoryFolder()
   })
 
 }
