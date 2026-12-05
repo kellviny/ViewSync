@@ -387,6 +387,33 @@ const startServer = async () => {
       io.emit('server:info', buildServerInfo())
     })
 
+    // ── Moderação de Sala (Host ou Admin autenticado) ──
+    socket.on('host:set_room_locked', (payload: { locked?: boolean } | boolean) => {
+      if (!canModerate(socket)) return
+      const locked = typeof payload === 'boolean' ? payload : payload?.locked
+      if (locked === undefined) return
+      roomSessionState.setRoomLocked(Boolean(locked))
+      broadcastState()
+    })
+
+    socket.on('host:kick_viewer', (payload: { enrollment?: string } | string) => {
+      if (!canModerate(socket)) return
+      const rawEnrollment = typeof payload === 'string' ? payload : payload?.enrollment
+      const enrollment = typeof rawEnrollment === 'string' ? rawEnrollment.trim().toUpperCase() : ''
+      if (!enrollment) return
+
+      const socketIds = roomSessionState.kickViewer(enrollment)
+      for (const sid of socketIds) {
+        void mediasoupEngine.syncViewerVisibility(sid, false)
+        const targetSocket = io.sockets.sockets.get(sid)
+        if (targetSocket) {
+          targetSocket.emit('viewer:kicked', 'Você foi removido da sala pelo professor.')
+          targetSocket.disconnect(true)
+        }
+      }
+      broadcastState()
+    })
+
     socket.on('admin:join', (payload: { token?: string }, callback?: (res: unknown) => void) => {
       if (payload?.token && roomSessionState.getAdminToken() === payload.token) {
         roomSessionState.registerAdminSocket(socket.id)
@@ -424,6 +451,14 @@ const startServer = async () => {
         } else if (!enrollment.startsWith('VIS-') && !isValidInstitutionalEnrollment(enrollment)) {
           enrollment = `VIS-${Math.random().toString(36).substring(2, 8).toUpperCase()}`
         }
+      }
+
+      if (
+        roomSessionState.isRoomLocked() &&
+        (!roomSessionState.hasKnownViewer(enrollment) || roomSessionState.isViewerKicked(enrollment))
+      ) {
+        socket.emit('error', 'A sala está trancada pelo professor.')
+        return
       }
 
       if (!isValidName(name)) {
@@ -517,12 +552,19 @@ const startServer = async () => {
           text,
         })
 
+        if (senderRole === 'student') {
+          roomSessionState.recordInteraction(senderId)
+        }
+
         if (typeof callback === 'function') {
           callback({ ok: true, message: msg })
         }
 
         if (recipient === 'all') {
           io.emit('chat:message', msg)
+          if (senderRole === 'student') {
+            broadcastState()
+          }
           return
         }
 
@@ -543,6 +585,10 @@ const startServer = async () => {
 
         for (const targetSocketId of targetSockets) {
           io.to(targetSocketId).emit('chat:message', msg)
+        }
+
+        if (senderRole === 'student') {
+          broadcastState()
         }
       }
     )
@@ -594,6 +640,7 @@ const startServer = async () => {
       const identity = roomSessionState.getViewerIdentity(socket.id)
       if (!identity) return
       const raised = roomSessionState.toggleHand(identity.enrollment)
+      roomSessionState.recordInteraction(identity.enrollment)
       if (typeof callback === 'function') {
         callback({ raised })
       }
@@ -759,6 +806,14 @@ const startServer = async () => {
       networkTickBusy = false
     }
   }, NETWORK_TICK_MS)
+
+  // ── Atualização contínua de métricas ao vivo ──
+  setInterval(() => {
+    const state = roomSessionState.buildPublicState()
+    if (state.isStreaming && state.connectedCount > 0) {
+      io.emit('room:state_update', state)
+    }
+  }, 5000)
 
   activePort = await listenWithFallback(httpServer, HTTP_PORT_CANDIDATES)
   process.send?.({ type: 'server-ready', port: activePort })

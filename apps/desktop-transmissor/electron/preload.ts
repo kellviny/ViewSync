@@ -1,3 +1,4 @@
+import type { LessonHistoryEntry, StreamReport } from '@mirror/shared-types'
 import type { UpdateStatus } from './main/autoUpdater'
 
 const { ipcRenderer, contextBridge } = require('electron');
@@ -19,6 +20,12 @@ contextBridge.exposeInMainWorld('mirrorAPI', {
     return () => ipcRenderer.removeListener('update:status', wrappedListener)
   },
   pickFiles: () => ipcRenderer.invoke('files:pick'),
+  saveLessonHistory: (report: StreamReport, title?: string): Promise<LessonHistoryEntry> =>
+    ipcRenderer.invoke('history:save', report, title),
+  listLessonHistory: (): Promise<LessonHistoryEntry[]> => ipcRenderer.invoke('history:list'),
+  deleteLessonHistory: (id: string): Promise<boolean> =>
+    ipcRenderer.invoke('history:delete', id),
+  openHistoryFolder: (): Promise<string> => ipcRenderer.invoke('history:open-folder'),
 })
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(channel: string, listener: (...args: any[]) => void) {

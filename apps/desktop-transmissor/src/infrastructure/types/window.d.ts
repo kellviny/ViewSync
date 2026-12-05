@@ -1,3 +1,5 @@
+import type { LessonHistoryEntry, StreamReport } from '@mirror/shared-types'
+
 export type ScreenAccessStatus =
   | 'granted'
   | 'denied'
@@ -42,6 +44,10 @@ declare global {
       openReleasePage?: (url?: string) => Promise<void>
       onUpdateStatus?: (callback: (status: UpdateStatus) => void) => () => void
       pickFiles: () => Promise<string[]>
+      saveLessonHistory: (report: StreamReport, title?: string) => Promise<LessonHistoryEntry>
+      listLessonHistory: () => Promise<LessonHistoryEntry[]>
+      deleteLessonHistory: (id: string) => Promise<boolean>
+      openHistoryFolder: () => Promise<string>
     }
     ipcRenderer?: {
       on: (channel: string, listener: (...args: any[]) => void) => unknown
