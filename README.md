@@ -1,6 +1,6 @@
 ﻿# ViewSync 🖥️🚀
 
-[![Version](https://img.shields.io/badge/version-1.6.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-1.7.0-blue.svg)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)]()
 
@@ -28,15 +28,15 @@ Baixe a versão mais recente pronta para uso (gerada automaticamente pelo GitHub
 
 | Tipo | Link de Download | Descrição |
 |---|---|---|
-| **Instalador (Setup)** | [⬇️ Baixar Setup](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Setup-1.6.0-win-x64.exe) | Instalador único com atalhos na Área de Trabalho e Menu Iniciar |
-| **Portátil (Portable)** | [⬇️ Baixar Portable](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Portable-1.6.0-win-x64.exe) | Executável único que roda sem precisar instalar |
+| **Instalador (Setup)** | [⬇️ Baixar Setup](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Setup-1.7.0-win-x64.exe) | Instalador único com atalhos na Área de Trabalho e Menu Iniciar |
+| **Portátil (Portable)** | [⬇️ Baixar Portable](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-Portable-1.7.0-win-x64.exe) | Executável único que roda sem precisar instalar |
 
 ### 🍎 macOS
 
 | Processador | Link de Download | Observação |
 |---|---|---|
-| **Apple Silicon (M1/M2/M3/M4)** | [⬇️ Baixar DMG (arm64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.6.0-mac-arm64.dmg) | Imagem de disco (.dmg) para chips M-series |
-| **Intel (x64)** | [⬇️ Baixar DMG (x64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.6.0-mac-x64.dmg) | Imagem de disco (.dmg) para processadores Intel |
+| **Apple Silicon (M1/M2/M3/M4)** | [⬇️ Baixar DMG (arm64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.7.0-mac-arm64.dmg) | Imagem de disco (.dmg) para chips M-series |
+| **Intel (x64)** | [⬇️ Baixar DMG (x64)](https://github.com/kellviny/ViewSync/releases/latest/download/ViewSync-1.7.0-mac-x64.dmg) | Imagem de disco (.dmg) para processadores Intel |
 
 > 💡 **Modo da Sala unificado:** O mesmo instalador inclui os modos **Padrão** (só nome + senha opcional) e **Institucional** (matrícula + nome), selecionáveis diretamente dentro do aplicativo antes de iniciar a transmissão.
 >
@@ -122,8 +122,8 @@ npm run dev
 npm run build:win
 ```
 Outputs in `apps/desktop-transmissor/release/`:
-- `ViewSync-Setup-1.6.0-win-x64.exe` (NSIS Installer)
-- `ViewSync-Portable-1.6.0-win-x64.exe` (Standalone Portable)
+- `ViewSync-Setup-1.7.0-win-x64.exe` (NSIS Installer)
+- `ViewSync-Portable-1.7.0-win-x64.exe` (Standalone Portable)
 
 O workflow `.github/workflows/build-windows.yml` gera os mesmos executáveis no GitHub Actions — automaticamente em tags `v*` ou manualmente em **Actions › Build Windows Releases › Run workflow**.
 
@@ -141,8 +141,8 @@ npm run build:mac:x64
 ```
 
 Saídas em `apps/desktop-transmissor/release/`:
-- `ViewSync-1.6.0-mac-arm64.dmg`
-- `ViewSync-1.6.0-mac-x64.dmg`
+- `ViewSync-1.7.0-mac-arm64.dmg`
+- `ViewSync-1.7.0-mac-x64.dmg`
 
 O workflow `.github/workflows/build-mac.yml` gera os mesmos DMGs no GitHub
 Actions — automaticamente em tags `v*` ou manualmente em **Actions › Build
