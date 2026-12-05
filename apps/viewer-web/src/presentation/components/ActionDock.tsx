@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  Camera,
   Check,
   FolderDown,
+  ImageDown,
   LogOut,
   MessageSquare,
   NotebookPen,
@@ -132,8 +132,8 @@ export const ActionDock = ({
 
         {/* Botão Salvar Slide (Snapshot do Vídeo) */}
         <DockButton
-          icon={slideSaved ? <Check className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
-          label={slideSaved ? 'Slide salvo!' : 'Salvar Slide'}
+          icon={slideSaved ? <Check className="w-5 h-5" /> : <ImageDown className="w-5 h-5" />}
+          label={slideSaved ? 'Slide salvo!' : 'Salvar Slide (.png)'}
           onClick={handleSaveSlide}
           active={slideSaved}
           variant={slideSaved ? 'success' : 'default'}

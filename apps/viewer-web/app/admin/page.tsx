@@ -7,16 +7,18 @@ import {
   BarChart3,
   Clock,
   Eye,
+  FileCheck,
   FileSpreadsheet,
   FileText,
+  FolderUp,
+  Globe,
   Hand,
   Lock,
   LockOpen,
   MessageSquare,
-  Pause,
+  MessageSquareOff,
   Pin,
   PinOff,
-  Play,
   Radio,
   Search,
   Send,
@@ -31,18 +33,47 @@ import {
 import type {
   ChatMessage,
   ChatMode,
+  RoomMode,
   RoomState,
   StreamReport,
   StreamReportViewer,
+  StudentUpload,
   ViewerPresence,
 } from '../../src/domain/models/RoomState'
 import { getServerOrigin } from '../../src/infrastructure/signaling/serverOrigin'
+
+type ChatPolicy = 'off' | 'direct' | 'all'
 
 interface AdminJoinResponse {
   success: boolean
   error?: string
   state?: RoomState
   messages?: ChatMessage[]
+  uploads?: StudentUpload[] | { uploads?: StudentUpload[] }
+}
+
+const extractUploadsList = (
+  payload: StudentUpload[] | { uploads?: StudentUpload[] } | undefined
+): StudentUpload[] | null => {
+  if (!payload) return null
+  if (Array.isArray(payload)) return payload
+  if (Array.isArray(payload.uploads)) return payload.uploads
+  return null
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1)
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
+}
+
+const formatViewerIdentifier = (enrollment: string, roomMode: RoomMode): string => {
+  if (roomMode === 'normal' && enrollment.toUpperCase().startsWith('VIS-')) {
+    return `Visitante • ${enrollment}`
+  }
+  return enrollment
 }
 
 const clampPercent = (value?: number): number => {
@@ -116,17 +147,22 @@ const getInitials = (name: string): string => {
 interface StudentSearchBarProps {
   value: string
   onChange: (value: string) => void
+  placeholder?: string
 }
 
-const StudentSearchBar = ({ value, onChange }: StudentSearchBarProps) => (
+const StudentSearchBar = ({
+  value,
+  onChange,
+  placeholder = 'Buscar aluno por nome ou matrícula...',
+}: StudentSearchBarProps) => (
   <div className="relative">
     <Search className="w-4 h-4 text-vs-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
     <input
       type="search"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder="Buscar aluno por nome ou matrícula..."
-      aria-label="Buscar aluno por nome ou matrícula"
+      placeholder={placeholder}
+      aria-label={placeholder}
       className="w-full pl-10 pr-9 py-2 rounded-full bg-vs-surface-container border border-white/10 text-xs text-white placeholder-white/35 focus:border-vs-primary focus:bg-vs-surface-container-high transition-colors outline-none"
     />
     {value && (
@@ -203,6 +239,47 @@ const StudentMetricsGrid = ({
   </div>
 )
 
+const StudentUploadRow = ({
+  upload,
+  roomMode,
+  showBadge = false,
+}: {
+  upload: StudentUpload
+  roomMode: RoomMode
+  showBadge?: boolean
+}) => (
+  <div className="p-3 rounded-2xl bg-vs-surface-container border border-white/5 flex items-center justify-between gap-3 animate-fade-in">
+    <div className="flex items-center gap-2.5 min-w-0">
+      <div className="w-9 h-9 rounded-xl bg-vs-live/15 border border-vs-live/25 flex items-center justify-center text-vs-live shrink-0">
+        <FileCheck className="w-4 h-4" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-white truncate" title={upload.fileName}>
+          {upload.fileName}
+        </p>
+        <p className="text-[11px] text-vs-text-secondary truncate">
+          {upload.studentName} •{' '}
+          <span className="font-mono">
+            {formatViewerIdentifier(upload.enrollment, roomMode)}
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <div className="flex items-center gap-2.5 shrink-0">
+      <div className="text-right text-[11px] font-mono text-vs-text-secondary tabular-nums">
+        <span className="block text-white font-semibold">{formatFileSize(upload.size)}</span>
+        <span>{formatTimeWithSeconds(upload.uploadedAt)}</span>
+      </div>
+      {showBadge && (
+        <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-vs-live/15 border border-vs-live/25 text-[10px] font-semibold text-vs-live">
+          Recebido
+        </span>
+      )}
+    </div>
+  </div>
+)
+
 const subscribeHash = (onStoreChange: () => void) => {
   window.addEventListener('hashchange', onStoreChange)
   return () => window.removeEventListener('hashchange', onStoreChange)
@@ -221,6 +298,7 @@ export default function AdminDashboardPage() {
   const [isSocketConnected, setIsSocketConnected] = useState(false)
   const [roomState, setRoomState] = useState<RoomState | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [uploads, setUploads] = useState<StudentUpload[]>([])
   const [report, setReport] = useState<StreamReport | null>(null)
 
   const [chatInput, setChatInput] = useState('')
@@ -250,6 +328,10 @@ export default function AdminDashboardPage() {
         if (Array.isArray(res.messages)) {
           setMessages(res.messages)
         }
+        const initialUploads = extractUploadsList(res.uploads)
+        if (initialUploads) {
+          setUploads(initialUploads)
+        }
       })
     })
 
@@ -259,6 +341,9 @@ export default function AdminDashboardPage() {
 
     s.on('room:state_update', (state: RoomState) => {
       setRoomState(state)
+      if (state.isStreaming) {
+        setReport(null)
+      }
     })
 
     s.on('chat:history', (payload: ChatMessage[] | { messages?: ChatMessage[] }) => {
@@ -276,6 +361,13 @@ export default function AdminDashboardPage() {
 
     s.on('chat:cleared', () => {
       setMessages([])
+    })
+
+    s.on('uploads:update', (payload: StudentUpload[] | { uploads?: StudentUpload[] }) => {
+      const list = extractUploadsList(payload)
+      if (list) {
+        setUploads(list)
+      }
     })
 
     s.on('host:stream_report', (rep: StreamReport) => {
@@ -309,9 +401,15 @@ export default function AdminDashboardPage() {
     const map = new Map<string, string>()
     for (const viewer of viewers) {
       map.set(viewer.enrollment, viewer.name)
+      map.set(viewer.enrollment.trim().toUpperCase(), viewer.name)
     }
     return map
   }, [viewers])
+
+  const sortedUploads = useMemo(
+    () => [...uploads].sort((a, b) => b.uploadedAt - a.uploadedAt),
+    [uploads]
+  )
 
   const rankedViewers = useMemo(() => {
     return [...viewers]
@@ -361,10 +459,23 @@ export default function AdminDashboardPage() {
 
   const error = urlToken === '' ? 'Token não fornecido na URL.' : authError
 
+  const roomMode: RoomMode =
+    roomState?.config?.roomMode ?? roomState?.roomMode ?? report?.roomMode ?? 'normal'
+  const isInstitutional = roomMode === 'institutional'
   const chatMode: ChatMode = roomState?.chatMode ?? 'all'
   const chatPaused = Boolean(roomState?.chatPaused)
+  const activeChatPolicy: ChatPolicy = chatPaused
+    ? 'off'
+    : chatMode === 'direct'
+      ? 'direct'
+      : 'all'
   const pinnedMessage = roomState?.pinnedMessage ?? null
   const roomLocked = Boolean(roomState?.roomLocked)
+  const studentUploadsEnabled = Boolean(roomState?.studentUploadsEnabled)
+  const maxUploadSizeMb =
+    typeof roomState?.maxUploadSizeMb === 'number' && roomState.maxUploadSizeMb > 0
+      ? roomState.maxUploadSizeMb
+      : 10
 
   const liveAttentionRate =
     typeof roomState?.attentionRate === 'number'
@@ -410,12 +521,29 @@ export default function AdminDashboardPage() {
     socketRef.current?.emit('hand:lower_all')
   }
 
-  const handleSetChatMode = (mode: ChatMode) => {
-    socketRef.current?.emit('chat:set_mode', mode)
+  const handleSelectChatPolicy = (policy: ChatPolicy) => {
+    const socket = socketRef.current
+    if (!socket) return
+
+    if (policy === 'off') {
+      if (!chatPaused) {
+        socket.emit('chat:set_paused', true)
+      }
+      return
+    }
+
+    if (chatPaused) {
+      socket.emit('chat:set_paused', false)
+    }
+    if (chatMode !== policy) {
+      socket.emit('chat:set_mode', policy)
+    }
   }
 
-  const handleToggleChatPaused = () => {
-    socketRef.current?.emit('chat:set_paused', !chatPaused)
+  const handleToggleStudentUploads = () => {
+    socketRef.current?.emit('host:set_student_uploads_enabled', {
+      enabled: !studentUploadsEnabled,
+    })
   }
 
   const handlePinMessage = (messageId: string | null) => {
@@ -464,7 +592,7 @@ export default function AdminDashboardPage() {
     if (!report) return
     const headers = [
       'Posição',
-      'Matrícula',
+      isInstitutional ? 'Matrícula' : 'Identificador',
       'Nome',
       'Tempo Focado',
       'Assistido (%)',
@@ -499,7 +627,7 @@ export default function AdminDashboardPage() {
     triggerBlobDownload(blob, 'Relatorio_Aula_ViewSync.csv')
   }
 
-  if (error) {
+  if (error && !report) {
     return (
       <div className="min-h-[100dvh] bg-vs-surface-dim text-vs-text-primary flex items-center justify-center p-4">
         <div className="w-full max-w-sm bg-vs-surface-container-low rounded-3xl border border-white/10 p-7 text-center shadow-2xl space-y-4 animate-scale-in">
@@ -534,8 +662,14 @@ export default function AdminDashboardPage() {
   const effectiveRecipient = replyRecipient
   const activeRecipientName =
     effectiveRecipient !== 'all'
-      ? viewerNameByEnrollment.get(effectiveRecipient) ?? effectiveRecipient
+      ? viewerNameByEnrollment.get(effectiveRecipient) ??
+        viewerNameByEnrollment.get(effectiveRecipient.trim().toUpperCase()) ??
+        effectiveRecipient
       : null
+
+  const searchPlaceholder = isInstitutional
+    ? 'Buscar aluno por nome ou matrícula...'
+    : 'Buscar aluno por nome ou ID...'
 
   return (
     <div className="relative min-h-[100dvh] bg-vs-surface-dim text-vs-text-primary">
@@ -557,6 +691,9 @@ export default function AdminDashboardPage() {
                 <h1 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
                   Painel do Professor
                 </h1>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-semibold text-vs-text-secondary">
+                  {isInstitutional ? 'Modo Institucional' : 'Modo Padrão'}
+                </span>
                 {!report && roomLocked && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-vs-danger/15 border border-vs-danger/30 text-[10px] font-semibold text-vs-danger">
                     <Lock className="w-2.5 h-2.5" />
@@ -746,7 +883,11 @@ export default function AdminDashboardPage() {
               </div>
 
               {rankedReportViewers.length > 0 && (
-                <StudentSearchBar value={searchQuery} onChange={setSearchQuery} />
+                <StudentSearchBar
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder={searchPlaceholder}
+                />
               )}
 
               {rankedReportViewers.length === 0 ? (
@@ -777,7 +918,7 @@ export default function AdminDashboardPage() {
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-white truncate">{v.name}</p>
                               <p className="text-xs font-mono text-vs-text-secondary truncate">
-                                {v.enrollment}
+                                {formatViewerIdentifier(v.enrollment, roomMode)}
                               </p>
                             </div>
                           </div>
@@ -817,6 +958,26 @@ export default function AdminDashboardPage() {
                 </div>
               )}
             </section>
+
+            {sortedUploads.length > 0 && (
+              <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3 shadow-card">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="flex items-center gap-2">
+                    <FolderUp className="w-4 h-4 text-vs-primary" />
+                    <h3 className="text-sm font-semibold text-white">Entregas Recebidas na Aula</h3>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-vs-surface-container text-xs font-medium text-vs-text-secondary tabular-nums">
+                    {sortedUploads.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {sortedUploads.map((upload) => (
+                    <StudentUploadRow key={upload.id} upload={upload} roomMode={roomMode} />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
           <div className="space-y-5">
@@ -925,7 +1086,7 @@ export default function AdminDashboardPage() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-white truncate">{student.name}</p>
                           <p className="text-[11px] font-mono text-vs-text-secondary truncate">
-                            {student.enrollment}
+                            {formatViewerIdentifier(student.enrollment, roomMode)}
                             {student.handRaisedAt ? ` • ${formatTime(student.handRaisedAt)}` : ''}
                           </p>
                         </div>
@@ -961,56 +1122,64 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Alternar Modo Aberto / Privado */}
-                  <div className="flex items-center gap-1 bg-black/40 p-1 rounded-full border border-white/10">
+                  {/* Controle unificado de Chat: Desativado / Só Professor / Todos */}
+                  <div
+                    role="group"
+                    aria-label="Modo de envio do chat"
+                    className="flex flex-wrap items-center gap-1 bg-black/40 p-1 rounded-full border border-white/10"
+                  >
                     <button
                       type="button"
-                      onClick={() => handleSetChatMode('all')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                        chatMode === 'all'
-                          ? 'bg-vs-primary text-vs-on-primary shadow-sm'
+                      onClick={() => handleSelectChatPolicy('off')}
+                      disabled={!isSocketConnected}
+                      aria-pressed={activeChatPolicy === 'off'}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+                        activeChatPolicy === 'off'
+                          ? 'bg-vs-danger/20 text-vs-danger border border-vs-danger/35 shadow-sm'
                           : 'text-white/60 hover:text-white'
                       }`}
                     >
-                      Aberto
+                      <MessageSquareOff className="w-3 h-3" />
+                      <span>Desativado</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSetChatMode('direct')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                        chatMode === 'direct'
+                      onClick={() => handleSelectChatPolicy('direct')}
+                      disabled={!isSocketConnected}
+                      aria-pressed={activeChatPolicy === 'direct'}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+                        activeChatPolicy === 'direct'
+                          ? 'bg-[#f9ab00] text-black shadow-sm'
+                          : 'text-white/60 hover:text-white'
+                      }`}
+                    >
+                      <Lock className="w-3 h-3" />
+                      <span>Só Professor</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectChatPolicy('all')}
+                      disabled={!isSocketConnected}
+                      aria-pressed={activeChatPolicy === 'all'}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none ${
+                        activeChatPolicy === 'all'
                           ? 'bg-vs-primary text-vs-on-primary shadow-sm'
                           : 'text-white/60 hover:text-white'
                       }`}
                     >
-                      Privado
+                      <Globe className="w-3 h-3" />
+                      <span>Todos</span>
                     </button>
                   </div>
-
-                  {/* Pausar / Retomar Chat */}
-                  <button
-                    type="button"
-                    onClick={handleToggleChatPaused}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
-                      chatPaused
-                        ? 'bg-vs-live/15 border-vs-live/30 text-vs-live hover:bg-vs-live/25'
-                        : 'bg-[#f9ab00]/15 border-[#f9ab00]/30 text-[#f9ab00] hover:bg-[#f9ab00]/25'
-                    }`}
-                  >
-                    {chatPaused ? (
-                      <>
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>Retomar</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="w-3 h-3" />
-                        <span>Pausar</span>
-                      </>
-                    )}
-                  </button>
                 </div>
               </div>
+
+              {chatPaused && (
+                <div className="mx-4 mt-3 px-3.5 py-2 rounded-2xl bg-vs-danger/10 border border-vs-danger/25 flex items-center gap-2 text-[11px] font-medium text-vs-danger">
+                  <MessageSquareOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chat desativado para os alunos. Você ainda pode enviar avisos abaixo.</span>
+                </div>
+              )}
 
               {/* Banner de Mensagem Fixada (Pin) */}
               {pinnedMessage && (
@@ -1052,7 +1221,9 @@ export default function AdminDashboardPage() {
                     const targetLabel =
                       msg.recipient === 'host'
                         ? 'Professor'
-                        : viewerNameByEnrollment.get(msg.recipient) ?? msg.recipient
+                        : viewerNameByEnrollment.get(msg.recipient) ??
+                          viewerNameByEnrollment.get(msg.recipient.trim().toUpperCase()) ??
+                          msg.recipient
 
                     return (
                       <div
@@ -1078,7 +1249,15 @@ export default function AdminDashboardPage() {
                           {!isHost && (
                             <button
                               type="button"
-                              onClick={() => setReplyRecipient(msg.senderId)}
+                              onClick={() => {
+                                const canonical =
+                                  viewers.find(
+                                    (v) =>
+                                      v.enrollment.trim().toUpperCase() ===
+                                      msg.senderId.trim().toUpperCase()
+                                  )?.enrollment ?? msg.senderId
+                                setReplyRecipient(canonical)
+                              }}
                               className="text-[10px] font-semibold text-vs-primary hover:underline cursor-pointer ml-1"
                             >
                               Responder
@@ -1139,7 +1318,7 @@ export default function AdminDashboardPage() {
                       <option value="all">Todos da turma</option>
                       {viewers.map((v) => (
                         <option key={v.enrollment} value={v.enrollment}>
-                          {v.name} ({v.enrollment})
+                          {v.name} ({formatViewerIdentifier(v.enrollment, roomMode)})
                         </option>
                       ))}
                     </select>
@@ -1183,6 +1362,91 @@ export default function AdminDashboardPage() {
               </form>
             </section>
 
+            {/* Entregas dos Alunos */}
+            <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3.5 shadow-card">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                      studentUploadsEnabled
+                        ? 'bg-vs-live/15 border-vs-live/30 text-vs-live'
+                        : 'bg-white/5 border-white/10 text-vs-text-secondary'
+                    }`}
+                  >
+                    <FolderUp className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-white truncate">
+                        Entregas dos Alunos
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-vs-surface-container text-[11px] font-semibold text-vs-text-secondary tabular-nums">
+                        {sortedUploads.length}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-vs-text-secondary truncate">
+                      {studentUploadsEnabled
+                        ? `Recebimento ativo • Máx. ${maxUploadSizeMb} MB por arquivo`
+                        : 'Recebimento de atividades desativado'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      studentUploadsEnabled ? 'text-vs-live' : 'text-vs-text-secondary'
+                    }`}
+                  >
+                    {studentUploadsEnabled ? 'Ativado' : 'Desativado'}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={studentUploadsEnabled}
+                    aria-label="Alternar recebimento de entregas dos alunos"
+                    disabled={!isSocketConnected}
+                    onClick={handleToggleStudentUploads}
+                    className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer flex items-center disabled:opacity-40 disabled:pointer-events-none ${
+                      studentUploadsEnabled
+                        ? 'bg-[#46d378] justify-end'
+                        : 'bg-white/15 justify-start'
+                    }`}
+                  >
+                    <span
+                      className={`w-5 h-5 rounded-full shadow-sm transition-transform ${
+                        studentUploadsEnabled ? 'bg-[#052e16]' : 'bg-white'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {sortedUploads.length === 0 ? (
+                <div className="py-6 px-4 rounded-2xl bg-vs-surface-container/60 border border-white/5 text-center space-y-1">
+                  <p className="text-xs font-medium text-white/75">
+                    Nenhuma entrega recebida ainda
+                  </p>
+                  <p className="text-[11px] text-white/40 max-w-sm mx-auto leading-relaxed">
+                    {studentUploadsEnabled
+                      ? 'Os arquivos enviados pelos alunos pela aba Materiais e Arquivos aparecerão aqui em tempo real.'
+                      : 'Ative a chave acima para liberar o envio de atividades pelos alunos.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                  {sortedUploads.map((upload) => (
+                    <StudentUploadRow
+                      key={upload.id}
+                      upload={upload}
+                      roomMode={roomMode}
+                      showBadge
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* Ranking de Alunos em Tempo Real */}
             <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3 shadow-card">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -1199,7 +1463,11 @@ export default function AdminDashboardPage() {
               </div>
 
               {viewers.length > 0 && (
-                <StudentSearchBar value={searchQuery} onChange={setSearchQuery} />
+                <StudentSearchBar
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder={searchPlaceholder}
+                />
               )}
 
               {viewers.length === 0 ? (
@@ -1245,7 +1513,7 @@ export default function AdminDashboardPage() {
                                 )}
                               </div>
                               <p className="text-xs font-mono text-vs-text-secondary truncate">
-                                {v.enrollment}
+                                {formatViewerIdentifier(v.enrollment, roomMode)}
                               </p>
                             </div>
                           </div>
