@@ -1,6 +1,6 @@
 import { io, type Socket } from 'socket.io-client'
 import type { SignalingPort, WebRtcTransportDirection } from '../../application/ports/SignalingPort'
-import type { RoomState } from '../../domain/models/RoomState'
+import type { ChatMessage, RoomState, SharedFile } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 import type { RoomMode, StreamConfig } from '../../domain/models/StreamConfig'
 
@@ -47,6 +47,17 @@ export const createSocketIoSignalingClient = (
   const serverInfoListeners = new Set<(info: ServerInfo) => void>()
   const roomStateListeners = new Set<(state: RoomState) => void>()
   const streamReportListeners = new Set<(report: unknown) => void>()
+  const chatHistoryListeners = new Set<(messages: ChatMessage[]) => void>()
+  const chatMessageListeners = new Set<(message: ChatMessage) => void>()
+  const chatClearedListeners = new Set<() => void>()
+  const filesUpdateListeners = new Set<(files: SharedFile[]) => void>()
+
+  const subscribe = <T>(listeners: Set<T>, cb: T): (() => void) => {
+    listeners.add(cb)
+    return () => {
+      listeners.delete(cb)
+    }
+  }
 
   const clearTimers = () => {
     if (retryTimer !== null) {
@@ -112,6 +123,35 @@ export const createSocketIoSignalingClient = (
     nextSocket.on('host:stream_report', (report: unknown) => {
       streamReportListeners.forEach((cb) => cb(report))
     })
+
+    nextSocket.on('chat:history', (payload: ChatMessage[] | { messages?: ChatMessage[] }) => {
+      const messages = Array.isArray(payload)
+        ? payload
+        : Array.isArray(payload?.messages)
+          ? payload.messages
+          : []
+      chatHistoryListeners.forEach((cb) => cb(messages))
+    })
+
+    nextSocket.on('chat:message', (message: ChatMessage) => {
+      chatMessageListeners.forEach((cb) => cb(message))
+    })
+
+    nextSocket.on('chat:cleared', () => {
+      chatClearedListeners.forEach((cb) => cb())
+    })
+
+    nextSocket.on(
+      'files:update',
+      (payload: SharedFile[] | { enabled?: boolean; files?: SharedFile[] }) => {
+        const files = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.files)
+            ? payload.files
+            : []
+        filesUpdateListeners.forEach((cb) => cb(files))
+      }
+    )
 
     nextSocket.on('connect', () => {
       connectChangeListeners.forEach((cb) => cb(true))
@@ -254,11 +294,59 @@ export const createSocketIoSignalingClient = (
     socket?.emit('host:set_network', { ip, network })
   }
 
-  const onStreamReport: SignalingPort['onStreamReport'] = (cb) => {
-    streamReportListeners.add(cb)
-    return () => {
-      streamReportListeners.delete(cb)
-    }
+  const onStreamReport: SignalingPort['onStreamReport'] = (cb) =>
+    subscribe(streamReportListeners, cb)
+
+  const onChatHistory: SignalingPort['onChatHistory'] = (cb) =>
+    subscribe(chatHistoryListeners, cb)
+
+  const onChatMessage: SignalingPort['onChatMessage'] = (cb) =>
+    subscribe(chatMessageListeners, cb)
+
+  const onChatCleared: SignalingPort['onChatCleared'] = (cb) =>
+    subscribe(chatClearedListeners, cb)
+
+  const onFilesUpdate: SignalingPort['onFilesUpdate'] = (cb) =>
+    subscribe(filesUpdateListeners, cb)
+
+  const sendChatMessage: SignalingPort['sendChatMessage'] = (text, recipient) => {
+    socket?.emit('chat:send', { text, recipient })
+  }
+
+  const pinChatMessage: SignalingPort['pinChatMessage'] = (messageId) => {
+    socket?.emit('chat:pin', { messageId })
+  }
+
+  const clearChat: SignalingPort['clearChat'] = () => {
+    socket?.emit('chat:clear')
+  }
+
+  const setChatMode: SignalingPort['setChatMode'] = (mode) => {
+    socket?.emit('chat:set_mode', mode)
+  }
+
+  const setChatPaused: SignalingPort['setChatPaused'] = (paused) => {
+    socket?.emit('chat:set_paused', paused)
+  }
+
+  const lowerHand: SignalingPort['lowerHand'] = (enrollment) => {
+    socket?.emit('hand:lower', { enrollment })
+  }
+
+  const lowerAllHands: SignalingPort['lowerAllHands'] = () => {
+    socket?.emit('hand:lower_all')
+  }
+
+  const addFile: SignalingPort['addFile'] = (filePath) => {
+    socket?.emit('host:add_file', { filePath })
+  }
+
+  const removeFile: SignalingPort['removeFile'] = (fileId) => {
+    socket?.emit('host:remove_file', { fileId })
+  }
+
+  const setFilesEnabled: SignalingPort['setFilesEnabled'] = (enabled) => {
+    socket?.emit('host:set_files_enabled', enabled)
   }
 
   const dispose: SignalingPort['dispose'] = () => {
@@ -266,6 +354,10 @@ export const createSocketIoSignalingClient = (
     serverInfoListeners.clear()
     roomStateListeners.clear()
     streamReportListeners.clear()
+    chatHistoryListeners.clear()
+    chatMessageListeners.clear()
+    chatClearedListeners.clear()
+    filesUpdateListeners.clear()
   }
 
   return {
@@ -282,6 +374,20 @@ export const createSocketIoSignalingClient = (
     hostSetRoomMode,
     hostSetNetwork,
     onStreamReport,
+    onChatHistory,
+    onChatMessage,
+    onChatCleared,
+    onFilesUpdate,
+    sendChatMessage,
+    pinChatMessage,
+    clearChat,
+    setChatMode,
+    setChatPaused,
+    lowerHand,
+    lowerAllHands,
+    addFile,
+    removeFile,
+    setFilesEnabled,
     dispose,
   }
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
-import type { RoomState } from '../../domain/models/RoomState'
+import type { ChatMessage, ChatMode, RoomState, SharedFile } from '../../domain/models/RoomState'
 import type { RoomMode } from '../../domain/models/StreamConfig'
 import { refreshSources } from '../../application/usecases/RefreshSources'
 import { startStream } from '../../application/usecases/StartStream'
@@ -40,6 +40,8 @@ export const useTransmissorController = () => {
   const [adminToken, setAdminToken] = useState<string | null>(null)
   const [streamReport, setStreamReport] = useState<any | null>(null)
   const [screenAccess, setScreenAccess] = useState<ScreenAccessStatus>('granted')
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [files, setFiles] = useState<SharedFile[]>([])
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const isStartingRef = useRef(false)
@@ -94,12 +96,25 @@ export const useTransmissorController = () => {
       if (info.adminToken) setAdminToken(info.adminToken)
     })
     const unsubRoomState = deps.signaling.onRoomState(setRoomState)
-    let unsubReport: (() => void) | undefined
-    if (deps.signaling.onStreamReport) {
-      unsubReport = deps.signaling.onStreamReport((report: any) => {
-        setStreamReport(report)
-      })
-    }
+    const unsubReport = deps.signaling.onStreamReport?.((report: any) => {
+      setStreamReport(report)
+    })
+    const unsubChatHistory = deps.signaling.onChatHistory?.((history) => {
+      setMessages(Array.isArray(history) ? history : [])
+    })
+    const unsubChatMessage = deps.signaling.onChatMessage?.((message) => {
+      setMessages((prev) =>
+        prev.some((m) => m.id === message.id)
+          ? prev.map((m) => (m.id === message.id ? message : m))
+          : [...prev, message]
+      )
+    })
+    const unsubChatCleared = deps.signaling.onChatCleared?.(() => {
+      setMessages([])
+    })
+    const unsubFilesUpdate = deps.signaling.onFilesUpdate?.((nextFiles) => {
+      setFiles(Array.isArray(nextFiles) ? nextFiles : [])
+    })
 
     // A lista de fontes só é consultada com permissão concedida: no macOS cada
     // consulta sem permissão faz o alerta de Gravação de Tela reaparecer, e em
@@ -126,7 +141,11 @@ export const useTransmissorController = () => {
       unsubConnect()
       unsubServerInfo()
       unsubRoomState()
-      if (unsubReport) unsubReport()
+      unsubReport?.()
+      unsubChatHistory?.()
+      unsubChatMessage?.()
+      unsubChatCleared?.()
+      unsubFilesUpdate?.()
       deps.signaling.dispose()
       if (sourceInterval !== undefined) window.clearInterval(sourceInterval)
     }
@@ -259,14 +278,104 @@ export const useTransmissorController = () => {
 
   const onStopStream = () => {
     stopStream({ signaling: deps.signaling, producer: deps.producer, localStream })
+    privacyTrackRef.current?.stop()
+    privacyTrackRef.current = null
     setLocalStream(null)
     setAdminToken(null)
+    setMessages([])
+    setFiles([])
     setIsStreaming(false)
   }
 
   const onSetNetwork = (ip: string, network: string) => {
     deps.signaling.hostSetNetwork?.(ip, network)
   }
+
+  const pinnedMessage = roomState.pinnedMessage ?? null
+  const chatMode: ChatMode = roomState.chatMode ?? 'all'
+  const chatPaused = roomState.chatPaused ?? false
+  const filesEnabled = roomState.filesEnabled ?? true
+
+  const handQueue = useMemo(
+    () =>
+      (roomState.viewers ?? [])
+        .filter((viewer) => viewer.handRaisedAt != null)
+        .sort((a, b) => (a.handRaisedAt ?? 0) - (b.handRaisedAt ?? 0)),
+    [roomState.viewers]
+  )
+
+  const sendChatMessage = useCallback(
+    (text: string, recipient: 'all' | string = 'all') => {
+      const trimmed = text.trim()
+      if (!trimmed) return
+      deps.signaling.sendChatMessage?.(trimmed, recipient)
+    },
+    [deps]
+  )
+
+  const pinChatMessage = useCallback(
+    (messageId: string | null) => {
+      deps.signaling.pinChatMessage?.(messageId)
+    },
+    [deps]
+  )
+
+  const clearChat = useCallback(() => {
+    deps.signaling.clearChat?.()
+  }, [deps])
+
+  const setChatMode = useCallback(
+    (mode: ChatMode) => {
+      deps.signaling.setChatMode?.(mode)
+    },
+    [deps]
+  )
+
+  const setChatPaused = useCallback(
+    (paused: boolean) => {
+      deps.signaling.setChatPaused?.(paused)
+    },
+    [deps]
+  )
+
+  const lowerHand = useCallback(
+    (enrollment: string) => {
+      deps.signaling.lowerHand?.(enrollment)
+    },
+    [deps]
+  )
+
+  const lowerAllHands = useCallback(() => {
+    deps.signaling.lowerAllHands?.()
+  }, [deps])
+
+  const pickAndAddFiles = useCallback(async () => {
+    try {
+      const paths = await (window as any).mirrorAPI?.pickFiles?.()
+      if (!Array.isArray(paths)) return
+      for (const p of paths) {
+        if (typeof p === 'string' && p.trim()) {
+          deps.signaling.addFile?.(p)
+        }
+      }
+    } catch {
+      // Falha ao selecionar arquivos não deve derrubar o estúdio.
+    }
+  }, [deps])
+
+  const removeFile = useCallback(
+    (fileId: string) => {
+      deps.signaling.removeFile?.(fileId)
+    },
+    [deps]
+  )
+
+  const setFilesEnabled = useCallback(
+    (enabled: boolean) => {
+      deps.signaling.setFilesEnabled?.(enabled)
+    },
+    [deps]
+  )
 
   return {
     copied,
@@ -293,6 +402,23 @@ export const useTransmissorController = () => {
     password,
     roomMode,
     roomState,
+    messages,
+    pinnedMessage,
+    chatMode,
+    chatPaused,
+    files,
+    filesEnabled,
+    handQueue,
+    sendChatMessage,
+    pinChatMessage,
+    clearChat,
+    setChatMode,
+    setChatPaused,
+    lowerHand,
+    lowerAllHands,
+    pickAndAddFiles,
+    removeFile,
+    setFilesEnabled,
     screenAccess,
     requestScreenAccess,
     restartApp,
