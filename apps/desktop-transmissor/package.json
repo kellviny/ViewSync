@@ -89,6 +89,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "ViewSync",
+      "include": "build/installer.nsh",
       "artifactName": "ViewSync-Setup-${version}-win-${arch}.${ext}"
     },
     "portable": {
