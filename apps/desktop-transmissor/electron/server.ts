@@ -658,6 +658,7 @@ const startServer = async () => {
       }
       const wasHost = roomSessionState.isHostSocket(socket.id)
 
+      mediasoupEngine.cleanupSocket(socket.id)
       roomSessionState.onSocketDisconnect(socket.id)
       if (wasHost) {
         fileShareManager.clear()
@@ -739,7 +740,7 @@ const startServer = async () => {
 
       const socketIds = roomSessionState.kickViewer(enrollment)
       for (const sid of socketIds) {
-        void mediasoupEngine.syncViewerVisibility(sid, false)
+        mediasoupEngine.cleanupSocket(sid)
         const targetSocket = io.sockets.sockets.get(sid)
         if (targetSocket) {
           targetSocket.emit('viewer:kicked', 'Você foi removido da sala pelo professor.')
@@ -1066,7 +1067,11 @@ const startServer = async () => {
     )
 
     socket.on('mediasoup:createWebRtcTransport', async (_: { direction?: string }, callback) => {
-      const transport = await mediasoupEngine.createWebRtcTransport(currentNet.ip)
+      const transport = await mediasoupEngine.createWebRtcTransport(currentNet.ip, socket.id)
+      if (socket.disconnected) {
+        mediasoupEngine.cleanupSocket(socket.id)
+        return
+      }
       callback({
         id: transport.id,
         iceParameters: transport.iceParameters,
@@ -1100,6 +1105,10 @@ const startServer = async () => {
     ) => {
       const consumer = await mediasoupEngine.consume(socket.id, payload)
       if (!consumer) return
+      if (socket.disconnected) {
+        mediasoupEngine.cleanupSocket(socket.id)
+        return
+      }
       callback(consumer)
     })
 

@@ -14,6 +14,11 @@ export const switchSource = async (deps: {
   const track = stream.getVideoTracks()[0]
   if (!track) throw new Error('No video track')
 
+  const previousTrack = deps.localStream?.getVideoTracks?.()[0]
+  if (track !== previousTrack && 'contentHint' in track) {
+    track.contentHint = 'detail'
+  }
+
   await deps.producer.replaceTrack(track)
 
   deps.localStream?.getTracks().forEach((t) => t.stop())
