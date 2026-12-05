@@ -1,7 +1,23 @@
 import * as mediasoup from 'mediasoup'
-import type { ChatMessage, ChatMode, RoomMode, SharedFile } from '@mirror/shared-types'
+import type {
+  ChatMessage,
+  ChatMode,
+  LessonHistoryEntry,
+  RoomMode,
+  SharedFile,
+  StreamReport,
+  StreamReportViewer,
+} from '@mirror/shared-types'
 
-export type { ChatMessage, ChatMode, RoomMode, SharedFile }
+export type {
+  ChatMessage,
+  ChatMode,
+  LessonHistoryEntry,
+  RoomMode,
+  SharedFile,
+  StreamReport,
+  StreamReportViewer,
+}
 
 export type StreamConfig = {
   hasPassword?: boolean
@@ -29,6 +45,13 @@ export type ViewerPresence = {
   isOnline: boolean
   handRaisedAt?: number | null
   reconnectCount?: number
+  firstJoinedAt?: number
+  lastLeftAt?: number | null
+  totalFocusTimeMs?: number
+  watchPercentage?: number
+  focusLossCount?: number
+  awayTimeMs?: number
+  interactionsCount?: number
 }
 
 export type RoomPublicState = {
@@ -36,6 +59,9 @@ export type RoomPublicState = {
   connectedCount: number
   activeViewersCount: number
   totalUniqueCount: number
+  attentionRate: number
+  roomLocked: boolean
+  streamStartedAt: number | null
   roomMode: RoomMode
   chatMode: ChatMode
   chatPaused: boolean

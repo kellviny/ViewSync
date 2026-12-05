@@ -21,6 +21,37 @@ export interface SharedFile {
   downloadCount: number;
 }
 
+export interface StreamReportViewer {
+  enrollment: string;
+  name: string;
+  firstJoinedAt: number;
+  lastLeftAt: number | null;
+  totalTimeMs: number;
+  watchPercentage: number;
+  focusLossCount: number;
+  awayTimeMs: number;
+  reconnectCount: number;
+  interactionsCount: number;
+}
+
+export interface StreamReport {
+  startedAt: number;
+  endedAt: number;
+  durationMs: number;
+  averageTimeMs: number;
+  attentionRate: number;
+  totalUniqueCount: number;
+  roomMode: RoomMode;
+  minViewer: StreamReportViewer | null;
+  maxViewer: StreamReportViewer | null;
+  viewers: StreamReportViewer[];
+}
+
+export interface LessonHistoryEntry extends StreamReport {
+  id: string;
+  title: string;
+}
+
 // Configurações que o transmissor define
 export interface StreamConfig {
   fps: 15 | 30 | 60;
@@ -35,6 +66,9 @@ export interface RoomState {
   connectedCount: number;
   activeViewersCount: number;
   totalUniqueCount?: number;
+  attentionRate?: number;
+  roomLocked?: boolean;
+  streamStartedAt?: number | null;
   roomMode: RoomMode;
   chatMode?: ChatMode;
   chatPaused?: boolean;
