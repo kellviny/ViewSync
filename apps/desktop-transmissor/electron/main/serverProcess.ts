@@ -10,10 +10,28 @@ type ServerProcessParams = {
   signalingPort?: number
 }
 
-type ServerProcessController = {
+export type ServerProcessController = {
   start: () => void
   stop: () => void
   isRunning: () => boolean
+  getActivePort: () => number
+}
+
+type ServerReadyMessage = {
+  type: 'server-ready'
+  port: number
+}
+
+const isServerReadyMessage = (msg: unknown): msg is ServerReadyMessage => {
+  if (!msg || typeof msg !== 'object') return false
+  const candidate = msg as Record<string, unknown>
+  return (
+    candidate.type === 'server-ready' &&
+    typeof candidate.port === 'number' &&
+    Number.isInteger(candidate.port) &&
+    candidate.port > 0 &&
+    candidate.port <= 65535
+  )
 }
 
 const isPortListening = (port: number): Promise<boolean> => {
@@ -38,6 +56,7 @@ export const createServerProcessController = ({
   signalingPort = 3000,
 }: ServerProcessParams): ServerProcessController => {
   let serverProcess: ChildProcess | null = null
+  let activePort = signalingPort
 
   const stop = () => {
     if (!serverProcess) return
@@ -63,9 +82,12 @@ export const createServerProcessController = ({
 
   const isRunning = () => serverProcess !== null
 
+  const getActivePort = () => activePort
+
   const start = () => {
     if (serverProcess) return
 
+    activePort = signalingPort
     const serverPath = path.join(mainDist, 'server.js')
 
     serverProcess = fork(serverPath, [], {
@@ -79,6 +101,12 @@ export const createServerProcessController = ({
       stdio: 'inherit',
     })
 
+    serverProcess.on('message', (msg: unknown) => {
+      if (isServerReadyMessage(msg)) {
+        activePort = msg.port
+      }
+    })
+
     serverProcess.on('error', () => {
       serverProcess = null
     })
@@ -87,8 +115,9 @@ export const createServerProcessController = ({
       serverProcess = null
       if (code === 0 || code === null) return
 
+      const portToCheck = activePort
       void (async () => {
-        const signalingAlreadyRunning = await isPortListening(signalingPort)
+        const signalingAlreadyRunning = await isPortListening(portToCheck)
         if (signalingAlreadyRunning) return
 
         if (app.isPackaged) {
@@ -105,5 +134,6 @@ export const createServerProcessController = ({
     start,
     stop,
     isRunning,
+    getActivePort,
   }
 }

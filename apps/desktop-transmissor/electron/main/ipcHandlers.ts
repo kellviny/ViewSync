@@ -1,13 +1,14 @@
 import { BrowserWindow, desktopCapturer, ipcMain } from 'electron'
 import { getScreenAccessStatus, requestScreenAccess, restartApp } from './macPermissions'
 
-export const registerIpcHandlers = (): void => {
+export const registerIpcHandlers = (getServerPort?: () => number): void => {
   ipcMain.removeHandler('get-desktop-sources')
   ipcMain.removeHandler('get-network-info')
   ipcMain.removeHandler('set-content-protection')
   ipcMain.removeHandler('get-screen-access-status')
   ipcMain.removeHandler('request-screen-access')
   ipcMain.removeHandler('restart-app')
+  ipcMain.removeHandler('get-server-port')
 
   ipcMain.handle('get-desktop-sources', async () => {
     // No macOS, cada chamada a desktopCapturer.getSources() sem permissão faz o
@@ -46,6 +47,17 @@ export const registerIpcHandlers = (): void => {
 
   ipcMain.handle('get-network-info', async () => {
     return {}
+  })
+
+  ipcMain.handle('get-server-port', () => {
+    try {
+      const port = getServerPort?.()
+      return typeof port === 'number' && Number.isInteger(port) && port > 0 && port <= 65535
+        ? port
+        : 3000
+    } catch {
+      return 3000
+    }
   })
 
   ipcMain.handle('set-content-protection', async (_event, enable: boolean) => {

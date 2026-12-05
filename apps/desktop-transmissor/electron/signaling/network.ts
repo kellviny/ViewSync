@@ -5,6 +5,7 @@ const VIRTUAL_PREFIXES = [
   'loopback', 'vmware', 'virtualbox', 'vbox', 'wsl', 'docker',
   'vethernet', 'hyper-v', 'npcap', 'bluetooth', 'pseudo', 'teredo',
   'awdl', 'llw', 'utun', 'ipsec', 'gif', 'stf', 'ap1', 'bridge',
+  'tailscale', 'zerotier',
 ]
 
 const SSID_TTL_MS = 15_000
@@ -67,19 +68,24 @@ type RawInterface = { name: string; ip: string }
 function listUsableInterfaces(): RawInterface[] {
   const ifaces = os.networkInterfaces()
   const list: RawInterface[] = []
+  const fallback: RawInterface[] = []
 
   for (const name of Object.keys(ifaces)) {
-    if (isVirtual(name)) continue
+    const virtual = isVirtual(name)
 
     for (const iface of ifaces[name] || []) {
       if (iface.family !== 'IPv4' || iface.internal) continue
+      if (iface.address.startsWith('127.') || iface.address.startsWith('169.254.')) continue // loopback / link-local (sem DHCP)
+
+      fallback.push({ name, ip: iface.address })
+
+      if (virtual) continue
       if (iface.address.startsWith('192.168.56.')) continue // VirtualBox host-only
-      if (iface.address.startsWith('169.254.')) continue // link-local (sem DHCP)
       list.push({ name, ip: iface.address })
     }
   }
 
-  return list
+  return list.length > 0 ? list : fallback
 }
 
 /** Interface "principal": prioriza faixas domésticas/institucionais comuns. */

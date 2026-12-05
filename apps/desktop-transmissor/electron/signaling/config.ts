@@ -1,4 +1,5 @@
 export const HTTP_PORT = 3000
+export const HTTP_PORT_CANDIDATES = [3000, 8080]
 export const RTC_MIN_PORT = 40000
 export const RTC_MAX_PORT = 41000
 
