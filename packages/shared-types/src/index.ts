@@ -1,7 +1,10 @@
+export type RoomMode = 'normal' | 'institutional'
+
 // Configurações que o transmissor define
 export interface StreamConfig {
-  fps: 30 | 60;
+  fps: 15 | 30 | 60;
   hasPassword: boolean;
+  roomMode?: RoomMode;
   producerId?: string;
 }
 
@@ -10,6 +13,7 @@ export interface RoomState {
   isStreaming: boolean;
   connectedCount: number;
   activeViewersCount: number;
+  roomMode: RoomMode;
   config: StreamConfig | null;
 }
 
@@ -38,7 +42,14 @@ export interface ServerToClientEvents {
   "room:frame"?: (frameData: string) => void; // Legado
   "mediasoup:newProducer": (payload: { producerId: string }) => void;
   "error": (message: string) => void;
-  "server:info": (data: { ip: string, network: string, port: number }) => void;
+  "server:info": (data: {
+    ip: string;
+    network: string;
+    port: number;
+    hostname?: string;
+    mdnsUrl?: string;
+    ipUrl?: string;
+  }) => void;
   "viewer:authorized": () => void;
 }
 

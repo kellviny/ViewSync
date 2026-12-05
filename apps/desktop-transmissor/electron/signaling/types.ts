@@ -1,7 +1,11 @@
 import * as mediasoup from 'mediasoup'
+import type { RoomMode } from '@mirror/shared-types'
+
+export type { RoomMode }
 
 export type StreamConfig = {
   hasPassword?: boolean
+  roomMode?: RoomMode
   producerId?: string
   [key: string]: unknown
 }
@@ -29,6 +33,7 @@ export type RoomPublicState = {
   isStreaming: boolean
   connectedCount: number
   activeViewersCount: number
+  roomMode: RoomMode
   config: StreamConfig | null
   hostId: string | null
   viewers: ViewerPresence[]
