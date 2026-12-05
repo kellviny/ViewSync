@@ -3,23 +3,28 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import {
+  Activity,
   BarChart3,
   Clock,
-  Download,
   Eye,
+  FileSpreadsheet,
+  FileText,
   Hand,
   Lock,
+  LockOpen,
   MessageSquare,
   Pause,
   Pin,
   PinOff,
   Play,
   Radio,
+  Search,
   Send,
   Shield,
   ShieldAlert,
   Trophy,
   Users,
+  UserX,
   WifiOff,
   X,
 } from 'lucide-react'
@@ -27,29 +32,22 @@ import type {
   ChatMessage,
   ChatMode,
   RoomState,
+  StreamReport,
+  StreamReportViewer,
   ViewerPresence,
 } from '../../src/domain/models/RoomState'
 import { getServerOrigin } from '../../src/infrastructure/signaling/serverOrigin'
-
-interface AdminReportViewer {
-  enrollment: string
-  name: string
-  totalTimeMs: number
-}
-
-interface AdminStreamReport {
-  durationMs: number
-  averageTimeMs: number
-  minViewer?: AdminReportViewer | null
-  maxViewer?: AdminReportViewer | null
-  viewers?: AdminReportViewer[]
-}
 
 interface AdminJoinResponse {
   success: boolean
   error?: string
   state?: RoomState
   messages?: ChatMessage[]
+}
+
+const clampPercent = (value?: number): number => {
+  if (typeof value !== 'number' || Number.isNaN(value)) return 0
+  return Math.round(Math.min(100, Math.max(0, value)))
 }
 
 const formatMs = (ms: number): string => {
@@ -66,6 +64,47 @@ const formatMs = (ms: number): string => {
 const formatTime = (ts: number): string =>
   new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
+const formatTimeWithSeconds = (ts?: number | null): string => {
+  if (!ts) return '--:--'
+  return new Date(ts).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+const escapeCsvCell = (value: string | number): string => {
+  const raw = String(value)
+  if (/[;"\r\n]/.test(raw)) {
+    return `"${raw.replace(/"/g, '""')}"`
+  }
+  return raw
+}
+
+const triggerBlobDownload = (blob: Blob, filename: string): void => {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+const getProgressBarColor = (pct: number): string => {
+  if (pct >= 70) return 'bg-[#46d378]'
+  if (pct >= 40) return 'bg-[#f9ab00]'
+  return 'bg-vs-danger'
+}
+
+const getRankBadgeStyle = (rank: number): string => {
+  if (rank === 1) return 'bg-[#f9ab00]/20 text-[#f9ab00] border-[#f9ab00]/40'
+  if (rank === 2) return 'bg-slate-300/15 text-slate-200 border-slate-300/30'
+  if (rank === 3) return 'bg-amber-600/20 text-amber-400 border-amber-500/35'
+  return 'bg-white/5 text-vs-text-secondary border-white/10'
+}
+
 const getInitials = (name: string): string => {
   const trimmed = name.trim()
   if (!trimmed) return 'AL'
@@ -73,6 +112,96 @@ const getInitials = (name: string): string => {
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
+
+interface StudentSearchBarProps {
+  value: string
+  onChange: (value: string) => void
+}
+
+const StudentSearchBar = ({ value, onChange }: StudentSearchBarProps) => (
+  <div className="relative">
+    <Search className="w-4 h-4 text-vs-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <input
+      type="search"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Buscar aluno por nome ou matrícula..."
+      aria-label="Buscar aluno por nome ou matrícula"
+      className="w-full pl-10 pr-9 py-2 rounded-full bg-vs-surface-container border border-white/10 text-xs text-white placeholder-white/35 focus:border-vs-primary focus:bg-vs-surface-container-high transition-colors outline-none"
+    />
+    {value && (
+      <button
+        type="button"
+        onClick={() => onChange('')}
+        aria-label="Limpar busca"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-white/50 hover:text-white cursor-pointer"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+    )}
+  </div>
+)
+
+const EmptySearchState = ({ query, onClear }: { query: string; onClear: () => void }) => (
+  <div className="py-8 text-center text-xs text-vs-text-secondary space-y-2">
+    <p>Nenhum aluno encontrado para &ldquo;{query.trim()}&rdquo;.</p>
+    <button
+      type="button"
+      onClick={onClear}
+      className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 text-white font-medium cursor-pointer"
+    >
+      Limpar filtro
+    </button>
+  </div>
+)
+
+interface StudentMetricsGridProps {
+  firstJoinedAt?: number
+  lastLeftAt?: number | null
+  showLastLeft?: boolean
+  focusLossCount?: number
+  awayTimeMs?: number
+  reconnectCount?: number
+  interactionsCount?: number
+}
+
+const StudentMetricsGrid = ({
+  firstJoinedAt,
+  lastLeftAt,
+  showLastLeft = false,
+  focusLossCount = 0,
+  awayTimeMs = 0,
+  reconnectCount = 0,
+  interactionsCount,
+}: StudentMetricsGridProps) => (
+  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-white/5 text-[11px]">
+    <div className="px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/5">
+      <span className="text-white/45 block text-[10px]">1ª entrada</span>
+      <span className="font-mono text-vs-text-primary font-medium tabular-nums">
+        {formatTimeWithSeconds(firstJoinedAt)}
+      </span>
+    </div>
+
+    <div className="px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/5">
+      <span className="text-white/45 block text-[10px]">Saídas da tela</span>
+      <span className="font-mono text-vs-text-primary font-medium tabular-nums">
+        {focusLossCount} ({formatMs(awayTimeMs)})
+      </span>
+    </div>
+
+    <div className="px-2.5 py-1.5 rounded-xl bg-black/25 border border-white/5 col-span-2 sm:col-span-1">
+      <span className="text-white/45 block text-[10px]">
+        {showLastLeft ? 'Última saída • Reconexões' : 'Reconexões'}
+      </span>
+      <span className="font-mono text-vs-text-primary font-medium tabular-nums">
+        {showLastLeft
+          ? `${lastLeftAt ? formatTimeWithSeconds(lastLeftAt) : 'Até o fim'} • ${reconnectCount}x`
+          : `${reconnectCount}`}
+        {typeof interactionsCount === 'number' && !showLastLeft ? ` • ${interactionsCount} interações` : ''}
+      </span>
+    </div>
+  </div>
+)
 
 const subscribeHash = (onStoreChange: () => void) => {
   window.addEventListener('hashchange', onStoreChange)
@@ -92,10 +221,11 @@ export default function AdminDashboardPage() {
   const [isSocketConnected, setIsSocketConnected] = useState(false)
   const [roomState, setRoomState] = useState<RoomState | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [report, setReport] = useState<AdminStreamReport | null>(null)
+  const [report, setReport] = useState<StreamReport | null>(null)
 
   const [chatInput, setChatInput] = useState('')
   const [replyRecipient, setReplyRecipient] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   const socketRef = useRef<Socket | null>(null)
   const chatEndRef = useRef<HTMLDivElement | null>(null)
@@ -148,7 +278,7 @@ export default function AdminDashboardPage() {
       setMessages([])
     })
 
-    s.on('host:stream_report', (rep: AdminStreamReport) => {
+    s.on('host:stream_report', (rep: StreamReport) => {
       setReport(rep)
     })
 
@@ -183,11 +313,94 @@ export default function AdminDashboardPage() {
     return map
   }, [viewers])
 
+  const rankedViewers = useMemo(() => {
+    return [...viewers]
+      .sort((a, b) => {
+        const focusDiff = (b.totalFocusTimeMs ?? 0) - (a.totalFocusTimeMs ?? 0)
+        if (focusDiff !== 0) return focusDiff
+        const pctDiff = (b.watchPercentage ?? 0) - (a.watchPercentage ?? 0)
+        if (pctDiff !== 0) return pctDiff
+        if (a.isViewing !== b.isViewing) return Number(b.isViewing) - Number(a.isViewing)
+        if (a.isOnline !== b.isOnline) return Number(b.isOnline) - Number(a.isOnline)
+        return a.name.localeCompare(b.name)
+      })
+      .map((viewer, index) => ({ viewer, rank: index + 1 }))
+  }, [viewers])
+
+  const filteredRankedViewers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return rankedViewers
+    return rankedViewers.filter(
+      ({ viewer }) =>
+        viewer.name.toLowerCase().includes(query) ||
+        viewer.enrollment.toLowerCase().includes(query)
+    )
+  }, [rankedViewers, searchQuery])
+
+  const rankedReportViewers = useMemo(() => {
+    const list = report?.viewers ?? []
+    return [...list].sort((a, b) => {
+      const timeDiff = (b.totalTimeMs ?? 0) - (a.totalTimeMs ?? 0)
+      if (timeDiff !== 0) return timeDiff
+      const pctDiff = (b.watchPercentage ?? 0) - (a.watchPercentage ?? 0)
+      if (pctDiff !== 0) return pctDiff
+      return a.name.localeCompare(b.name)
+    })
+  }, [report?.viewers])
+
+  const filteredReportViewers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const withRank = rankedReportViewers.map((viewer, index) => ({ viewer, rank: index + 1 }))
+    if (!query) return withRank
+    return withRank.filter(
+      ({ viewer }) =>
+        viewer.name.toLowerCase().includes(query) ||
+        viewer.enrollment.toLowerCase().includes(query)
+    )
+  }, [rankedReportViewers, searchQuery])
+
   const error = urlToken === '' ? 'Token não fornecido na URL.' : authError
 
   const chatMode: ChatMode = roomState?.chatMode ?? 'all'
   const chatPaused = Boolean(roomState?.chatPaused)
   const pinnedMessage = roomState?.pinnedMessage ?? null
+  const roomLocked = Boolean(roomState?.roomLocked)
+
+  const liveAttentionRate =
+    typeof roomState?.attentionRate === 'number'
+      ? clampPercent(roomState.attentionRate)
+      : (roomState?.connectedCount ?? 0) > 0
+        ? clampPercent(((roomState?.activeViewersCount ?? 0) / (roomState?.connectedCount ?? 1)) * 100)
+        : 0
+
+  const resolveReportWatchPct = (viewer: StreamReportViewer): number => {
+    if (typeof viewer.watchPercentage === 'number') {
+      return clampPercent(viewer.watchPercentage)
+    }
+    if (report && report.durationMs > 0) {
+      return clampPercent((viewer.totalTimeMs / report.durationMs) * 100)
+    }
+    return 0
+  }
+
+  const reportAttentionRate = !report
+    ? 0
+    : typeof report.attentionRate === 'number'
+      ? clampPercent(report.attentionRate)
+      : report.durationMs > 0 && rankedReportViewers.length > 0
+        ? clampPercent((report.averageTimeMs / report.durationMs) * 100)
+        : 0
+
+  const handleToggleRoomLocked = () => {
+    socketRef.current?.emit('host:set_room_locked', { locked: !roomState?.roomLocked })
+  }
+
+  const handleKickViewer = (viewer: ViewerPresence) => {
+    socketRef.current?.emit('host:kick_viewer', {
+      enrollment: viewer.enrollment,
+      socketId: viewer.socketId,
+    })
+  }
 
   const handleLowerHand = (enrollment: string) => {
     socketRef.current?.emit('hand:lower', { enrollment })
@@ -220,33 +433,70 @@ export default function AdminDashboardPage() {
     setChatInput('')
   }
 
-  const handleDownloadReport = () => {
+  const handleDownloadTxtReport = () => {
     if (!report) return
-    const list = report.viewers ?? []
     const text = [
       'RELATÓRIO DE TRANSMISSÃO - VIEWSYNC',
       '===================================',
       `Duração Total: ${formatMs(report.durationMs)}`,
       `Tempo Médio Assistido: ${formatMs(report.averageTimeMs)}`,
-      `Total de Alunos Únicos: ${list.length}`,
+      `Taxa de Atenção da Turma: ${reportAttentionRate}%`,
+      `Total de Alunos Únicos: ${report.totalUniqueCount ?? rankedReportViewers.length}`,
       '',
       'DESTAQUES:',
       `- Maior tempo: ${report.maxViewer ? `${report.maxViewer.name} (${formatMs(report.maxViewer.totalTimeMs)})` : 'Nenhum'}`,
       `- Menor tempo: ${report.minViewer ? `${report.minViewer.name} (${formatMs(report.minViewer.totalTimeMs)})` : 'Nenhum'}`,
       '',
-      'LISTA COMPLETA DE PRESENÇA:',
-      ...list.map((v) => `${v.enrollment} - ${v.name}: ${formatMs(v.totalTimeMs)}`),
+      'RANKING COMPLETO DE PRESENÇA:',
+      ...rankedReportViewers.map((v, idx) => {
+        const pct = resolveReportWatchPct(v)
+        const firstJoin = formatTimeWithSeconds(v.firstJoinedAt)
+        const lastLeft = v.lastLeftAt ? formatTimeWithSeconds(v.lastLeftAt) : 'Até o fim'
+        return `#${idx + 1} | ${v.enrollment} - ${v.name} | Focado: ${formatMs(v.totalTimeMs)} (${pct}%) | 1ª entrada: ${firstJoin} | Última saída: ${lastLeft} | Saídas da tela: ${v.focusLossCount ?? 0} (${formatMs(v.awayTimeMs ?? 0)} ausente) | Reconexões: ${v.reconnectCount ?? 0}`
+      }),
     ].join('\n')
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'Relatorio_Aula_ViewSync.txt'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    triggerBlobDownload(blob, 'Relatorio_Aula_ViewSync.txt')
+  }
+
+  const handleDownloadCsvReport = () => {
+    if (!report) return
+    const headers = [
+      'Posição',
+      'Matrícula',
+      'Nome',
+      'Tempo Focado',
+      'Assistido (%)',
+      '1ª Entrada',
+      'Última Saída',
+      'Saídas da Tela',
+      'Tempo Ausente',
+      'Reconexões',
+      'Interações',
+    ]
+
+    const rows = rankedReportViewers.map((v, idx) => [
+      `#${idx + 1}`,
+      v.enrollment,
+      v.name,
+      formatMs(v.totalTimeMs),
+      `${resolveReportWatchPct(v)}%`,
+      formatTimeWithSeconds(v.firstJoinedAt),
+      v.lastLeftAt ? formatTimeWithSeconds(v.lastLeftAt) : 'Até o fim',
+      v.focusLossCount ?? 0,
+      formatMs(v.awayTimeMs ?? 0),
+      v.reconnectCount ?? 0,
+      v.interactionsCount ?? 0,
+    ])
+
+    const csvLines = [
+      headers.map(escapeCsvCell).join(';'),
+      ...rows.map((row) => row.map(escapeCsvCell).join(';')),
+    ].join('\r\n')
+
+    const blob = new Blob(['\uFEFF' + csvLines], { type: 'text/csv;charset=utf-8;' })
+    triggerBlobDownload(blob, 'Relatorio_Aula_ViewSync.csv')
   }
 
   if (error) {
@@ -281,11 +531,7 @@ export default function AdminDashboardPage() {
     )
   }
 
-  const reportViewers = report?.viewers ?? []
-  const effectiveRecipient =
-    replyRecipient !== 'all' && !viewerNameByEnrollment.has(replyRecipient)
-      ? replyRecipient
-      : replyRecipient
+  const effectiveRecipient = replyRecipient
   const activeRecipientName =
     effectiveRecipient !== 'all'
       ? viewerNameByEnrollment.get(effectiveRecipient) ?? effectiveRecipient
@@ -299,24 +545,58 @@ export default function AdminDashboardPage() {
         <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-vs-primary-container/15 rounded-full blur-3xl" />
       </div>
 
-      <div className="relative z-10 max-w-2xl mx-auto px-4 py-5 sm:px-6 sm:py-8 space-y-5 animate-fade-in">
+      <div className="relative z-10 max-w-3xl mx-auto px-4 py-5 sm:px-6 sm:py-8 space-y-5 animate-fade-in">
         {/* Cabeçalho M3 */}
-        <header className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-card">
+        <header className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-card">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-2xl bg-vs-primary/15 border border-vs-primary/25 flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5 text-vs-primary" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
-                Painel do Professor
-              </h1>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
+                  Painel do Professor
+                </h1>
+                {!report && roomLocked && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-vs-danger/15 border border-vs-danger/30 text-[10px] font-semibold text-vs-danger">
+                    <Lock className="w-2.5 h-2.5" />
+                    Sala Trancada
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-vs-text-secondary truncate">
                 {report ? 'Sessão encerrada • Relatório final' : 'Monitoramento remoto em tempo real'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!report && (
+              <button
+                type="button"
+                onClick={handleToggleRoomLocked}
+                disabled={!isSocketConnected}
+                title={roomLocked ? 'Destrancar sala para permitir novas entradas' : 'Trancar sala para impedir novas entradas'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${
+                  roomLocked
+                    ? 'bg-vs-danger/15 hover:bg-vs-danger/25 border-vs-danger/35 text-vs-danger'
+                    : 'bg-white/5 hover:bg-white/10 border-white/15 text-vs-text-primary'
+                }`}
+              >
+                {roomLocked ? (
+                  <>
+                    <LockOpen className="w-3.5 h-3.5" />
+                    <span>Destrancar Sala</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Trancar Sala</span>
+                  </>
+                )}
+              </button>
+            )}
+
             {!isSocketConnected && !report && (
               <span
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vs-danger/15 border border-vs-danger/30 text-[11px] font-medium text-vs-danger"
@@ -361,17 +641,28 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleDownloadReport}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-vs-primary text-vs-on-primary text-xs font-semibold hover:brightness-110 active:scale-95 transition-all cursor-pointer shadow-md shadow-vs-primary/20"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Baixar .TXT</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadCsvReport}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#46d378] text-black text-xs font-semibold hover:brightness-110 active:scale-95 transition-all cursor-pointer shadow-md shadow-[#46d378]/20"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Baixar .CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadTxtReport}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-vs-primary text-vs-on-primary text-xs font-semibold hover:brightness-110 active:scale-95 transition-all cursor-pointer shadow-md shadow-vs-primary/20"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Baixar .TXT</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-vs-surface-container border border-white/5 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-vs-text-secondary">
                     <Clock className="w-3.5 h-3.5 text-vs-primary" />
@@ -394,11 +685,21 @@ export default function AdminDashboardPage() {
 
                 <div className="p-4 rounded-2xl bg-vs-surface-container border border-white/5 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-vs-text-secondary">
+                    <Activity className="w-3.5 h-3.5 text-[#f9ab00]" />
+                    <span>Taxa de Atenção</span>
+                  </div>
+                  <p className="text-xl font-bold text-white tabular-nums">
+                    {reportAttentionRate}%
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-vs-surface-container border border-white/5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-vs-text-secondary">
                     <Users className="w-3.5 h-3.5 text-vs-primary" />
                     <span>Total de Alunos</span>
                   </div>
                   <p className="text-xl font-bold text-white tabular-nums">
-                    {reportViewers.length}
+                    {report.totalUniqueCount ?? rankedReportViewers.length}
                   </p>
                 </div>
               </div>
@@ -412,7 +713,7 @@ export default function AdminDashboardPage() {
                         {report.maxViewer.name}
                       </p>
                       <p className="text-xs font-mono text-vs-text-secondary mt-0.5">
-                        {formatMs(report.maxViewer.totalTimeMs)}
+                        {formatMs(report.maxViewer.totalTimeMs)} ({resolveReportWatchPct(report.maxViewer)}%)
                       </p>
                     </div>
                   )}
@@ -423,7 +724,7 @@ export default function AdminDashboardPage() {
                         {report.minViewer.name}
                       </p>
                       <p className="text-xs font-mono text-vs-text-secondary mt-0.5">
-                        {formatMs(report.minViewer.totalTimeMs)}
+                        {formatMs(report.minViewer.totalTimeMs)} ({resolveReportWatchPct(report.minViewer)}%)
                       </p>
                     </div>
                   )}
@@ -431,43 +732,88 @@ export default function AdminDashboardPage() {
               )}
             </section>
 
-            {/* Lista de Presença Final */}
+            {/* Ranking Completo Final */}
             <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3 shadow-card">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-semibold text-white">Lista de Presença</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-[#f9ab00]" />
+                  <h3 className="text-sm font-semibold text-white">Ranking Completo</h3>
+                </div>
                 <span className="px-2.5 py-0.5 rounded-full bg-vs-surface-container text-xs font-medium text-vs-text-secondary tabular-nums">
-                  {reportViewers.length}
+                  {filteredReportViewers.length}
+                  {searchQuery.trim() ? ` / ${rankedReportViewers.length}` : ''}
                 </span>
               </div>
 
-              {reportViewers.length === 0 ? (
+              {rankedReportViewers.length > 0 && (
+                <StudentSearchBar value={searchQuery} onChange={setSearchQuery} />
+              )}
+
+              {rankedReportViewers.length === 0 ? (
                 <div className="py-8 text-center text-sm text-vs-text-secondary">
                   Nenhum aluno contabilizado nesta transmissão.
                 </div>
+              ) : filteredReportViewers.length === 0 ? (
+                <EmptySearchState query={searchQuery} onClear={() => setSearchQuery('')} />
               ) : (
-                <div className="space-y-2">
-                  {reportViewers.map((v) => (
-                    <div
-                      key={`${v.enrollment}-${v.name}`}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-vs-surface-container border border-white/5"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-vs-surface-container-high border border-white/10 flex items-center justify-center text-xs font-bold text-vs-primary shrink-0">
-                          {getInitials(v.name)}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-white truncate">{v.name}</p>
-                          <p className="text-xs font-mono text-vs-text-secondary truncate">
-                            {v.enrollment}
-                          </p>
-                        </div>
-                      </div>
+                <div className="space-y-2.5">
+                  {filteredReportViewers.map(({ viewer: v, rank }) => {
+                    const watchPct = resolveReportWatchPct(v)
+                    return (
+                      <div
+                        key={`${v.enrollment}-${v.name}`}
+                        className="p-3.5 rounded-2xl bg-vs-surface-container border border-white/5 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${getRankBadgeStyle(rank)}`}
+                            >
+                              #{rank}
+                            </span>
+                            <div className="w-9 h-9 rounded-full bg-vs-surface-container-high border border-white/10 flex items-center justify-center text-xs font-bold text-vs-primary shrink-0">
+                              {getInitials(v.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-white truncate">{v.name}</p>
+                              <p className="text-xs font-mono text-vs-text-secondary truncate">
+                                {v.enrollment}
+                              </p>
+                            </div>
+                          </div>
 
-                      <span className="px-3 py-1 rounded-full bg-vs-primary/15 border border-vs-primary/25 text-xs font-mono font-semibold text-vs-primary shrink-0 tabular-nums">
-                        {formatMs(v.totalTimeMs)}
-                      </span>
-                    </div>
-                  ))}
+                          <span className="px-3 py-1 rounded-full bg-vs-primary/15 border border-vs-primary/25 text-xs font-mono font-semibold text-vs-primary shrink-0 tabular-nums">
+                            {formatMs(v.totalTimeMs)} • {watchPct}%
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-vs-text-secondary">
+                            <span>Porcentagem assistida</span>
+                            <span className="font-mono font-semibold text-white tabular-nums">
+                              {watchPct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(watchPct)}`}
+                              style={{ width: `${watchPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <StudentMetricsGrid
+                          firstJoinedAt={v.firstJoinedAt}
+                          lastLeftAt={v.lastLeftAt}
+                          showLastLeft
+                          focusLossCount={v.focusLossCount}
+                          awayTimeMs={v.awayTimeMs}
+                          reconnectCount={v.reconnectCount}
+                          interactionsCount={v.interactionsCount}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </section>
@@ -475,7 +821,7 @@ export default function AdminDashboardPage() {
         ) : (
           <div className="space-y-5">
             {/* Indicadores ao vivo */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 flex flex-col gap-3 shadow-card">
                 <div className="flex items-center justify-between">
                   <div className="w-10 h-10 rounded-2xl bg-vs-primary/15 border border-vs-primary/25 flex items-center justify-center">
@@ -498,6 +844,26 @@ export default function AdminDashboardPage() {
                 <span className="text-3xl sm:text-4xl font-bold text-white tabular-nums">
                   {roomState?.activeViewersCount || 0}
                 </span>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1 bg-vs-surface-container-low rounded-3xl border border-[#f9ab00]/25 p-4 sm:p-5 flex flex-col gap-3 shadow-card">
+                <div className="flex items-center justify-between">
+                  <div className="w-10 h-10 rounded-2xl bg-[#f9ab00]/15 border border-[#f9ab00]/25 flex items-center justify-center">
+                    <Activity className="w-5 h-5 text-[#f9ab00]" />
+                  </div>
+                  <span className="text-xs font-medium text-vs-text-secondary">Taxa de Atenção</span>
+                </div>
+                <div className="space-y-2">
+                  <span className="text-3xl sm:text-4xl font-bold text-white tabular-nums block">
+                    {liveAttentionRate}%
+                  </span>
+                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(liveAttentionRate)}`}
+                      style={{ width: `${liveAttentionRate}%` }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -817,72 +1183,136 @@ export default function AdminDashboardPage() {
               </form>
             </section>
 
-            {/* Lista de Alunos Registrados */}
+            {/* Ranking de Alunos em Tempo Real */}
             <section className="bg-vs-surface-container-low rounded-3xl border border-white/10 p-4 sm:p-5 space-y-3 shadow-card">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-semibold text-white">Alunos Registrados</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-[#f9ab00]" />
+                  <h3 className="text-sm font-semibold text-white">Ranking de Alunos</h3>
+                </div>
                 <span className="px-2.5 py-0.5 rounded-full bg-vs-surface-container text-xs font-medium text-vs-text-secondary tabular-nums">
-                  {roomState?.totalUniqueCount ?? viewers.length}
+                  {filteredRankedViewers.length}
+                  {searchQuery.trim()
+                    ? ` / ${roomState?.totalUniqueCount ?? viewers.length}`
+                    : ` (${roomState?.totalUniqueCount ?? viewers.length})`}
                 </span>
               </div>
+
+              {viewers.length > 0 && (
+                <StudentSearchBar value={searchQuery} onChange={setSearchQuery} />
+              )}
 
               {viewers.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-center gap-2 text-vs-text-secondary">
                   <Users className="w-8 h-8 text-white/20" />
                   <p className="text-sm font-medium text-white/70">Nenhum aluno registrado</p>
                   <p className="text-xs text-white/40 max-w-xs">
-                    Os alunos que entrarem na transmissão aparecerão aqui com status em tempo real.
+                    Os alunos que entrarem na transmissão aparecerão aqui com status e ranking em tempo real.
                   </p>
                 </div>
+              ) : filteredRankedViewers.length === 0 ? (
+                <EmptySearchState query={searchQuery} onClear={() => setSearchQuery('')} />
               ) : (
                 <div className="space-y-2.5">
-                  {viewers.map((v) => (
-                    <div
-                      key={`${v.enrollment}-${v.name}`}
-                      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-vs-surface-container border border-white/5"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-vs-surface-container-high border border-white/10 flex items-center justify-center text-xs font-bold text-vs-primary shrink-0">
-                          {getInitials(v.name)}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-sm font-semibold text-white truncate">{v.name}</p>
-                            {v.handRaisedAt != null && (
-                              <span
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#f9ab00]/20 text-[#f9ab00] text-[10px] font-semibold shrink-0"
-                                title="Mão levantada"
-                              >
-                                <Hand className="w-2.5 h-2.5" />
+                  {filteredRankedViewers.map(({ viewer: v, rank }) => {
+                    const watchPct = clampPercent(v.watchPercentage)
+                    const focusTimeMs = v.totalFocusTimeMs ?? 0
+                    return (
+                      <div
+                        key={`${v.enrollment}-${v.name}`}
+                        className="p-3.5 rounded-2xl bg-vs-surface-container border border-white/5 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span
+                              className={`w-7 h-7 rounded-full border text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${getRankBadgeStyle(rank)}`}
+                            >
+                              #{rank}
+                            </span>
+                            <div className="w-9 h-9 rounded-full bg-vs-surface-container-high border border-white/10 flex items-center justify-center text-xs font-bold text-vs-primary shrink-0">
+                              {getInitials(v.name)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-sm font-semibold text-white truncate">{v.name}</p>
+                                {v.handRaisedAt != null && (
+                                  <span
+                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#f9ab00]/20 text-[#f9ab00] text-[10px] font-semibold shrink-0"
+                                    title="Mão levantada"
+                                  >
+                                    <Hand className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs font-mono text-vs-text-secondary truncate">
+                                {v.enrollment}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {v.isViewing ? (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#46d378]/15 text-[#46d378] border border-[#46d378]/30">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
+                                Assistindo
+                              </span>
+                            ) : v.isOnline ? (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#f9ab00]/15 text-[#f9ab00] border border-[#f9ab00]/30">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#f9ab00]" />
+                                Fora da tela
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-vs-text-secondary border border-white/10">
+                                <span className="w-1.5 h-1.5 rounded-full bg-vs-text-secondary" />
+                                Desconectado
                               </span>
                             )}
-                          </div>
-                          <p className="text-xs font-mono text-vs-text-secondary truncate">
-                            {v.enrollment}
-                          </p>
-                        </div>
-                      </div>
 
-                      <div className="shrink-0">
-                        {v.isViewing ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-vs-live/15 text-vs-live border border-vs-live/30">
-                            <span className="w-1.5 h-1.5 rounded-full bg-vs-live animate-pulse" />
-                            Assistindo
-                          </span>
-                        ) : v.isOnline ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-vs-primary/15 text-vs-primary border border-vs-primary/30">
-                            <span className="w-1.5 h-1.5 rounded-full bg-vs-primary" />
-                            Conectado
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-white/5 text-vs-text-secondary border border-white/10">
-                            <span className="w-1.5 h-1.5 rounded-full bg-vs-text-secondary" />
-                            Desconectado
-                          </span>
-                        )}
+                            {v.isOnline && (
+                              <button
+                                type="button"
+                                onClick={() => handleKickViewer(v)}
+                                title={`Remover ${v.name} da sala`}
+                                aria-label={`Remover ${v.name}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vs-danger/15 hover:bg-vs-danger/30 border border-vs-danger/30 text-[11px] font-semibold text-vs-danger hover:text-white transition-colors cursor-pointer active:scale-95"
+                              >
+                                <UserX className="w-3 h-3" />
+                                <span>Remover</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-vs-text-secondary">
+                            <span>
+                              Tempo focado:{' '}
+                              <strong className="font-mono text-white tabular-nums">
+                                {formatMs(focusTimeMs)}
+                              </strong>
+                            </span>
+                            <span className="font-mono font-semibold text-white tabular-nums">
+                              {watchPct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(watchPct)}`}
+                              style={{ width: `${watchPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <StudentMetricsGrid
+                          firstJoinedAt={v.firstJoinedAt}
+                          focusLossCount={v.focusLossCount}
+                          awayTimeMs={v.awayTimeMs}
+                          reconnectCount={v.reconnectCount}
+                          interactionsCount={v.interactionsCount}
+                        />
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </section>

@@ -58,11 +58,15 @@ export default function ViewerPage() {
     resource: DrawerResource
   } | null>(null)
   const [waitingNotesOpen, setWaitingNotesOpen] = useState(false)
+  const [isDockHovered, setIsDockHovered] = useState(false)
+  const [controlsVisible, setControlsVisible] = useState(true)
 
   const currentSessionKey =
     roomState?.isStreaming && isAuthenticated
       ? (roomState.config?.producerId ?? 'live')
       : null
+
+  const effectiveDockHovered = currentSessionKey ? isDockHovered : false
 
   const activeDrawer: DrawerResource | null =
     currentSessionKey && drawerState?.sessionKey === currentSessionKey
@@ -89,12 +93,16 @@ export default function ViewerPage() {
   const handleLeaveRoom = () => {
     setDrawerState(null)
     setWaitingNotesOpen(false)
+    setIsDockHovered(false)
+    setControlsVisible(true)
     leaveRoom()
   }
 
   const handleChangeIdentity = () => {
     setDrawerState(null)
     setWaitingNotesOpen(false)
+    setIsDockHovered(false)
+    setControlsVisible(true)
     changeIdentity()
   }
 
@@ -178,7 +186,8 @@ export default function ViewerPage() {
           isConnected={isConnected}
           isFullScreen={isFullScreen}
           needsForcePlay={needsForcePlay}
-          keepControlsVisible={activeDrawer !== null}
+          keepControlsVisible={activeDrawer !== null || effectiveDockHovered}
+          onControlsVisibilityChange={setControlsVisible}
           onToggleFullScreen={toggleFullScreen}
           onForcePlay={forcePlay}
           drawer={
@@ -213,6 +222,8 @@ export default function ViewerPage() {
             filesCount={files.length}
             filesEnabled={filesEnabled}
             onLeaveRoom={handleLeaveRoom}
+            visible={controlsVisible}
+            onHoverChange={setIsDockHovered}
           />
         </VideoPlayer>
       </main>

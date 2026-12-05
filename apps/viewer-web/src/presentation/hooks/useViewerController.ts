@@ -251,6 +251,52 @@ export const useViewerController = () => {
     }
   }, [])
 
+  const resetSessionToGate = useCallback(
+    (gateErrorMessage = '') => {
+      skipAutoIdentityRef.current = true
+      isJoiningRef.current = false
+      isConsumingRef.current = false
+      isAuthenticatedRef.current = false
+      hasViewerIdentityRef.current = false
+      isChatOpenRef.current = false
+      setHasViewerIdentity(false)
+      setIsAuthenticated(false)
+      setActiveProducerId(null)
+      setNeedsForcePlay(false)
+      setInputPassword('')
+      inputPasswordRef.current = ''
+      setError(gateErrorMessage)
+      setIdentityError('')
+      setIsHandRaised(false)
+      setMessages([])
+      setUnreadChatCount(0)
+      seenMessageIdsRef.current.clear()
+
+      if (viewerEnrollmentRef.current.startsWith('VIS-')) {
+        viewerEnrollmentRef.current = ''
+        setViewerEnrollment('')
+      }
+
+      deps.consumer.dispose()
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+
+      const doc = document as Document & {
+        webkitFullscreenElement?: Element | null
+        webkitExitFullscreen?: () => Promise<void> | void
+      }
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {})
+      } else if (doc.webkitFullscreenElement) {
+        doc.webkitExitFullscreen?.()
+      }
+
+      deps.signaling.leaveRoom()
+    },
+    [deps]
+  )
+
   // Lida com mudanças de visibilidade da aba e eventos de sinalização
   useEffect(() => {
     const handleVisibility = () => syncVisibility()
@@ -414,10 +460,14 @@ export const useViewerController = () => {
     })
 
     const unsubNewProducer = deps.signaling.onNewProducer(setActiveProducerId)
+    const unsubKicked = deps.signaling.onKicked((reason) => {
+      const kickMessage = reason?.trim() || 'Você foi removido da sala pelo professor.'
+      resetSessionToGate(kickMessage)
+    })
     const unsubError = deps.signaling.onError((err) => {
       setError(err)
       isJoiningRef.current = false
-      if (err.toLowerCase().includes('senha') && roomModeRef.current !== 'institutional') {
+      if (!isAuthenticatedRef.current) {
         skipAutoIdentityRef.current = true
         setHasViewerIdentity(false)
         hasViewerIdentityRef.current = false
@@ -505,6 +555,7 @@ export const useViewerController = () => {
       unsubRoomState()
       unsubAuthorized()
       unsubNewProducer()
+      unsubKicked()
       unsubError()
       unsubChatHistory()
       unsubChatMessage()
@@ -513,7 +564,7 @@ export const useViewerController = () => {
       deps.signaling.dispose()
       deps.consumer.dispose()
     }
-  }, [deps, persistPinLocally, syncVisibility])
+  }, [deps, persistPinLocally, resetSessionToGate, syncVisibility])
 
   useEffect(() => {
     if (!hasViewerIdentity) return
@@ -657,47 +708,8 @@ export const useViewerController = () => {
   }, [inputPassword, roomMode, roomState?.config?.hasPassword, viewerEnrollment, viewerName])
 
   const exitToIdentityGate = useCallback(() => {
-    skipAutoIdentityRef.current = true
-    isJoiningRef.current = false
-    isConsumingRef.current = false
-    isAuthenticatedRef.current = false
-    hasViewerIdentityRef.current = false
-    isChatOpenRef.current = false
-    setHasViewerIdentity(false)
-    setIsAuthenticated(false)
-    setActiveProducerId(null)
-    setNeedsForcePlay(false)
-    setInputPassword('')
-    inputPasswordRef.current = ''
-    setError('')
-    setIdentityError('')
-    setIsHandRaised(false)
-    setMessages([])
-    setUnreadChatCount(0)
-    seenMessageIdsRef.current.clear()
-
-    if (viewerEnrollmentRef.current.startsWith('VIS-')) {
-      viewerEnrollmentRef.current = ''
-      setViewerEnrollment('')
-    }
-
-    deps.consumer.dispose()
-    if (videoRef.current) {
-      videoRef.current.srcObject = null
-    }
-
-    const doc = document as Document & {
-      webkitFullscreenElement?: Element | null
-      webkitExitFullscreen?: () => Promise<void> | void
-    }
-    if (document.fullscreenElement) {
-      document.exitFullscreen?.().catch(() => {})
-    } else if (doc.webkitFullscreenElement) {
-      doc.webkitExitFullscreen?.()
-    }
-
-    deps.signaling.leaveRoom()
-  }, [deps])
+    resetSessionToGate('')
+  }, [resetSessionToGate])
 
   const onViewerEnrollmentChange = useCallback((value: string) => {
     const nextValue = value.toUpperCase().replace(/\s+/g, '')

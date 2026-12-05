@@ -19,6 +19,17 @@ export const createSocketIOSignalingAdapter = (serverUrl: string): SignalingPort
     onDisconnect: (cb) => on('disconnect', cb),
     onRoomState: (cb) => on<RoomState>('room:state_update', cb),
     onAuthorized: (cb) => on('viewer:authorized', cb),
+    onKicked: (cb) => {
+      const handler = (payload?: string | { reason?: string; message?: string }) => {
+        if (typeof payload === 'string') {
+          cb(payload)
+          return
+        }
+        cb(payload?.reason ?? payload?.message)
+      }
+      socket.on('viewer:kicked', handler)
+      return () => socket.off('viewer:kicked', handler)
+    },
     onNewProducer: (cb) => {
       const handler = ({ producerId }: { producerId: string }) => cb(producerId)
       socket.on('mediasoup:newProducer', handler)

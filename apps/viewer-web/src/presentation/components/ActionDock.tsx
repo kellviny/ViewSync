@@ -22,6 +22,8 @@ interface ActionDockProps {
   filesCount?: number
   filesEnabled?: boolean
   onLeaveRoom: () => void
+  visible?: boolean
+  onHoverChange?: (hovered: boolean) => void
 }
 
 export const ActionDock = ({
@@ -34,6 +36,8 @@ export const ActionDock = ({
   filesCount = 0,
   filesEnabled = true,
   onLeaveRoom,
+  visible = true,
+  onHoverChange,
 }: ActionDockProps) => {
   const [slideSaved, setSlideSaved] = useState(false)
 
@@ -52,7 +56,22 @@ export const ActionDock = ({
 
   return (
     <div
-      className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto animate-fade-in max-w-[95vw]"
+      aria-hidden={!visible}
+      className={`absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 select-none max-w-[95vw] transition-all duration-300 ${
+        visible
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-2 pointer-events-none [&_*]:!pointer-events-none'
+      }`}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'touch') {
+          onHoverChange?.(true)
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'touch') {
+          onHoverChange?.(false)
+        }
+      }}
       onClick={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
     >

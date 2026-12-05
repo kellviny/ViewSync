@@ -2,6 +2,8 @@ import type React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, Play } from 'lucide-react'
 
+const CONTROLS_INACTIVITY_TIMEOUT_MS = 2500
+
 interface VideoPlayerProps {
   videoRef: React.RefObject<HTMLVideoElement | null>
   containerRef: React.RefObject<HTMLDivElement | null>
@@ -9,6 +11,7 @@ interface VideoPlayerProps {
   isFullScreen: boolean
   needsForcePlay: boolean
   keepControlsVisible?: boolean
+  onControlsVisibilityChange?: (visible: boolean) => void
   onToggleFullScreen: () => void
   onForcePlay: () => void
   children?: React.ReactNode
@@ -22,17 +25,39 @@ export const VideoPlayer = ({
   isFullScreen,
   needsForcePlay,
   keepControlsVisible = false,
+  onControlsVisibilityChange,
   onToggleFullScreen,
   onForcePlay,
   children,
   drawer,
 }: VideoPlayerProps) => {
-  const [activityId, setActivityId] = useState(0)
-  const [hiddenForKey, setHiddenForKey] = useState('')
+  const [showControls, setShowControls] = useState(true)
   const [isBuffering, setIsBuffering] = useState(false)
   const lastTapRef = useRef<number>(0)
+  const inactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const activeControlKey = `${isFullScreen ? 'fs' : 'win'}:${activityId}`
+  const clearInactivityTimer = useCallback(() => {
+    if (inactivityTimerRef.current !== null) {
+      clearTimeout(inactivityTimerRef.current)
+      inactivityTimerRef.current = null
+    }
+  }, [])
+
+  const scheduleControlsHide = useCallback(() => {
+    clearInactivityTimer()
+    if (keepControlsVisible || needsForcePlay) {
+      return
+    }
+    inactivityTimerRef.current = setTimeout(() => {
+      inactivityTimerRef.current = null
+      setShowControls(false)
+    }, CONTROLS_INACTIVITY_TIMEOUT_MS)
+  }, [clearInactivityTimer, keepControlsVisible, needsForcePlay])
+
+  const handleActivity = useCallback(() => {
+    setShowControls(true)
+    scheduleControlsHide()
+  }, [scheduleControlsHide])
 
   /**
    * Screen WakeLock: impede que a tela do notebook ou celular do aluno apague durante a aula
@@ -93,32 +118,34 @@ export const VideoPlayer = ({
 
       if ((event.key === 'f' || event.key === 'F') && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault()
+        handleActivity()
         onToggleFullScreen()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onToggleFullScreen])
+  }, [handleActivity, onToggleFullScreen])
 
   /**
-   * Auto-hide dos controles e doca em tela cheia após inatividade do mouse/toque
+   * Auto-hide dos controles, doca e cursor após inatividade do mouse/ponteiro/toque
+   * tanto no modo normal quanto em tela cheia
    */
   useEffect(() => {
-    if (!isFullScreen || keepControlsVisible || needsForcePlay) {
+    if (keepControlsVisible || needsForcePlay) {
+      clearInactivityTimer()
       return
     }
 
-    const timer = setTimeout(() => {
-      setHiddenForKey(activeControlKey)
-    }, 2500)
+    scheduleControlsHide()
+    return clearInactivityTimer
+  }, [clearInactivityTimer, isFullScreen, keepControlsVisible, needsForcePlay, scheduleControlsHide])
 
-    return () => clearTimeout(timer)
-  }, [isFullScreen, keepControlsVisible, needsForcePlay, activeControlKey])
+  const controlsVisible = showControls || keepControlsVisible || needsForcePlay
 
-  const handleActivity = useCallback(() => {
-    setActivityId((prev) => prev + 1)
-  }, [])
+  useEffect(() => {
+    onControlsVisibilityChange?.(controlsVisible)
+  }, [controlsVisible, onControlsVisibilityChange])
 
   /**
    * Duplo toque para alternar tela cheia em dispositivos móveis
@@ -133,13 +160,11 @@ export const VideoPlayer = ({
     }
   }, [onToggleFullScreen])
 
-  const controlsVisible =
-    !isFullScreen || keepControlsVisible || needsForcePlay || hiddenForKey !== activeControlKey
-
   return (
     <div
       ref={containerRef}
       onMouseMove={handleActivity}
+      onPointerMove={handleActivity}
       onTouchStart={handleActivity}
       onClick={handleActivity}
       className={`relative flex-1 w-full h-full bg-vs-surface-stage overflow-hidden flex items-center justify-center select-none ${
