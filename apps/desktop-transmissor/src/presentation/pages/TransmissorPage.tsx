@@ -4,6 +4,7 @@ import { StreamSettingsBar } from '../components/StreamSettingsBar'
 import { StreamingPanel } from '../components/StreamingPanel'
 import { StudioHeader } from '../components/StudioHeader'
 import { ReportModal } from '../components/ReportModal'
+import { UpdateNotification } from '../components/UpdateNotification'
 import { Shield } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 
@@ -166,6 +167,8 @@ export const TransmissorPage = () => {
           onClose={() => setStreamReport(null)}
         />
       )}
+
+      <UpdateNotification />
 
       <footer
         className="px-5 py-2 text-center text-[9px] font-bold uppercase tracking-[0.3em]"
