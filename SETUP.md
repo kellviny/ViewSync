@@ -98,8 +98,8 @@ npm run build:win
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-Setup-1.2.0-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
-* **`ViewSync-Portable-1.2.0-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
+* **`ViewSync-Setup-1.3.0-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
+* **`ViewSync-Portable-1.3.0-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
 * **`win-unpacked/ViewSync.exe`**: Versão descompactada para testes imediatos.
 
 > O mesmo instalador reúne os modos **Padrão** e **Institucional**, selecionáveis na interface do aplicativo. O workflow `.github/workflows/build-windows.yml` gera os executáveis no GitHub Actions em tags `v*` ou manualmente.
@@ -122,7 +122,7 @@ npm run build:mac:x64
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-1.2.0-mac-arm64.dmg`** / **`ViewSync-1.2.0-mac-x64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
+* **`ViewSync-1.3.0-mac-arm64.dmg`** / **`ViewSync-1.3.0-mac-x64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
 
 #### 🔐 Permissões exigidas pelo macOS
 
@@ -185,8 +185,8 @@ npm run build:linux
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-1.2.0-x86_64.AppImage`**: Executável universal compatível com qualquer distribuição Linux.
-* **`view-sync-desktop_1.2.0_amd64.deb`**: Pacote de instalação para Debian, Ubuntu, Linux Mint, etc.
+* **`ViewSync-1.3.0-x86_64.AppImage`**: Executável universal compatível com qualquer distribuição Linux.
+* **`view-sync-desktop_1.3.0_amd64.deb`**: Pacote de instalação para Debian, Ubuntu, Linux Mint, etc.
 
 ---
 
