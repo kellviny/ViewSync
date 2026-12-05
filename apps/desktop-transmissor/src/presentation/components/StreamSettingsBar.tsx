@@ -1,16 +1,32 @@
-import { Play, Shield, Zap, Globe, GraduationCap } from 'lucide-react'
+import { Check, Eye, EyeOff, GraduationCap, KeyRound, Loader2, MonitorUp, Network } from 'lucide-react'
+import { useState } from 'react'
 import type { AppMode } from '../../domain/models/StreamConfig'
 
 const FPS_OPTIONS = [
-  { value: 15, label: '15 FPS', desc: 'Eco' },
-  { value: 30, label: '30 FPS', desc: 'Ideal' },
-  { value: 60, label: '60 FPS', desc: 'Fluido' },
+  { value: 30, label: '30 FPS' },
+  { value: 60, label: '60 FPS' },
+] as const
+
+const MODE_OPTIONS: { value: AppMode; label: string }[] = [
+  { value: 'normal', label: 'Padrão' },
+  { value: 'institutional', label: 'Institucional' },
 ]
 
-const MODE_OPTIONS: { value: AppMode; label: string; desc: string }[] = [
-  { value: 'normal', label: 'Padrão', desc: 'Livre / Senha' },
-  { value: 'institutional', label: 'Institucional', desc: 'Matrícula' },
-]
+export type StreamSettingsBarProps = {
+  appMode: AppMode
+  fps: number
+  password: string
+  isStreaming: boolean
+  isStarting: boolean
+  canStart: boolean
+  networkInterfaces: { name: string; ip: string }[]
+  serverIp: string
+  onChangeAppMode: (mode: AppMode) => void
+  onChangeFps: (fps: number) => void
+  onChangePassword: (password: string) => void
+  onSetNetwork: (ip: string, network: string) => void
+  onStartStream: () => void
+}
 
 export const StreamSettingsBar = ({
   appMode,
@@ -26,193 +42,163 @@ export const StreamSettingsBar = ({
   onChangePassword,
   onSetNetwork,
   onStartStream,
-}: {
-  appMode: AppMode
-  fps: number
-  password: string
-  isStreaming: boolean
-  isStarting: boolean
-  canStart: boolean
-  networkInterfaces: { name: string; ip: string }[]
-  serverIp: string
-  onChangeAppMode: (mode: AppMode) => void
-  onChangeFps: (fps: number) => void
-  onChangePassword: (password: string) => void
-  onSetNetwork: (ip: string, network: string) => void
-  onStartStream: () => void
-}) => {
-  // Oculta completamente durante o streaming (controles ficam no header e no painel)
+}: StreamSettingsBarProps) => {
+  const [showPin, setShowPin] = useState(false)
+
   if (isStreaming) return null
 
   return (
     <div
-      className="rounded-2xl px-5 py-4 flex flex-wrap gap-4 items-center"
-      style={{
-        background: 'var(--vs-bg-card)',
-        border: '1px solid var(--vs-border)',
-        backdropFilter: 'blur(20px)',
-      }}
+      role="toolbar"
+      aria-label="Configurações da apresentação"
+      className="rounded-3xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/50 p-4 flex flex-wrap items-end gap-4"
     >
-      {/* Mode Segmented Control */}
+      {/* M3 Segmented Button: Modo da Sala */}
       <div className="flex flex-col gap-1.5">
-        <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
-        >
-          <GraduationCap className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-          Modo da Sala
-        </label>
+        <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5 px-1">
+          <GraduationCap aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+          Modo da sala
+        </span>
         <div
-          className="flex rounded-xl overflow-hidden"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+          role="group"
+          aria-label="Modo da sala"
+          className="inline-flex h-10 rounded-full border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-container-low)] overflow-hidden divide-x divide-[var(--m3-outline-variant)]"
         >
-          {MODE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={isStreaming}
-              onClick={() => onChangeAppMode(opt.value)}
-              className="px-3.5 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
-              style={{
-                background: appMode === opt.value ? 'var(--vs-accent)' : 'transparent',
-                color: appMode === opt.value ? '#fff' : 'var(--vs-text-muted)',
-                boxShadow: appMode === opt.value ? 'var(--vs-glow-sm)' : 'none',
-              }}
-            >
-              <span className="block leading-none">{opt.label}</span>
-              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
-            </button>
-          ))}
+          {MODE_OPTIONS.map((opt) => {
+            const active = appMode === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeAppMode(opt.value)}
+                className={`m3-interactive inline-flex items-center justify-center gap-1.5 px-4 text-xs font-medium cursor-pointer ${
+                  active
+                    ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
+                    : 'text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)] hover:text-[var(--m3-on-surface)]'
+                }`}
+              >
+                {active && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                <span>{opt.label}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
-
-      {/* FPS Segmented Control */}
+      {/* M3 Segmented Pills: Taxa de Quadros */}
       <div className="flex flex-col gap-1.5">
-        <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
-        >
-          <Zap className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-          Taxa de Quadros
-        </label>
+        <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] px-1">
+          Taxa de quadros
+        </span>
         <div
-          className="flex rounded-xl overflow-hidden"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}
+          role="group"
+          aria-label="Taxa de quadros"
+          className="inline-flex h-10 rounded-full border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-container-low)] overflow-hidden divide-x divide-[var(--m3-outline-variant)]"
         >
-          {FPS_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              disabled={isStreaming}
-              onClick={() => onChangeFps(opt.value)}
-              className="px-3.5 py-2 text-xs font-bold transition-all duration-200 cursor-pointer"
-              style={{
-                background: fps === opt.value ? 'var(--vs-accent)' : 'transparent',
-                color: fps === opt.value ? '#fff' : 'var(--vs-text-muted)',
-                boxShadow: fps === opt.value ? 'var(--vs-glow-sm)' : 'none',
-              }}
-            >
-              <span className="block leading-none">{opt.label}</span>
-              <span className="block text-[9px] font-normal opacity-60 mt-0.5">{opt.desc}</span>
-            </button>
-          ))}
+          {FPS_OPTIONS.map((opt) => {
+            const active = fps === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeFps(opt.value)}
+                className={`m3-interactive inline-flex items-center justify-center gap-1.5 px-3.5 text-xs font-medium cursor-pointer ${
+                  active
+                    ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
+                    : 'text-[var(--m3-on-surface-variant)] hover:bg-[var(--m3-surface-container-high)] hover:text-[var(--m3-on-surface)]'
+                }`}
+              >
+                {active && <Check aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />}
+                <span>{opt.label}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-px h-10 self-center" style={{ background: 'var(--vs-border)' }} />
-
-      {/* Network Select */}
-      <div className="flex flex-col gap-1.5 flex-1 min-w-[150px] max-w-xs">
+      {/* Interface de Rede */}
+      <div className="flex flex-col gap-1.5 flex-1 min-w-[175px]">
         <label
-          className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-          style={{ color: 'var(--vs-text-muted)' }}
+          htmlFor="studio-network-select"
+          className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5 px-1"
         >
-          <Globe className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-          Interface de Rede
+          <Network aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+          Interface de rede
+        </label>
+        <select
+          id="studio-network-select"
+          className="m3-select rounded-full"
+          value={serverIp}
+          onChange={(e) => {
+            const selected = networkInterfaces.find((n) => n.ip === e.target.value)
+            if (selected) onSetNetwork(selected.ip, selected.name)
+          }}
+          disabled={networkInterfaces.length === 0}
+        >
+          {networkInterfaces.length === 0 && <option value={serverIp}>Detectando rede...</option>}
+          {networkInterfaces.map((n) => (
+            <option key={n.ip} value={n.ip}>
+              {n.name} • {n.ip}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* PIN Opcional da Sala (disponível em Padrão e Institucional) */}
+      <div className="flex flex-col gap-1.5 min-w-[155px] max-w-[200px]">
+        <label
+          htmlFor="studio-pin-input"
+          className="text-[11px] font-medium text-[var(--m3-on-surface-variant)] flex items-center gap-1.5 px-1"
+        >
+          <KeyRound aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+          PIN da sala (opcional)
         </label>
         <div className="relative flex items-center">
-          <Globe
-            className="absolute left-3 w-4 h-4 pointer-events-none z-10"
-            style={{ color: 'var(--vs-text-muted)' }}
+          <input
+            id="studio-pin-input"
+            type={showPin ? 'text' : 'password'}
+            autoComplete="new-password"
+            placeholder="Sem PIN"
+            className="m3-input rounded-full pr-9 font-mono"
+            value={password}
+            onChange={(e) => onChangePassword(e.target.value)}
           />
-          <select
-            className="vs-input appearance-none w-full cursor-pointer text-sm font-bold"
-            style={{ paddingLeft: '2.25rem' }}
-            value={serverIp}
-            onChange={(e) => {
-              const selected = networkInterfaces.find(n => n.ip === e.target.value)
-              if (selected) onSetNetwork(selected.ip, selected.name)
-            }}
-            disabled={isStreaming || networkInterfaces.length === 0}
-          >
-            {networkInterfaces.length === 0 && <option value={serverIp}>Carregando...</option>}
-            {networkInterfaces.map(n => (
-              <option key={n.ip} value={n.ip}>{n.name} ({n.ip})</option>
-            ))}
-          </select>
+          {password.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={showPin}
+              aria-label={showPin ? 'Ocultar PIN da sala' : 'Mostrar PIN da sala'}
+              onClick={() => setShowPin((prev) => !prev)}
+              className="m3-interactive absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)] cursor-pointer"
+            >
+              {showPin ? (
+                <EyeOff aria-hidden="true" className="w-3.5 h-3.5" />
+              ) : (
+                <Eye aria-hidden="true" className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Password Input — Hidden in institutional mode; protected against autofill in normal mode */}
-      {appMode !== 'institutional' && (
-        <div className="flex flex-col gap-1.5 flex-1 min-w-[140px] max-w-xs">
-          <label
-            className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1"
-            style={{ color: 'var(--vs-text-muted)' }}
-          >
-            <Shield className="w-2.5 h-2.5" style={{ color: 'var(--vs-accent)' }} />
-            Senha da Sala
-          </label>
-          <div className="relative flex items-center">
-            <Shield
-              className="absolute left-3 w-4 h-4 pointer-events-none z-10"
-              style={{ color: 'var(--vs-text-muted)' }}
-            />
-            <input
-              type="password"
-              name={`room-pass-${Date.now()}`}
-              readOnly
-              onFocus={(e) => e.target.removeAttribute('readonly')}
-              autoComplete="new-password"
-              placeholder="Opcional..."
-              className="vs-input"
-              style={{ paddingLeft: '2.25rem' }}
-              value={password}
-              onChange={(e) => onChangePassword(e.target.value)}
-              disabled={isStreaming}
-            />
-          </div>
-        </div>
-      )}
-
-
-
-      {/* CTA — always at right */}
+      {/* Primary Google Blue Pill CTA */}
       <button
+        type="button"
         onClick={onStartStream}
         disabled={!canStart || isStarting}
-        className="ml-auto flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-sm text-white cursor-pointer transition-all duration-200 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
-        style={{
-          background:
-            canStart && !isStarting
-              ? 'linear-gradient(135deg, #6366F1, #4338CA)'
-              : 'rgba(255,255,255,0.05)',
-          boxShadow: canStart && !isStarting ? 'var(--vs-glow-md)' : 'none',
-        }}
+        className="m3-btn-filled rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] px-6 h-11 font-semibold text-sm ml-auto shrink-0"
       >
         {isStarting ? (
           <>
-            <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
             Iniciando...
           </>
         ) : (
           <>
-            <Play className="w-4 h-4 fill-current" />
-            Iniciar Transmissão
+            <MonitorUp aria-hidden="true" className="w-4 h-4" />
+            Iniciar apresentação
           </>
         )}
       </button>

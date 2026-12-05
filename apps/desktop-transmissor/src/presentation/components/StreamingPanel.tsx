@@ -1,39 +1,27 @@
-import { Check, Copy, Eye, EyeOff, Monitor, Radio, Wifi, Shield, Users, X, QrCode } from 'lucide-react'
-import { memo, useMemo, useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
+import {
+  AppWindow,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Monitor,
+  QrCode,
+  Shield,
+  Smartphone,
+  Users,
+  Wifi,
+} from 'lucide-react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { RefObject } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
 import type { AppMode } from '../../domain/models/StreamConfig'
 import type { CopyTarget } from '../hooks/useTransmissorController'
+import { ModalDialog } from './ModalDialog'
 
-// Cyan neon — combina melhor com o tema cyberpunk OLED
-const CYAN      = '#22D3EE'   // cyan-400
-const CYAN_GLOW = 'rgba(34,211,238,0.3)'
-const CYAN_DIM  = 'rgba(34,211,238,0.08)'
-const CYAN_BDR  = 'rgba(34,211,238,0.2)'
-
-export const StreamingPanel = ({
-  appMode,
-  copied,
-  copiedTarget,
-  fps,
-  ipUrl,
-  mdnsUrl,
-  mdnsActive,
-  networkName,
-  password,
-  adminToken,
-  roomState,
-  selectedSource,
-  serverIp,
-  serverPort,
-  sources,
-  videoRef,
-  onCopyUrl,
-  onSelectSource,
-  onPrivacyShield,
-}: {
+export type StreamingPanelProps = {
   appMode: AppMode
   copied: boolean
   copiedTarget: CopyTarget
@@ -46,6 +34,7 @@ export const StreamingPanel = ({
   adminToken: string | null
   roomState: RoomState
   selectedSource: string | null
+  serverHostname: string
   serverIp: string
   serverPort: number
   sources: DesktopSource[]
@@ -53,507 +42,579 @@ export const StreamingPanel = ({
   onCopyUrl: (targetUrl?: string, target?: CopyTarget) => void
   onSelectSource: (sourceId: string) => void
   onPrivacyShield?: (enabled: boolean) => void
-}) => {
+}
+
+export const StreamingPanel = ({
+  copied,
+  copiedTarget,
+  fps,
+  ipUrl,
+  mdnsUrl,
+  mdnsActive,
+  networkName,
+  password,
+  adminToken,
+  roomState,
+  selectedSource,
+  serverHostname,
+  serverIp,
+  serverPort,
+  sources,
+  videoRef,
+  onCopyUrl,
+  onSelectSource,
+  onPrivacyShield,
+}: StreamingPanelProps) => {
   const [isAudienceModalOpen, setIsAudienceModalOpen] = useState(false)
   const [isAdminQrModalOpen, setIsAdminQrModalOpen] = useState(false)
   const [isStudentQrModalOpen, setIsStudentQrModalOpen] = useState(false)
+  const [studentQrMode, setStudentQrMode] = useState<'ip' | 'mdns'>('ip')
 
   const handleSetAdminQrModalOpen = (open: boolean) => {
-    // O link de admin carrega o token da sala. Enquanto o QR estiver na tela,
-    // a transmissão vai para uma tela de espera — setContentProtection sozinho
-    // não cobre a captura de tela cheia, que é por onde o QR vazava.
-    onPrivacyShield?.(open)
-
     setIsAdminQrModalOpen(open)
-    if (typeof window !== 'undefined' && (window as any).ipcRenderer?.invoke) {
-      (window as any).ipcRenderer.invoke('set-content-protection', open).catch(() => {})
-    }
+    onPrivacyShield?.(open)
   }
 
-  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
-  const effectiveMdnsUrl = mdnsUrl || `http://viewsync.local:${serverPort}`
-  const adminUrl = adminToken ? `${effectiveIpUrl}/admin#${adminToken}` : ''
-  const isMdnsCopied = copied && copiedTarget === 'mdns'
-  const isIpCopied = copied && (copiedTarget === 'ip' || copiedTarget === null)
+  useEffect(() => {
+    return () => {
+      onPrivacyShield?.(false)
+    }
+  }, [onPrivacyShield])
 
+  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
+  const effectiveMdnsUrl = mdnsUrl || `http://${serverHostname || 'viewsync.local'}:${serverPort}`
+  const mdnsHostLabel = `${serverHostname || 'viewsync.local'}:${serverPort}`
+  const ipHostLabel = `${serverIp}:${serverPort}`
+  const adminUrl = adminToken ? `${effectiveIpUrl}/admin#${adminToken}` : `${effectiveIpUrl}/admin`
+
+  const isMdnsCopied = copied && copiedTarget === 'mdns'
+  const isIpCopied = copied && copiedTarget === 'ip'
+  const isAdminCopied = copied && copiedTarget === 'admin'
+
+  const activeSourceName = useMemo(() => {
+    return sources.find((s) => s.id === selectedSource)?.name ?? 'Tela compartilhada'
+  }, [sources, selectedSource])
 
   return (
-    <div className="space-y-4 animate-fade-up">
-
-      {/* ── Status bar: LIVE + URL + Network ─────────────── */}
+    <div className="space-y-4">
+      {/* ── Top M3 Live Control Bar ───────────────────────────── */}
       <div
-        className="rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3"
-        style={{
-          background: CYAN_DIM,
-          border: `1px solid ${CYAN_BDR}`,
-          boxShadow: `0 0 24px rgba(34,211,238,0.05)`,
-        }}
+        role="toolbar"
+        aria-label="Controles da apresentação ao vivo"
+        className="rounded-3xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/50 px-5 py-3 flex flex-wrap items-center justify-between gap-3"
       >
-        {/* Left: LIVE + FPS badge + network */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+        {/* Left: Live badge + FPS + Network + PIN */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-2 h-8 px-3 rounded-full text-xs font-semibold bg-[var(--m3-live-solid)]/20 text-[var(--m3-live)] border border-[var(--m3-live)]/35">
             <span
-              className="w-2 h-2 rounded-full animate-live"
-              style={{ background: CYAN, boxShadow: `0 0 8px ${CYAN_GLOW}` }}
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full bg-[var(--m3-live)] m3-live-dot"
             />
-            <span className="text-xs font-black tracking-widest uppercase" style={{ color: CYAN }}>
-              Ao Vivo
-            </span>
-          </div>
-          <span
-            className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest"
-            style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--vs-text-muted)', border: '1px solid var(--vs-border)' }}
-          >
+            Ao vivo
+          </span>
+
+          <span className="inline-flex items-center h-8 px-2.5 rounded-full text-xs font-mono font-medium bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)] border border-[var(--m3-outline-variant)]/45">
             {fps} FPS
           </span>
-          <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: 'var(--vs-text-muted)' }}>
-            <Wifi className="w-3 h-3" style={{ color: CYAN }} />
-            <span className="font-bold text-white">{networkName}</span>
-          </div>
+
+          <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/45">
+            <Wifi aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+            {networkName}
+          </span>
 
           {password && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold" 
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)' }}>
-              <Shield className="w-3 h-3" style={{ color: CYAN }} />
-              <span style={{ color: 'var(--vs-text-muted)' }}>Senha:</span>
-              <span className="text-white font-mono">{password}</span>
-            </div>
+            <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/45">
+              <KeyRound aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+              <span className="text-[var(--m3-on-surface-variant)]">PIN:</span>
+              <span className="font-mono font-semibold">{password}</span>
+            </span>
           )}
         </div>
 
-        {/* Right: Dual URLs (mDNS + IP) + copy */}
+        {/* Right: Dual copy pills + QR Aluno + Painel Mobile (/admin) */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--vs-text-muted)' }}>
-            Acesso:
-          </span>
-
-          <div
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-            style={{
-              background: 'rgba(0,0,0,0.4)',
-              border: `1px solid ${mdnsActive ? CYAN_BDR : 'var(--vs-border)'}`,
-              opacity: mdnsActive ? 1 : 0.65,
-            }}
-          >
-            <span
-              className="text-xs font-black"
-              style={{ color: CYAN, fontFamily: 'var(--font-mono)' }}
-            >
-              {effectiveMdnsUrl}
-            </span>
-            <button
-              type="button"
-              onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
-              className="p-1 rounded-lg cursor-pointer transition-all duration-200 active:scale-90"
-              style={{
-                background: isMdnsCopied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
-                color: isMdnsCopied ? CYAN : 'var(--vs-text-muted)',
-              }}
-              title="Copiar endereço viewsync.local"
-            >
-              {isMdnsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-
-          <div
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-            style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid var(--vs-border)' }}
-          >
-            <span
-              className="text-xs font-bold"
-              style={{ color: 'var(--vs-text-muted)', fontFamily: 'var(--font-mono)' }}
-            >
-              {effectiveIpUrl}
-            </span>
-            <button
-              type="button"
-              onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
-              className="p-1 rounded-lg cursor-pointer transition-all duration-200 active:scale-90"
-              style={{
-                background: isIpCopied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
-                color: isIpCopied ? CYAN : 'var(--vs-text-muted)',
-              }}
-              title="Copiar IP numérico"
-            >
-              {isIpCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Control Bar: Admin Panel Button (Institucional) ─────────────── */}
-      {appMode === 'institutional' && (
-        <div className="flex justify-end mt-2 mb-4">
           <button
             type="button"
-            onClick={() => handleSetAdminQrModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 active:scale-95 cursor-pointer"
-            style={{
-              background: 'linear-gradient(135deg, #6366F1, #4338CA)',
-              color: 'white',
-              boxShadow: 'var(--vs-glow-sm)',
-            }}
+            onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
+            aria-label={`Copiar domínio amigável ${mdnsHostLabel}`}
+            className={`m3-interactive inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-mono font-medium border cursor-pointer ${
+              mdnsActive
+                ? 'bg-[var(--m3-surface-container-low)] hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-primary)] border-[var(--m3-outline-variant)]/65'
+                : 'bg-[var(--m3-surface-container-low)]/60 text-[var(--m3-on-surface-variant)] border-[var(--m3-outline-variant)]/40 opacity-75'
+            }`}
           >
-            <Shield className="w-3.5 h-3.5" />
-            Painel do Professor
+            <span>{mdnsHostLabel}</span>
+            {isMdnsCopied ? (
+              <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+            ) : (
+              <Copy aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-on-surface-variant)]" />
+            )}
           </button>
-        </div>
-      )}
-
-
-      {/* ── Metrics + Preview ─────────────────────────────── */}
-      <div className="grid grid-cols-[auto_1fr] gap-4">
-
-        {/* Metrics + Student QR — compact side column */}
-        <div className="flex flex-col gap-3 w-40">
-          <div className="flex flex-col gap-3">
-            <MetricCard
-              icon={<Radio className="w-3.5 h-3.5" />}
-              label="Na rede"
-              value={roomState.connectedCount}
-              color="var(--vs-accent)"
-              glowColor="rgba(99,102,241,0.3)"
-              onClick={() => setIsAudienceModalOpen(true)}
-            />
-            <MetricCard
-              icon={<Eye className="w-3.5 h-3.5" />}
-              label="Assistindo"
-              value={roomState.activeViewersCount}
-              color={CYAN}
-              glowColor={CYAN_GLOW}
-              onClick={() => setIsAudienceModalOpen(true)}
-            />
-          </div>
 
           <button
-            onClick={() => setIsStudentQrModalOpen(true)}
-            className="mt-2 w-full flex flex-col items-center justify-center gap-2 py-5 rounded-xl transition-all duration-200 hover:bg-white/5 active:scale-95"
-            style={{ 
-              background: 'linear-gradient(180deg, rgba(16,20,30,0.96), rgba(10,12,20,0.96))',
-              border: '1px dashed rgba(255,255,255,0.1)' 
-            }}
+            type="button"
+            onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
+            aria-label={`Copiar endereço IP direto ${ipHostLabel}`}
+            className="m3-interactive inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-mono font-medium bg-[var(--m3-surface-container-low)] hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/65 cursor-pointer"
           >
-            <QrCode className="w-8 h-8" style={{ color: 'var(--vs-text-muted)' }} />
-            <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--vs-text-muted)' }}>
-              Mostrar QR Code
-            </span>
+            <span>{ipHostLabel}</span>
+            {isIpCopied ? (
+              <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-live)]" />
+            ) : (
+              <Copy aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-on-surface-variant)]" />
+            )}
           </button>
-        </div>
 
-        {/* Video preview */}
-        <div
-          className="relative rounded-2xl overflow-hidden bg-black"
-          style={{
-            border: `1px solid ${CYAN_BDR}`,
-            boxShadow: `0 0 24px rgba(34,211,238,0.04)`,
-            aspectRatio: '16/9',
-          }}
-        >
-          <video ref={videoRef} className="w-full h-full object-contain" muted autoPlay playsInline />
-          <div className="absolute inset-0 pointer-events-none rounded-2xl"
-            style={{ boxShadow: `inset 0 0 0 1px ${CYAN_DIM}` }} />
-          {/* REC badge */}
-          <div
-            className="absolute top-3 left-3 flex items-center gap-1.5 px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest"
-            style={{ background: 'rgba(244,63,94,0.9)', color: 'white', boxShadow: '0 0 8px rgba(244,63,94,0.5)' }}
+          <button
+            type="button"
+            onClick={() => setIsStudentQrModalOpen(true)}
+            className="m3-interactive inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-medium bg-[var(--m3-surface-container-high)] hover:bg-[var(--m3-surface-container-highest)] text-[var(--m3-on-surface)] border border-[var(--m3-outline-variant)]/60 cursor-pointer"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            REC
-          </div>
+            <QrCode aria-hidden="true" className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
+            QR Aluno
+          </button>
+
+          {adminToken && (
+            <button
+              type="button"
+              onClick={() => handleSetAdminQrModalOpen(true)}
+              className="m3-btn-tonal h-9 px-4 text-xs font-semibold"
+            >
+              <Smartphone aria-hidden="true" className="w-3.5 h-3.5" />
+              Painel Mobile (/admin)
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── Source tray ───────────────────────────────────── */}
-      <div
-        className="rounded-2xl p-4"
-        style={{ background: 'var(--vs-bg-card)', border: '1px solid var(--vs-border)' }}
+      {/* ── Main Stage + Side Audience Metrics ────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_230px] gap-4 items-stretch">
+        {/* 16:9 Stage Preview */}
+        <div className="relative rounded-3xl overflow-hidden bg-[var(--m3-surface-dim)] border border-[var(--m3-outline-variant)]/55 aspect-video">
+          <video
+            ref={videoRef}
+            aria-label={`Pré-visualização ao vivo: ${activeSourceName}`}
+            className="w-full h-full object-contain"
+            muted
+            autoPlay
+            playsInline
+          />
+
+          <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-2 h-7 px-3 rounded-full bg-[#131314]/85 backdrop-blur-sm border border-[var(--m3-outline-variant)]/60 text-xs font-medium text-[var(--m3-on-surface)] max-w-[75%]">
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[var(--m3-live)] shrink-0" />
+            <span className="truncate">{activeSourceName}</span>
+          </div>
+        </div>
+
+        {/* Right M3 Tonal Metric Cards */}
+        <div className="flex flex-col gap-3">
+          <MetricCard
+            icon={<Users aria-hidden="true" className="w-4 h-4" />}
+            label="Na sala"
+            helper="Ver participantes conectados"
+            value={roomState.connectedCount}
+            tone="primary"
+            onClick={() => setIsAudienceModalOpen(true)}
+          />
+
+          <MetricCard
+            icon={<Eye aria-hidden="true" className="w-4 h-4" />}
+            label="Focados na aula"
+            helper="Com a aba visível agora"
+            value={roomState.activeViewersCount}
+            tone="live"
+            onClick={() => setIsAudienceModalOpen(true)}
+          />
+
+          <button
+            type="button"
+            onClick={() => setIsStudentQrModalOpen(true)}
+            className="m3-interactive rounded-3xl p-4 bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-high)] border border-[var(--m3-outline-variant)]/50 flex items-center gap-3 text-left cursor-pointer mt-auto"
+          >
+            <div
+              aria-hidden="true"
+              className="w-10 h-10 rounded-2xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shrink-0"
+            >
+              <QrCode className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-xs font-semibold text-[var(--m3-on-surface)]">
+                Projetar QR Code
+              </span>
+              <span className="block text-[11px] text-[var(--m3-on-surface-variant)] truncate">
+                Exibir acesso para a turma
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Bottom Horizontal M3 Source-Switcher Carousel ─────── */}
+      <section
+        aria-labelledby="live-source-switcher-heading"
+        className="rounded-3xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/50 p-4 space-y-3"
       >
-        <div className="flex items-center gap-2 mb-3">
-          <Monitor className="w-3.5 h-3.5" style={{ color: 'var(--vs-accent)' }} />
-          <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: 'var(--vs-text-muted)' }}>
-            Trocar Fonte
+        <div className="flex items-center justify-between gap-2">
+          <h2
+            id="live-source-switcher-heading"
+            className="text-xs font-semibold text-[var(--m3-on-surface)] flex items-center gap-2"
+          >
+            <Monitor aria-hidden="true" className="w-4 h-4 text-[var(--m3-primary)]" />
+            Trocar tela/janela em tempo real
+          </h2>
+          <span className="text-[11px] text-[var(--m3-on-surface-variant)]">
+            {sources.length} {sources.length === 1 ? 'fonte disponível' : 'fontes disponíveis'}
           </span>
         </div>
+
         <div className="flex gap-3 overflow-x-auto pb-1">
           {sources.map((source) => {
             const isActive = selectedSource === source.id
+            const isWindow = source.id.startsWith('window:')
+            const SourceIcon = isWindow ? AppWindow : Monitor
+
             return (
-              <div
+              <button
                 key={source.id}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => onSelectSource(source.id)}
-                className="flex-shrink-0 w-28 cursor-pointer rounded-xl overflow-hidden transition-all duration-200 active:scale-95"
-                style={{
-                  border: `1px solid ${isActive ? 'var(--vs-accent)' : 'var(--vs-border)'}`,
-                  opacity: isActive ? 1 : 0.5,
-                  boxShadow: isActive ? 'var(--vs-glow-sm)' : 'none',
-                  transform: isActive ? 'scale(1.04)' : undefined,
-                }}
+                className={`m3-interactive shrink-0 w-40 rounded-2xl overflow-hidden text-left cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--m3-surface-container-high)] ring-2 ring-[var(--m3-primary)] border border-transparent'
+                    : 'bg-[var(--m3-surface-container-low)] hover:bg-[var(--m3-surface-container-high)] border border-[var(--m3-outline-variant)]/45 opacity-80 hover:opacity-100'
+                }`}
               >
-                <img
-                  src={source.thumbnail}
-                  alt={source.name}
-                  className="w-full object-cover bg-black"
-                  style={{ height: '56px' }}
-                />
-                <div
-                  className="px-2 py-1.5 text-center text-[9px] font-bold truncate"
-                  style={{
-                    background: isActive ? 'var(--vs-accent-dim)' : 'rgba(0,0,0,0.4)',
-                    color: isActive ? 'var(--vs-neon)' : 'var(--vs-text-muted)',
-                  }}
-                >
-                  {source.name}
+                <div className="relative aspect-video bg-[var(--m3-surface-dim)] overflow-hidden">
+                  <img
+                    src={source.thumbnail}
+                    alt={`Alternar para ${source.name}`}
+                    className="w-full h-full object-contain"
+                  />
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] flex items-center justify-center"
+                    >
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                    </span>
+                  )}
                 </div>
-              </div>
+                <div className="px-2.5 py-2 flex items-center gap-1.5">
+                  <SourceIcon
+                    aria-hidden="true"
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive
+                        ? 'text-[var(--m3-primary)]'
+                        : 'text-[var(--m3-on-surface-variant)]'
+                    }`}
+                  />
+                  <span
+                    className={`text-[11px] truncate ${
+                      isActive
+                        ? 'font-semibold text-[var(--m3-on-surface)]'
+                        : 'font-medium text-[var(--m3-on-surface-variant)]'
+                    }`}
+                  >
+                    {source.name}
+                  </span>
+                </div>
+              </button>
             )
           })}
         </div>
-      </div>
+      </section>
 
-      {isAudienceModalOpen && (
-        <AudienceModal
-          connectedCount={roomState.connectedCount}
-          activeViewersCount={roomState.activeViewersCount}
-          viewers={roomState.viewers}
-          onClose={() => setIsAudienceModalOpen(false)}
-        />
-      )}
+      {/* ── Audience Native <dialog> Modal ────────────────────── */}
+      <AudienceModal
+        open={isAudienceModalOpen}
+        connectedCount={roomState.connectedCount}
+        activeViewersCount={roomState.activeViewersCount}
+        viewers={roomState.viewers}
+        onClose={() => setIsAudienceModalOpen(false)}
+      />
 
-      {isAdminQrModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" style={{ background: 'rgba(2,4,10,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="bg-black/90 p-8 rounded-3xl border border-white/10 shadow-2xl flex flex-col items-center gap-6 max-w-sm w-full relative">
-            <button
-              onClick={() => handleSetAdminQrModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="text-center space-y-1">
-              <h2 className="text-xl font-black text-white flex items-center justify-center gap-2">
-                <Shield className="w-5 h-5 text-indigo-400" />
-                Painel Admin
-              </h2>
-              <p className="text-xs text-gray-400 font-medium">Escaneie com seu celular para gerenciar a sala</p>
-            </div>
-            <div 
-              className="p-4 bg-white rounded-xl cursor-pointer hover:scale-105 transition-transform"
-              onClick={() => {
-                navigator.clipboard.writeText(adminUrl)
-                alert('Link de admin copiado!')
-              }}
-              title="Copiar Link Admin"
-            >
-              <QRCodeSVG value={adminUrl} size={200} />
-            </div>
-            <p className="text-[10px] text-gray-500 text-center uppercase tracking-widest break-all w-full px-4">
-              {adminUrl}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isStudentQrModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" style={{ background: 'rgba(2,4,10,0.85)', backdropFilter: 'blur(8px)' }}>
-          <div className="bg-black/90 p-8 rounded-3xl border border-white/10 shadow-2xl flex flex-col items-center gap-5 max-w-sm w-full relative">
+      {/* ── Student QR Native <dialog> Modal ──────────────────── */}
+      <ModalDialog
+        open={isStudentQrModalOpen}
+        onClose={() => setIsStudentQrModalOpen(false)}
+        title="Acesso dos alunos"
+        subtitle="Escaneie o QR Code ou digite um dos endereços na rede local"
+        icon={<QrCode className="w-4 h-4" />}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div
+            role="toolbar"
+            aria-label="Tipo de endereço no QR Code"
+            className="inline-flex p-1 rounded-full bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/55"
+          >
             <button
               type="button"
-              onClick={() => setIsStudentQrModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white"
+              aria-pressed={studentQrMode === 'ip'}
+              onClick={() => setStudentQrMode('ip')}
+              className={`m3-interactive h-8 px-3.5 rounded-full text-xs font-medium cursor-pointer ${
+                studentQrMode === 'ip'
+                  ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
+                  : 'text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]'
+              }`}
             >
-              <X className="w-5 h-5" />
+              IP Direto
             </button>
-            <div className="text-center space-y-1">
-              <h2 className="text-xl font-black text-white flex items-center justify-center gap-2">
-                <QrCode className="w-5 h-5 text-cyan-400" />
-                Acesso do Aluno
-              </h2>
-              <p className="text-xs text-gray-400 font-medium">Escaneie ou digite um dos endereços abaixo</p>
-            </div>
-            <div
-              className="p-4 bg-white rounded-xl cursor-pointer hover:scale-105 transition-transform"
-              onClick={() => {
-                onCopyUrl(effectiveIpUrl, 'ip')
-                setIsStudentQrModalOpen(false)
-              }}
-              title="Copiar Link e Fechar"
+            <button
+              type="button"
+              aria-pressed={studentQrMode === 'mdns'}
+              onClick={() => setStudentQrMode('mdns')}
+              className={`m3-interactive h-8 px-3.5 rounded-full text-xs font-medium cursor-pointer ${
+                studentQrMode === 'mdns'
+                  ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-semibold'
+                  : 'text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]'
+              }`}
             >
-              <QRCodeSVG value={effectiveIpUrl} size={220} />
-            </div>
-            <div className="w-full space-y-2">
-              <button
-                type="button"
-                onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-cyan-500/30 hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <span className="text-xs font-mono font-bold text-cyan-400 truncate">{effectiveMdnsUrl}</span>
-                {isMdnsCopied ? <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-gray-400 shrink-0" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <span className="text-xs font-mono font-bold text-gray-300 truncate">{effectiveIpUrl}</span>
-                {isIpCopied ? <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 text-gray-400 shrink-0" />}
-              </button>
-            </div>
+              viewsync.local
+            </button>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow-sm">
+            <QRCodeSVG
+              value={studentQrMode === 'mdns' ? effectiveMdnsUrl : effectiveIpUrl}
+              size={208}
+            />
+          </div>
+
+          <div className="w-full space-y-2">
+            <button
+              type="button"
+              onClick={() => onCopyUrl(effectiveMdnsUrl, 'mdns')}
+              className="m3-interactive w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-highest)] border border-[var(--m3-outline-variant)]/55 cursor-pointer"
+            >
+              <div className="text-left min-w-0">
+                <span className="block text-[10px] font-medium text-[var(--m3-on-surface-variant)]">
+                  Domínio amigável (mDNS)
+                </span>
+                <span className="block text-xs font-mono font-semibold text-[var(--m3-primary)] truncate">
+                  {effectiveMdnsUrl}
+                </span>
+              </div>
+              {isMdnsCopied ? (
+                <Check aria-hidden="true" className="w-4 h-4 text-[var(--m3-live)] shrink-0" />
+              ) : (
+                <Copy
+                  aria-hidden="true"
+                  className="w-4 h-4 text-[var(--m3-on-surface-variant)] shrink-0"
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onCopyUrl(effectiveIpUrl, 'ip')}
+              className="m3-interactive w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-highest)] border border-[var(--m3-outline-variant)]/55 cursor-pointer"
+            >
+              <div className="text-left min-w-0">
+                <span className="block text-[10px] font-medium text-[var(--m3-on-surface-variant)]">
+                  IP Direto (Universal)
+                </span>
+                <span className="block text-xs font-mono font-semibold text-[var(--m3-on-surface)] truncate">
+                  {effectiveIpUrl}
+                </span>
+              </div>
+              {isIpCopied ? (
+                <Check aria-hidden="true" className="w-4 h-4 text-[var(--m3-live)] shrink-0" />
+              ) : (
+                <Copy
+                  aria-hidden="true"
+                  className="w-4 h-4 text-[var(--m3-on-surface-variant)] shrink-0"
+                />
+              )}
+            </button>
           </div>
         </div>
-      )}
+      </ModalDialog>
 
+      {/* ── Admin QR Native <dialog> Modal (with Privacy Shield) ─ */}
+      <ModalDialog
+        open={isAdminQrModalOpen}
+        onClose={() => handleSetAdminQrModalOpen(false)}
+        title="Painel Mobile (/admin)"
+        subtitle="Escaneie com seu celular para acompanhar a sala remotamente"
+        icon={<Shield className="w-4 h-4" />}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-full rounded-2xl px-3.5 py-2.5 bg-[var(--m3-warning-container)]/75 border border-[var(--m3-warning)]/35 text-xs text-[var(--m3-warning)] flex items-center gap-2.5">
+            <Shield aria-hidden="true" className="w-4 h-4 shrink-0" />
+            <span>
+              Vídeo em pausa para os alunos enquanto este QR privado está aberto.
+            </span>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow-sm">
+            <QRCodeSVG value={adminUrl} size={200} />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onCopyUrl(adminUrl, 'admin')}
+            className="m3-btn-tonal w-full h-10 px-4 text-xs font-semibold"
+          >
+            {isAdminCopied ? (
+              <>
+                <Check aria-hidden="true" className="w-4 h-4 text-[var(--m3-live)]" />
+                Link administrativo copiado
+              </>
+            ) : (
+              <>
+                <Copy aria-hidden="true" className="w-4 h-4" />
+                Copiar link privado (/admin)
+              </>
+            )}
+          </button>
+        </div>
+      </ModalDialog>
     </div>
   )
 }
 
-// Metric card — números menores e elegantes
 const MetricCard = ({
   icon,
   label,
+  helper,
   value,
-  color,
-  glowColor,
+  tone,
   onClick,
 }: {
   icon: React.ReactNode
   label: string
+  helper: string
   value: number
-  color: string
-  glowColor: string
-  onClick?: () => void
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="flex-1 rounded-xl p-4 flex flex-col gap-2"
-    style={{
-      background: 'linear-gradient(180deg, rgba(16,20,30,0.96), rgba(10,12,20,0.96))',
-      border: '1px solid rgba(255,255,255,0.1)',
-      boxShadow: '0 8px 20px rgba(0,0,0,0.35)',
-    }}
-  >
-    <div
-      className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest"
-      style={{ color: 'var(--vs-text-muted)' }}
+  tone: 'primary' | 'live'
+  onClick: () => void
+}) => {
+  const isLive = tone === 'live'
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="m3-interactive rounded-3xl p-4 bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-container-high)] border border-[var(--m3-outline-variant)]/50 flex flex-col gap-2.5 text-left cursor-pointer"
     >
-      <span style={{ color }}>{icon}</span>
-      {label}
-    </div>
-    <div
-      className="text-2xl font-black leading-none"
-      style={{
-        color,
-        textShadow: `0 0 16px ${glowColor}`,
-        fontFamily: 'var(--font-mono)',
-      }}
-    >
-      {value}
-    </div>
-  </button>
-)
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-[var(--m3-on-surface-variant)]">{label}</span>
+        <span
+          aria-hidden="true"
+          className={`w-7 h-7 rounded-full flex items-center justify-center ${
+            isLive
+              ? 'bg-[var(--m3-live-solid)]/25 text-[var(--m3-live)]'
+              : 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]'
+          }`}
+        >
+          {icon}
+        </span>
+      </div>
 
-// Linha individual de viewer — memo evita re-render quando outros viewers mudam
+      <div
+        className={`text-3xl font-semibold font-mono leading-none ${
+          isLive ? 'text-[var(--m3-live)]' : 'text-[var(--m3-on-surface)]'
+        }`}
+      >
+        {value}
+      </div>
+
+      <span className="text-[11px] text-[var(--m3-on-surface-variant)]">{helper}</span>
+    </button>
+  )
+}
+
 const ViewerRow = memo(({ viewer }: { viewer: RoomState['viewers'][number] }) => (
-  <div
-    className="rounded-xl px-4 py-3 flex items-center justify-between gap-3"
-    style={{
-      background: 'rgba(8,12,20,0.9)',
-      border: '1px solid rgba(255,255,255,0.12)',
-    }}
-  >
+  <li className="rounded-2xl px-4 py-3 bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45 flex items-center justify-between gap-3">
     <div className="min-w-0">
-      <div className="text-sm font-bold text-white truncate">{viewer.name}</div>
-      <div className="text-[11px]" style={{ color: 'var(--vs-text-muted)' }}>
-        ID: {viewer.enrollment}
-        {viewer.isAuthorized === false ? ' • Não autenticado' : ''}
+      <div className="text-sm font-medium text-[var(--m3-on-surface)] truncate">{viewer.name}</div>
+      <div className="text-xs font-mono text-[var(--m3-on-surface-variant)] truncate">
+        {viewer.enrollment}
+        {viewer.isAuthorized === false ? ' • Aguardando autenticação' : ''}
       </div>
     </div>
 
-
-    <div
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex-shrink-0"
-      style={{
-        background: viewer.isViewing ? CYAN_DIM : 'rgba(255,255,255,0.04)',
-        border: `1px solid ${viewer.isViewing ? CYAN_BDR : 'var(--vs-border)'}`,
-        color: viewer.isViewing ? CYAN : 'var(--vs-text-muted)',
-      }}
+    <span
+      className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-medium shrink-0 ${
+        viewer.isViewing
+          ? 'bg-[var(--m3-live-solid)]/20 text-[var(--m3-live)] border border-[var(--m3-live)]/30'
+          : 'bg-[var(--m3-warning-container)]/65 text-[var(--m3-warning)] border border-[var(--m3-warning)]/25'
+      }`}
     >
-      {viewer.isViewing ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-      {viewer.isViewing ? 'Vendo' : 'Conectado'}
-    </div>
-  </div>
+      {viewer.isViewing ? (
+        <Eye aria-hidden="true" className="w-3.5 h-3.5" />
+      ) : (
+        <EyeOff aria-hidden="true" className="w-3.5 h-3.5" />
+      )}
+      {viewer.isViewing ? 'Focado na aula' : 'Fora da aba'}
+    </span>
+  </li>
 ))
 
-// AudienceModal — memo evita re-render quando props não mudaram
-const AudienceModal = memo(({
-  connectedCount,
-  activeViewersCount,
-  viewers,
-  onClose,
-}: {
-  connectedCount: number
-  activeViewersCount: number
-  viewers: RoomState['viewers']
-  onClose: () => void
-}) => {
-  // useMemo: ordena viewers apenas quando a lista mudar, não a cada render do pai
-  const sortedViewers = useMemo(
-    () => [...viewers].sort((a, b) => {
-      // Quem NÃO está vendo aparece primeiro (atenção do professor)
-      if (!a.isViewing && b.isViewing) return -1
-      if (a.isViewing && !b.isViewing) return 1
-      return a.name.localeCompare(b.name)
-    }),
-    [viewers]
-  )
+const AudienceModal = memo(
+  ({
+    open,
+    connectedCount,
+    activeViewersCount,
+    viewers,
+    onClose,
+  }: {
+    open: boolean
+    connectedCount: number
+    activeViewersCount: number
+    viewers: RoomState['viewers']
+    onClose: () => void
+  }) => {
+    const sortedViewers = useMemo(
+      () =>
+        [...viewers].sort((a, b) => {
+          if (!a.isViewing && b.isViewing) return -1
+          if (a.isViewing && !b.isViewing) return 1
+          return a.name.localeCompare(b.name)
+        }),
+      [viewers],
+    )
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(2,4,10,0.82)', backdropFilter: 'blur(6px)' }}>
-      <div
-        className="w-full max-w-2xl rounded-2xl overflow-hidden"
-        style={{
-          background: 'linear-gradient(180deg, rgba(15,19,30,0.98), rgba(8,10,16,0.98))',
-          border: '1px solid rgba(34,211,238,0.25)',
-          boxShadow: '0 30px 80px rgba(0,0,0,0.65)',
-        }}
+    const awayCount = Math.max(0, connectedCount - activeViewersCount)
+
+    return (
+      <ModalDialog
+        open={open}
+        onClose={onClose}
+        title="Participantes em tempo real"
+        subtitle="Acompanhamento de presença e foco na apresentação"
+        icon={<Users className="w-4 h-4" />}
+        maxWidthClass="max-w-xl"
       >
-        <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid var(--vs-border)' }}>
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4" style={{ color: CYAN }} />
-            <h3 className="text-sm font-black tracking-wider uppercase text-white">Audiência em Tempo Real</h3>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-medium">
+              Na sala: <strong className="font-mono">{connectedCount}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-[var(--m3-live-solid)]/20 text-[var(--m3-live)] border border-[var(--m3-live)]/30 font-medium">
+              Focados na aula: <strong className="font-mono">{activeViewersCount}</strong>
+            </span>
+            {awayCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-[var(--m3-warning-container)]/65 text-[var(--m3-warning)] font-medium">
+                Fora da aba: <strong className="font-mono">{awayCount}</strong>
+              </span>
+            )}
           </div>
-          <button
-            type="button"
-            className="p-1.5 rounded-lg"
-            onClick={onClose}
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--vs-border)', color: 'var(--vs-text-muted)' }}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        <div className="px-5 py-4 flex items-center gap-3 text-xs" style={{ borderBottom: '1px solid var(--vs-border)' }}>
-          <span style={{ color: 'var(--vs-text-muted)' }}>Conectados:</span>
-          <span className="font-black" style={{ color: 'var(--vs-neon)' }}>{connectedCount}</span>
-          <span style={{ color: 'var(--vs-text-muted)' }}>• Assistindo:</span>
-          <span className="font-black" style={{ color: CYAN }}>{activeViewersCount}</span>
-        </div>
-
-        <div className="max-h-[420px] overflow-y-auto p-4 space-y-2">
           {sortedViewers.length === 0 ? (
-            <div
-              className="rounded-xl px-4 py-3 text-sm"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--vs-border)', color: 'var(--vs-text-muted)' }}
-            >
-              Nenhum viewer conectado no momento.
+            <div className="rounded-2xl px-4 py-8 text-center text-sm text-[var(--m3-on-surface-variant)] bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/45">
+              Nenhum aluno conectado à sala neste momento.
             </div>
           ) : (
-            sortedViewers.map((viewer) => (
-              <ViewerRow key={viewer.enrollment || viewer.socketId} viewer={viewer} />
-            ))
-
+            <ul role="list" className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+              {sortedViewers.map((viewer) => (
+                <ViewerRow key={viewer.enrollment || viewer.socketId} viewer={viewer} />
+              ))}
+            </ul>
           )}
         </div>
-      </div>
-    </div>
-  )
-})
+      </ModalDialog>
+    )
+  },
+)

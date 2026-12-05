@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
 import type { RoomState } from '../../domain/models/RoomState'
 import type { AppMode } from '../../domain/models/StreamConfig'
@@ -7,9 +7,19 @@ import { startStream } from '../../application/usecases/StartStream'
 import { stopStream } from '../../application/usecases/StopStream'
 import { switchSource } from '../../application/usecases/SwitchSource'
 import { createDesktopTransmissorCompositionRoot } from '../../app/compositionRoot'
-import type { ScreenAccessStatus } from '../../infrastructure/types/window'
+import type { ScreenAccessStatus, UpdateStatusPayload } from '../../infrastructure/types/window'
+import type { StreamReport } from '../components/ReportModal'
 
 const HOST_MODE_STORAGE_KEY = 'vs_host_app_mode'
+const DEFAULT_RELEASE_URL = 'https://github.com/kellviny/ViewSync/releases/latest'
+
+const DEFAULT_UPDATE_STATUS: UpdateStatusPayload = {
+  state: 'idle',
+  currentVersion: '1.1.4',
+  isPortable: false,
+  canAutoInstall: false,
+  releaseUrl: DEFAULT_RELEASE_URL,
+}
 
 const readPersistedAppMode = (): AppMode => {
   try {
@@ -25,7 +35,7 @@ export const useTransmissorController = () => {
   const deps = useMemo(() => createDesktopTransmissorCompositionRoot(), [])
 
   const initialPort =
-    (typeof window !== 'undefined' && (window as any).mirrorAPI?.signalingPort) || 3000
+    (typeof window !== 'undefined' && window.mirrorAPI?.signalingPort) || 3000
 
   const [sources, setSources] = useState<DesktopSource[]>([])
   const [selectedSource, setSelectedSource] = useState<string | null>(null)
@@ -40,23 +50,83 @@ export const useTransmissorController = () => {
   const [networkName, setNetworkName] = useState('Detectando...')
   const [networkInterfaces, setNetworkInterfaces] = useState<{ name: string; ip: string }[]>([])
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
-  const [roomState, setRoomState] = useState<RoomState>({ connectedCount: 0, activeViewersCount: 0, viewers: [] })
+  const [roomState, setRoomState] = useState<RoomState>({
+    connectedCount: 0,
+    activeViewersCount: 0,
+    viewers: [],
+  })
   const [isConnected, setIsConnected] = useState(false)
   const [copied, setCopied] = useState(false)
   const [copiedTarget, setCopiedTarget] = useState<CopyTarget>(null)
   const [isStarting, setIsStarting] = useState(false)
+  const [streamError, setStreamError] = useState<string | null>(null)
   const [adminToken, setAdminToken] = useState<string | null>(null)
-  const [streamReport, setStreamReport] = useState<any | null>(null)
+  const [streamReport, setStreamReport] = useState<StreamReport | null>(null)
   const [screenAccess, setScreenAccess] = useState<ScreenAccessStatus>('granted')
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatusPayload>(DEFAULT_UPDATE_STATUS)
+  const [statusAnnouncement, setStatusAnnouncement] = useState('')
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const isStartingRef = useRef(false)
   const privacyTrackRef = useRef<MediaStreamTrack | null>(null)
   const appModeRef = useRef<AppMode>(appMode)
+  const copyTimerRef = useRef<number | undefined>(undefined)
+  const announceTimerRef = useRef<number | undefined>(undefined)
 
   const ipUrl = `http://${serverIp}:${serverPort}`
   const mdnsUrl = `http://${serverHostname}:${serverPort}`
 
+  const announce = useCallback((message: string) => {
+    if (announceTimerRef.current !== undefined) {
+      window.clearTimeout(announceTimerRef.current)
+    }
+    setStatusAnnouncement(message)
+    announceTimerRef.current = window.setTimeout(() => {
+      setStatusAnnouncement('')
+    }, 4000)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== undefined) window.clearTimeout(copyTimerRef.current)
+      if (announceTimerRef.current !== undefined) window.clearTimeout(announceTimerRef.current)
+    }
+  }, [])
+
+  // Auto-Updater lifecycle subscription
+  useEffect(() => {
+    const api = window.mirrorAPI
+    if (!api) return
+
+    let active = true
+    void api
+      .getUpdateStatus?.()
+      .then((initial) => {
+        if (active && initial) setUpdateStatus(initial)
+      })
+      .catch(() => {})
+
+    const unsub = api.onUpdateStatus?.((next) => {
+      if (!active || !next) return
+      setUpdateStatus(next)
+      if (next.state === 'available') {
+        announce(
+          next.availableVersion
+            ? `Nova versão ${next.availableVersion} disponível.`
+            : 'Nova atualização disponível.',
+        )
+      } else if (next.state === 'downloaded') {
+        announce('Atualização concluída e pronta para reiniciar.')
+      } else if (next.state === 'error' && next.message) {
+        announce(next.message)
+      }
+    })
+
+    return () => {
+      active = false
+      unsub?.()
+    }
+  }, [announce])
 
   useEffect(() => {
     if (videoRef.current && localStream) {
@@ -68,17 +138,18 @@ export const useTransmissorController = () => {
   const doRefreshSources = async () => {
     try {
       const next = await refreshSources({ desktopSources: deps.desktopSources })
-      setSources(next || [])
-      if (next && next.length > 0 && selectedSource === null) {
-        setSelectedSource(next[0].id)
-      }
+      const safeSources = next || []
+      setSources(safeSources)
+      setSelectedSource((current) => {
+        if (current && safeSources.some((s) => s.id === current)) return current
+        return safeSources.length > 0 ? safeSources[0].id : null
+      })
     } catch {}
   }
 
   useEffect(() => {
     const unsubConnect = deps.signaling.onConnectChange((connected) => {
       setIsConnected(connected)
-      // Ao conectar, sincroniza o modo salvo do host e pede os dados da sala
       if (connected) {
         deps.signaling.hostSetMode(appModeRef.current)
         deps.signaling.requestServerInfo?.()
@@ -97,22 +168,21 @@ export const useTransmissorController = () => {
     const unsubRoomState = deps.signaling.onRoomState(setRoomState)
     let unsubReport: (() => void) | undefined
     if (deps.signaling.onStreamReport) {
-      unsubReport = deps.signaling.onStreamReport((report: any) => {
-        setStreamReport(report)
+      unsubReport = deps.signaling.onStreamReport((report: unknown) => {
+        setStreamReport(report as StreamReport)
       })
     }
 
     // A lista de fontes só é consultada com permissão concedida: no macOS cada
-    // consulta sem permissão faz o alerta de Gravação de Tela reaparecer, e em
-    // intervalo isso vira um alerta impossível de dispensar.
+    // consulta sem permissão faz o alerta de Gravação de Tela reaparecer.
     let sourceInterval: number | undefined
 
     const startSourcePolling = () => {
       if (sourceInterval !== undefined) return
-      doRefreshSources()
+      void doRefreshSources()
       sourceInterval = window.setInterval(() => {
         if (!isStreaming && !isStartingRef.current) {
-          doRefreshSources()
+          void doRefreshSources()
         }
       }, 5000)
     }
@@ -146,68 +216,66 @@ export const useTransmissorController = () => {
     }
   }, [selectedSource])
 
-  /**
-   * Pede a permissão de tela ao macOS. Só é chamada por clique do usuário —
-   * é a única chamada do app capaz de exibir o alerta do sistema.
-   */
   const requestScreenAccess = async (openSettings: boolean) => {
     const status = (await window.mirrorAPI?.requestScreenAccess?.(openSettings)) ?? 'granted'
     setScreenAccess(status)
-    if (status === 'granted') doRefreshSources()
+    if (status === 'granted') void doRefreshSources()
     return status
   }
 
   /**
-   * Substitui o vídeo enviado aos alunos por uma tela de espera.
-   *
-   * Usado enquanto o QR de admin está aberto: o link de admin carrega o token
-   * da sala, então não pode aparecer na transmissão. Depender de
-   * setContentProtection não basta — ele esconde a janela da captura de
-   * janela, mas não da captura de tela cheia, que é justamente onde o QR
-   * vazava. Trocando a track na origem, não há caminho pelo qual o QR chegue
-   * a um aluno.
+   * Substitui o vídeo enviado aos alunos por uma tela de espera enquanto o QR
+   * administrativo está visível na tela do apresentador.
    */
-  const setPrivacyShield = async (enabled: boolean) => {
-    if (!isStreaming) return
+  const setPrivacyShield = useCallback(
+    async (enabled: boolean) => {
+      void window.mirrorAPI?.setContentProtection?.(enabled)?.catch(() => {})
 
-    try {
-      if (enabled) {
-        if (privacyTrackRef.current) return
+      if (!isStreaming) return
 
-        const canvas = document.createElement('canvas')
-        canvas.width = 1280
-        canvas.height = 720
-        const ctx = canvas.getContext('2d')
-        if (ctx) {
-          ctx.fillStyle = '#0b0f19'
-          ctx.fillRect(0, 0, canvas.width, canvas.height)
-          ctx.fillStyle = '#e2e8f0'
-          ctx.font = 'bold 48px system-ui, sans-serif'
-          ctx.textAlign = 'center'
-          ctx.fillText('Transmissão pausada', canvas.width / 2, canvas.height / 2 - 10)
-          ctx.fillStyle = '#94a3b8'
-          ctx.font = '28px system-ui, sans-serif'
-          ctx.fillText('Aguarde o professor retomar', canvas.width / 2, canvas.height / 2 + 50)
+      try {
+        if (enabled) {
+          if (privacyTrackRef.current) return
+
+          const canvas = document.createElement('canvas')
+          canvas.width = 1280
+          canvas.height = 720
+          const ctx = canvas.getContext('2d')
+          if (ctx) {
+            ctx.fillStyle = '#131314'
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            ctx.fillStyle = '#e3e3e3'
+            ctx.font = '600 44px Inter, system-ui, sans-serif'
+            ctx.textAlign = 'center'
+            ctx.fillText('Apresentação em pausa', canvas.width / 2, canvas.height / 2 - 12)
+            ctx.fillStyle = '#c4c7c5'
+            ctx.font = '400 26px Inter, system-ui, sans-serif'
+            ctx.fillText(
+              'Aguarde o professor retomar a tela',
+              canvas.width / 2,
+              canvas.height / 2 + 44,
+            )
+          }
+
+          const track = canvas.captureStream(1).getVideoTracks()[0]
+          if (!track) return
+
+          privacyTrackRef.current = track
+          await deps.producer.replaceTrack(track)
+          return
         }
 
-        // 1 fps basta: a imagem é estática e economiza banda da sala.
-        const track = canvas.captureStream(1).getVideoTracks()[0]
-        if (!track) return
+        const realTrack = localStream?.getVideoTracks()[0]
+        if (realTrack) await deps.producer.replaceTrack(realTrack)
 
-        privacyTrackRef.current = track
-        await deps.producer.replaceTrack(track)
-        return
+        privacyTrackRef.current?.stop()
+        privacyTrackRef.current = null
+      } catch {
+        // Falha ao blindar não pode derrubar a transmissão.
       }
-
-      const realTrack = localStream?.getVideoTracks()[0]
-      if (realTrack) await deps.producer.replaceTrack(realTrack)
-
-      privacyTrackRef.current?.stop()
-      privacyTrackRef.current = null
-    } catch {
-      // Falha ao blindar não pode derrubar a transmissão.
-    }
-  }
+    },
+    [deps.producer, isStreaming, localStream],
+  )
 
   const restartApp = () => {
     void window.mirrorAPI?.restartApp?.()
@@ -222,28 +290,90 @@ export const useTransmissorController = () => {
     deps.signaling.hostSetMode(mode)
   }
 
-  const copyUrl = async (targetUrl?: string, target: CopyTarget = 'ip') => {
-    try {
+  const copyText = useCallback(
+    async (text: string, target: CopyTarget = 'ip', label = 'Endereço da sala') => {
+      try {
+        await deps.clipboard.copy(text)
+        setCopied(true)
+        setCopiedTarget(target)
+        announce(`${label} copiado para a área de transferência.`)
+
+        if (copyTimerRef.current !== undefined) {
+          window.clearTimeout(copyTimerRef.current)
+        }
+        copyTimerRef.current = window.setTimeout(() => {
+          setCopied(false)
+          setCopiedTarget(null)
+        }, 2000)
+      } catch {}
+    },
+    [announce, deps.clipboard],
+  )
+
+  const copyUrl = useCallback(
+    async (targetUrl?: string, target: CopyTarget = 'ip') => {
       const valueToCopy = targetUrl || ipUrl
-      await deps.clipboard.copy(valueToCopy)
-      setCopied(true)
-      setCopiedTarget(target)
-      window.setTimeout(() => {
-        setCopied(false)
-        setCopiedTarget(null)
-      }, 2000)
+      const label =
+        target === 'mdns'
+          ? 'Domínio amigável viewsync.local'
+          : target === 'admin'
+            ? 'Link do painel do professor'
+            : 'Endereço IP direto'
+      await copyText(valueToCopy, target, label)
+    },
+    [copyText, ipUrl],
+  )
+
+  const checkForUpdates = useCallback(async () => {
+    const api = window.mirrorAPI
+    if (!api?.checkForUpdates) return
+    try {
+      const next = await api.checkForUpdates()
+      if (next) {
+        setUpdateStatus(next)
+        if (next.state === 'not-available') {
+          announce(`ViewSync v${next.currentVersion} já está na versão mais recente.`)
+        } else if (next.state === 'dev' && next.message) {
+          announce(next.message)
+        }
+      }
     } catch {}
-  }
+  }, [announce])
+
+  const downloadUpdate = useCallback(async () => {
+    const api = window.mirrorAPI
+    if (!api?.downloadUpdate) {
+      void api?.openExternalUrl?.(updateStatus.releaseUrl || DEFAULT_RELEASE_URL)
+      return
+    }
+    try {
+      const next = await api.downloadUpdate()
+      if (next) setUpdateStatus(next)
+    } catch {}
+  }, [updateStatus.releaseUrl])
+
+  const quitAndInstallUpdate = useCallback(async () => {
+    try {
+      await window.mirrorAPI?.quitAndInstallUpdate?.()
+    } catch {}
+  }, [])
+
+  const openExternalUrl = useCallback(async (url: string) => {
+    try {
+      await window.mirrorAPI?.openExternalUrl?.(url)
+    } catch {}
+  }, [])
 
   const onStartStream = async () => {
     if (!selectedSource || isStartingRef.current) return
 
     isStartingRef.current = true
     setIsStarting(true)
+    setStreamError(null)
 
     try {
-      const effectivePassword = appMode === 'institutional' ? '' : password
-      const { stream, adminToken } = await startStream({
+      const effectivePassword = password.trim()
+      const { stream, adminToken: nextAdminToken } = await startStream({
         signaling: deps.signaling,
         screenCapture: deps.screenCapture,
         producer: deps.producer,
@@ -251,10 +381,13 @@ export const useTransmissorController = () => {
       })
 
       setLocalStream(stream)
-      setAdminToken(adminToken)
+      setAdminToken(nextAdminToken)
       setIsStreaming(true)
+      announce('Apresentação iniciada ao vivo.')
     } catch {
-      alert('Erro ao iniciar captura. Verifique as permissões.')
+      const msg = 'Não foi possível iniciar a captura de tela. Verifique as permissões do sistema.'
+      setStreamError(msg)
+      announce(msg)
     } finally {
       isStartingRef.current = false
       setIsStarting(false)
@@ -262,10 +395,15 @@ export const useTransmissorController = () => {
   }
 
   const onStopStream = () => {
+    privacyTrackRef.current?.stop()
+    privacyTrackRef.current = null
+    void window.mirrorAPI?.setContentProtection?.(false)?.catch(() => {})
+
     stopStream({ signaling: deps.signaling, producer: deps.producer, localStream })
     setLocalStream(null)
-    setAdminToken(null)
     setIsStreaming(false)
+    deps.signaling.requestServerInfo?.()
+    announce('Apresentação encerrada.')
   }
 
   const onSetNetwork = (ip: string, network: string) => {
@@ -277,7 +415,16 @@ export const useTransmissorController = () => {
     setAppMode,
     copied,
     copiedTarget,
+    copyText,
     copyUrl,
+    statusAnnouncement,
+    streamError,
+    setStreamError,
+    updateStatus,
+    checkForUpdates,
+    downloadUpdate,
+    quitAndInstallUpdate,
+    openExternalUrl,
     fps,
     ipUrl,
     mdnsUrl,
@@ -301,6 +448,7 @@ export const useTransmissorController = () => {
     requestScreenAccess,
     restartApp,
     selectedSource,
+    serverHostname,
     serverIp,
     serverPort,
     setFps,
@@ -310,5 +458,3 @@ export const useTransmissorController = () => {
     videoRef,
   }
 }
-
-
