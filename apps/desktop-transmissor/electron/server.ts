@@ -5,12 +5,14 @@ import path from 'node:path'
 import {
   APP_ROOT,
   HTTP_PORT,
+  HTTP_PORT_CANDIDATES,
   IS_PACKAGED,
   RENDERER_DIST,
   RESOURCES_PATH,
   RTC_MAX_PORT,
   RTC_MIN_PORT,
 } from './signaling/config'
+import { MdnsAnnouncer } from './signaling/mdns'
 import {
   getAllNetworkInterfaces,
   getInterfaceSignature,
@@ -57,12 +59,54 @@ const isValidName = (input: string): boolean => {
 // consegue subir — era a causa do app ficar "conectando" após um reinício.
 process.on('disconnect', () => process.exit(0))
 
+const listenWithFallback = (
+  server: ReturnType<typeof createServer>,
+  candidates: readonly number[]
+): Promise<number> => {
+  return new Promise((resolve, reject) => {
+    const tryPort = (index: number) => {
+      if (index >= candidates.length) {
+        reject(new Error(`Nenhuma porta disponível: ${candidates.join(', ')}`))
+        return
+      }
+      const port = candidates[index]
+      const onError = (err: NodeJS.ErrnoException) => {
+        server.off('listening', onListening)
+        if (err.code === 'EADDRINUSE' && index + 1 < candidates.length) {
+          console.warn(`[HTTP] Porta ${port} em uso, tentando ${candidates[index + 1]}...`)
+          tryPort(index + 1)
+          return
+        }
+        reject(err)
+      }
+      const onListening = () => {
+        server.off('error', onError)
+        resolve(port)
+      }
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(port, '0.0.0.0')
+    }
+
+    tryPort(0)
+  })
+}
+
 const startServer = async () => {
   const mediasoupEngine = new MediasoupEngine()
   const roomSessionState = new RoomSessionState()
+  const mdns = new MdnsAnnouncer()
 
   await mediasoupEngine.initialize(RTC_MIN_PORT, RTC_MAX_PORT)
   void getNetworkDetails().catch(() => undefined)
+
+  const shutdown = () => {
+    void mdns.stop().finally(() => process.exit(0))
+  }
+  process.removeAllListeners('disconnect')
+  process.on('disconnect', shutdown)
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
 
   const expressApp = express()
   const httpServer = createServer(expressApp)
@@ -136,14 +180,21 @@ const startServer = async () => {
   }
 
   let currentNet: { ip: string; network: string } = await getNetworkDetails()
+  let activePort = HTTP_PORT
 
-  const buildServerInfo = () => ({
-    ip: currentNet.ip,
-    network: currentNet.network,
-    port: HTTP_PORT,
-    interfaces: getAllNetworkInterfaces(),
-    adminToken: roomSessionState.getAdminToken(),
-  })
+  const buildServerInfo = () => {
+    const hostname = mdns.getHostname()
+    return {
+      ip: currentNet.ip,
+      network: currentNet.network,
+      port: activePort,
+      hostname,
+      mdnsUrl: `http://${hostname}:${activePort}`,
+      ipUrl: `http://${currentNet.ip}:${activePort}`,
+      interfaces: getAllNetworkInterfaces(),
+      adminToken: roomSessionState.getAdminToken(),
+    }
+  }
 
   io.on('connection', async (socket) => {
     roomSessionState.onSocketConnected(socket.id)
@@ -204,12 +255,8 @@ const startServer = async () => {
       // Allow only if we are not streaming
       if (roomSessionState.buildPublicState().isStreaming) return
       currentNet = payload
-      io.emit('server:info', {
-        ip: currentNet.ip,
-        network: currentNet.network,
-        port: HTTP_PORT,
-        interfaces: getAllNetworkInterfaces()
-      })
+      mdns.updateIp(currentNet.ip)
+      io.emit('server:info', buildServerInfo())
     })
 
     socket.on('admin:join', (payload: { token: string }, callback) => {
@@ -332,14 +379,8 @@ const startServer = async () => {
   let ticksSinceSsidCheck = 0
   let networkTickBusy = false
 
-  const emitNetwork = (net: { ip: string; network: string }) => {
-    io.emit('server:info', {
-      ip: net.ip,
-      network: net.network,
-      port: HTTP_PORT,
-      interfaces: getAllNetworkInterfaces(),
-      adminToken: roomSessionState.getAdminToken(),
-    })
+  const emitNetwork = () => {
+    io.emit('server:info', buildServerInfo())
   }
 
   setInterval(async () => {
@@ -369,7 +410,8 @@ const startServer = async () => {
           `[Rede alterada] ${currentNet.ip} (${currentNet.network}) -> ${freshNet.ip} (${freshNet.network})`
         )
         currentNet = freshNet
-        emitNetwork(currentNet)
+        mdns.updateIp(currentNet.ip)
+        emitNetwork()
       }
     } catch {
       // Detecção de rede é best-effort: nunca derruba o servidor.
@@ -378,7 +420,10 @@ const startServer = async () => {
     }
   }, NETWORK_TICK_MS)
 
-  httpServer.listen(HTTP_PORT, '0.0.0.0')
+  activePort = await listenWithFallback(httpServer, HTTP_PORT_CANDIDATES)
+  process.send?.({ type: 'server-ready', port: activePort })
+  await mdns.start(currentNet.ip, activePort)
+  emitNetwork()
 }
 
 startServer()

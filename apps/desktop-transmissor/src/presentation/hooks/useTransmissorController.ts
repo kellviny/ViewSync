@@ -26,12 +26,16 @@ export const useTransmissorController = () => {
   })
   const [serverIp, setServerIp] = useState('Carregando...')
   const [serverPort, setServerPort] = useState(3000)
+  const [mdnsHostname, setMdnsHostname] = useState('viewsync.local')
+  const [mdnsUrl, setMdnsUrl] = useState('')
+  const [ipUrl, setIpUrl] = useState('')
   const [networkName, setNetworkName] = useState('Detectando...')
   const [networkInterfaces, setNetworkInterfaces] = useState<{ name: string; ip: string }[]>([])
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
   const [roomState, setRoomState] = useState<RoomState>({ connectedCount: 0, activeViewersCount: 0, viewers: [] })
   const [isConnected, setIsConnected] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copiedIp, setCopiedIp] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
   const [adminToken, setAdminToken] = useState<string | null>(null)
   const [streamReport, setStreamReport] = useState<any | null>(null)
@@ -82,6 +86,9 @@ export const useTransmissorController = () => {
     const unsubServerInfo = deps.signaling.onServerInfo((info) => {
       setServerIp(info.ip)
       setServerPort(info.port)
+      if (info.hostname) setMdnsHostname(info.hostname)
+      setMdnsUrl(info.mdnsUrl || `http://${info.hostname || 'viewsync.local'}:${info.port}`)
+      setIpUrl(info.ipUrl || `http://${info.ip}:${info.port}`)
       setNetworkName(info.network || 'Rede Local')
       setNetworkInterfaces(info.interfaces || [])
       if (info.adminToken) setAdminToken(info.adminToken)
@@ -205,11 +212,22 @@ export const useTransmissorController = () => {
     void window.mirrorAPI?.restartApp?.()
   }
 
+  const effectiveMdnsUrl = mdnsUrl || `http://${mdnsHostname}:${serverPort}`
+  const effectiveIpUrl = ipUrl || `http://${serverIp}:${serverPort}`
+
   const copyUrl = async () => {
     try {
-      await deps.clipboard.copy(`http://${serverIp}:${serverPort}`)
+      await deps.clipboard.copy(effectiveMdnsUrl)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
+    } catch {}
+  }
+
+  const copyIpUrl = async () => {
+    try {
+      await deps.clipboard.copy(effectiveIpUrl)
+      setCopiedIp(true)
+      window.setTimeout(() => setCopiedIp(false), 2000)
     } catch {}
   }
 
@@ -252,12 +270,17 @@ export const useTransmissorController = () => {
 
   return {
     copied,
+    copiedIp,
     copyUrl,
+    copyIpUrl,
     fps,
+    ipUrl: effectiveIpUrl,
     isConnected,
     isStarting,
     isStreaming,
     localStream,
+    mdnsHostname,
+    mdnsUrl: effectiveMdnsUrl,
     networkName,
     networkInterfaces,
     adminToken,

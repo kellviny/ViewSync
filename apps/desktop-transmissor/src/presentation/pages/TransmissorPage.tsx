@@ -11,11 +11,15 @@ import { QRCodeSVG } from 'qrcode.react'
 export const TransmissorPage = () => {
   const {
     copied,
+    copiedIp,
     copyUrl,
+    copyIpUrl,
     fps,
+    ipUrl,
     isConnected,
     isStarting,
     isStreaming,
+    mdnsUrl,
     networkName,
     networkInterfaces,
     adminToken,
@@ -81,8 +85,11 @@ export const TransmissorPage = () => {
           {isStreaming ? (
             <StreamingPanel
               copied={copied}
+              copiedIp={copiedIp}
               fps={fps}
               roomMode={roomMode}
+              mdnsUrl={mdnsUrl}
+              ipUrl={ipUrl}
               networkName={networkName}
               password={password}
               adminToken={adminToken}
@@ -93,6 +100,7 @@ export const TransmissorPage = () => {
               sources={sources}
               videoRef={videoRef}
               onCopyUrl={copyUrl}
+              onCopyIpUrl={copyIpUrl}
               onSelectSource={setSelectedSource}
               onPrivacyShield={setPrivacyShield}
             />
@@ -129,31 +137,55 @@ export const TransmissorPage = () => {
                     <QRCodeSVG
                       value={
                         roomMode === 'institutional' && adminToken
-                          ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                          : `http://${serverIp}:${serverPort}`
+                          ? `${ipUrl}/admin#${adminToken}`
+                          : ipUrl
                       }
                       size={160}
                     />
                   </div>
 
-                  <p className="text-[10px] text-gray-500 text-center font-mono break-all w-full px-2 mt-1">
-                    {roomMode === 'institutional' && adminToken
-                      ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                      : `http://${serverIp}:${serverPort}`}
-                  </p>
+                  <div className="w-full space-y-1.5 text-center">
+                    {roomMode === 'institutional' && adminToken ? (
+                      <p className="text-[10px] text-gray-500 font-mono break-all px-2">
+                        {`${ipUrl}/admin#${adminToken}`}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-xs text-cyan-400 font-mono font-bold break-all px-2">
+                          {mdnsUrl}
+                        </p>
+                        <p className="text-[10px] text-gray-500 font-mono break-all px-2">
+                          IP: {ipUrl}
+                        </p>
+                      </>
+                    )}
+                  </div>
 
-                  <button 
-                    onClick={() => {
-                      const targetUrl = roomMode === 'institutional' && adminToken
-                        ? `http://${serverIp}:${serverPort}/admin#${adminToken}`
-                        : `http://${serverIp}:${serverPort}`
-                      navigator.clipboard.writeText(targetUrl)
-                      alert(roomMode === 'institutional' ? 'Link de admin copiado!' : 'Link da sala copiado!')
-                    }}
-                    className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {roomMode === 'institutional' ? 'Copiar Link Admin' : 'Copiar Link da Sala'}
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      onClick={() => {
+                        const targetUrl = roomMode === 'institutional' && adminToken
+                          ? `${ipUrl}/admin#${adminToken}`
+                          : mdnsUrl
+                        navigator.clipboard.writeText(targetUrl)
+                        alert(roomMode === 'institutional' ? 'Link de admin copiado!' : 'Link amigável copiado!')
+                      }}
+                      className="text-[10px] font-bold uppercase tracking-widest text-indigo-400 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {roomMode === 'institutional' ? 'Copiar Link Admin' : 'Copiar (.local)'}
+                    </button>
+                    {roomMode !== 'institutional' && (
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(ipUrl)
+                          alert('Link por IP copiado!')
+                        }}
+                        className="text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-white transition-colors cursor-pointer"
+                      >
+                        Copiar (IP)
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

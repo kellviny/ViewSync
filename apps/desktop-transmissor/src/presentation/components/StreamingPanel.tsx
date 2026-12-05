@@ -14,8 +14,11 @@ const CYAN_BDR  = 'rgba(34,211,238,0.2)'
 
 export const StreamingPanel = ({
   copied,
+  copiedIp,
   fps,
   roomMode,
+  mdnsUrl,
+  ipUrl,
   networkName,
   password,
   adminToken,
@@ -26,12 +29,16 @@ export const StreamingPanel = ({
   sources,
   videoRef,
   onCopyUrl,
+  onCopyIpUrl,
   onSelectSource,
   onPrivacyShield,
 }: {
   copied: boolean
+  copiedIp: boolean
   fps: number
   roomMode: RoomMode
+  mdnsUrl: string
+  ipUrl: string
   networkName: string
   password: string
   adminToken: string | null
@@ -42,6 +49,7 @@ export const StreamingPanel = ({
   sources: DesktopSource[]
   videoRef: RefObject<HTMLVideoElement | null>
   onCopyUrl: () => void
+  onCopyIpUrl: () => void
   onSelectSource: (sourceId: string) => void
   onPrivacyShield?: (enabled: boolean) => void
 }) => {
@@ -61,7 +69,8 @@ export const StreamingPanel = ({
     }
   }
 
-  const url = `http://${serverIp}:${serverPort}`
+  const url = ipUrl || `http://${serverIp}:${serverPort}`
+  const friendlyUrl = mdnsUrl || `http://viewsync.local:${serverPort}`
   const adminUrl = adminToken ? `${url}/admin#${adminToken}` : ''
 
   return (
@@ -108,8 +117,8 @@ export const StreamingPanel = ({
           )}
         </div>
 
-        {/* Right: URL + copy */}
-        <div className="flex items-center gap-2">
+        {/* Right: mDNS primary URL + IP fallback */}
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--vs-text-muted)' }}>
             Acesso:
           </span>
@@ -121,7 +130,7 @@ export const StreamingPanel = ({
               className="text-sm font-black"
               style={{ color: CYAN, fontFamily: 'var(--font-mono)' }}
             >
-              {url}
+              {friendlyUrl}
             </span>
             <button
               onClick={onCopyUrl}
@@ -130,9 +139,35 @@ export const StreamingPanel = ({
                 background: copied ? CYAN_DIM : 'rgba(255,255,255,0.05)',
                 color: copied ? CYAN : 'var(--vs-text-muted)',
               }}
-              title="Copiar link"
+              title="Copiar link amigável (.local)"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
+            style={{ background: 'rgba(0,0,0,0.28)', border: '1px solid var(--vs-border)' }}
+            title="Endereço IP alternativo caso .local não resolva"
+          >
+            <span className="text-[9px] uppercase font-bold" style={{ color: 'var(--vs-text-muted)' }}>
+              IP:
+            </span>
+            <span
+              className="text-xs font-bold text-gray-300"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              {url}
+            </span>
+            <button
+              onClick={onCopyIpUrl}
+              className="p-1 rounded-lg cursor-pointer transition-all duration-200 active:scale-90"
+              style={{
+                background: copiedIp ? CYAN_DIM : 'rgba(255,255,255,0.05)',
+                color: copiedIp ? CYAN : 'var(--vs-text-muted)',
+              }}
+              title="Copiar link por IP"
+            >
+              {copiedIp ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             </button>
           </div>
         </div>
@@ -335,6 +370,9 @@ export const StreamingPanel = ({
             </div>
             <p className="text-[10px] text-gray-500 text-center uppercase tracking-widest break-all w-full px-4">
               {url}
+            </p>
+            <p className="text-[10px] text-cyan-400/80 text-center font-mono break-all w-full px-4 -mt-4">
+              {friendlyUrl}
             </p>
           </div>
         </div>

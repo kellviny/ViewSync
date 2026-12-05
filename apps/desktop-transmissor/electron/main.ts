@@ -78,7 +78,7 @@ app.on('activate', () => {
 })
 
 app.whenReady().then(() => {
-  registerIpcHandlers()
+  registerIpcHandlers(() => serverProcessController.getActivePort())
   initAutoUpdater(() => win)
   setExitCleanup(() => serverProcessController.stop())
   primeLocalNetworkPermission()

@@ -247,7 +247,7 @@ export const createSocketIoSignalingClient = (
   }
 
   const hostSetRoomMode: SignalingPort['hostSetRoomMode'] = (roomMode: RoomMode) => {
-    socket.emit('host:set_room_mode', roomMode)
+    socket?.emit('host:set_room_mode', roomMode)
   }
 
   const hostSetNetwork: SignalingPort['hostSetNetwork'] = (ip, network) => {
