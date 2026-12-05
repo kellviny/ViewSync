@@ -81,7 +81,7 @@ export const SideDrawer = ({
     { title: string; subtitle: string; icon: React.ReactNode }
   > = {
     chat: {
-      title: 'Chat da Turma',
+      title: 'Chat da Sala',
       subtitle: viewerName ? `Participando como ${viewerName}` : 'Mensagens em tempo real',
       icon: <MessageSquare className="w-4 h-4" />,
     },
@@ -89,7 +89,7 @@ export const SideDrawer = ({
       title: 'Materiais e Arquivos',
       subtitle: !filesEnabled
         ? studentUploadsEnabled
-          ? 'Envio de atividades liberado'
+          ? 'Envio de arquivos liberado'
           : 'Compartilhamento desativado'
         : `${files.length} ${files.length === 1 ? 'arquivo disponível' : 'arquivos disponíveis'}`,
       icon: <FolderDown className="w-4 h-4" />,
@@ -105,7 +105,7 @@ export const SideDrawer = ({
 
   return (
     <aside
-      className="fixed inset-x-0 bottom-0 top-12 sm:top-4 sm:bottom-4 sm:left-auto sm:right-4 w-full sm:w-96 glass-panel rounded-t-3xl sm:rounded-3xl border-t sm:border border-white/10 shadow-drawer flex flex-col z-50 overflow-hidden animate-slide-in-right select-none max-h-[calc(100dvh-3rem)] sm:max-h-none"
+      className="fixed inset-x-0 bottom-0 top-12 sm:top-4 sm:bottom-4 sm:left-auto sm:right-4 w-full sm:w-96 bg-[#202124] rounded-t-3xl sm:rounded-3xl border-t sm:border border-white/10 shadow-2xl flex flex-col z-50 overflow-hidden animate-slide-in-right select-none max-h-[calc(100dvh-3rem)] sm:max-h-none"
       aria-label={currentHeader.title}
       onClick={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
@@ -116,14 +116,14 @@ export const SideDrawer = ({
       {/* Cabeçalho dedicado ao recurso ativo (sem abas duplicadas) */}
       <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-vs-primary/15 border border-vs-primary/25 flex items-center justify-center text-vs-primary shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#004a77] flex items-center justify-center text-[#c2e7ff] shrink-0">
             {currentHeader.icon}
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white tracking-wide truncate">
+            <h3 className="text-sm font-bold text-[#e3e3e3] tracking-wide truncate">
               {currentHeader.title}
             </h3>
-            <p className="text-[11px] text-vs-text-secondary truncate">
+            <p className="text-[11px] text-[#9aa0a6] truncate">
               {currentHeader.subtitle}
             </p>
           </div>
@@ -134,7 +134,7 @@ export const SideDrawer = ({
           onClick={onClose}
           title="Fechar painel"
           aria-label="Fechar painel"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 text-white/70 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-full bg-[#28292c] hover:bg-[#35373b] text-[#9aa0a6] hover:text-[#e3e3e3] flex items-center justify-center transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>

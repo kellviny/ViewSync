@@ -9,7 +9,7 @@ interface UploadStudentFileParams {
 }
 
 /**
- * Envia o arquivo binário do aluno ao transmissor via POST /api/student-upload.
+ * Envia o arquivo binário do participante ao transmissor via POST /api/student-upload.
  */
 export const postStudentUpload = async ({
   serverOrigin,
@@ -25,7 +25,7 @@ export const postStudentUpload = async ({
       headers: {
         'Content-Type': 'application/octet-stream',
         'x-enrollment': enrollment.trim() || 'VIS-ANON',
-        'x-student-name': encodeURIComponent(studentName.trim() || 'Aluno'),
+        'x-student-name': encodeURIComponent(studentName.trim() || 'Participante'),
         'x-file-name': encodeURIComponent(file.name),
       },
       body: file,
@@ -57,7 +57,7 @@ export const postStudentUpload = async ({
           (response.status === 413
             ? `Arquivo excede o limite de ${maxUploadSizeMb} MB.`
             : response.status === 403
-              ? 'Envio de atividades desativado ou não autorizado.'
+              ? 'Envio de arquivos desativado ou não autorizado.'
               : response.status === 400 || response.status === 415
                 ? 'Arquivo inválido ou extensão bloqueada por segurança.'
                 : `Não foi possível enviar o arquivo (erro ${response.status}).`),
@@ -71,7 +71,7 @@ export const postStudentUpload = async ({
   } catch {
     return {
       ok: false,
-      error: 'Falha de conexão com o professor ao enviar o arquivo.',
+      error: 'Falha de conexão com o anfitrião ao enviar o arquivo.',
     }
   }
 }

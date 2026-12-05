@@ -8,10 +8,13 @@ interface VideoPlayerProps {
   videoRef: React.RefObject<HTMLVideoElement | null>
   containerRef: React.RefObject<HTMLDivElement | null>
   isConnected: boolean
+  isStreamActive?: boolean
   isFullScreen: boolean
   needsForcePlay: boolean
   keepControlsVisible?: boolean
   onControlsVisibilityChange?: (visible: boolean) => void
+  onFullScreenChange?: (isFullScreen: boolean) => void
+  onNeedsForcePlayChange?: (needsForcePlay: boolean) => void
   onToggleFullScreen: () => void
   onForcePlay: () => void
   children?: React.ReactNode
@@ -22,10 +25,13 @@ export const VideoPlayer = ({
   videoRef,
   containerRef,
   isConnected,
+  isStreamActive = true,
   isFullScreen,
   needsForcePlay,
   keepControlsVisible = false,
   onControlsVisibilityChange,
+  onFullScreenChange,
+  onNeedsForcePlayChange,
   onToggleFullScreen,
   onForcePlay,
   children,
@@ -60,7 +66,7 @@ export const VideoPlayer = ({
   }, [scheduleControlsHide])
 
   /**
-   * Screen WakeLock: impede que a tela do notebook ou celular do aluno apague durante a aula
+   * Screen WakeLock: impede que a tela do notebook ou celular do participante apague durante a transmissão
    */
   useEffect(() => {
     let wakeLock: WakeLockSentinel | null = null
@@ -99,6 +105,131 @@ export const VideoPlayer = ({
       }
     }
   }, [])
+
+  /**
+   * Correção iOS/iPhone Safari Fullscreen + proteção contra pausa inesperada:
+   * - Em webkitbeginfullscreen: sincroniza estado isFullScreen = true
+   * - Em webkitendfullscreen: marca isFullScreen = false e após ~150ms retoma ao vivo no live edge
+   * - Em pause: se o stream estiver ativo e aba visível, tenta retomar ou exibe botão limpo de play
+   */
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    let endFullscreenTimer: ReturnType<typeof setTimeout> | null = null
+    let pauseRecoveryTimer: ReturnType<typeof setTimeout> | null = null
+    let disposed = false
+
+    const jumpToLiveEdge = () => {
+      if (!video.buffered.length) return
+      try {
+        const liveEdge = video.buffered.end(video.buffered.length - 1)
+        if (Number.isFinite(liveEdge)) {
+          video.currentTime = liveEdge
+        }
+      } catch {
+        // Ignora erro caso o buffer esteja em transição
+      }
+    }
+
+    const resumeLivePlayback = () => {
+      if (disposed || !isStreamActive || !video.srcObject) return
+      jumpToLiveEdge()
+
+      const playPromise = video.play()
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            if (disposed) return
+            jumpToLiveEdge()
+            onNeedsForcePlayChange?.(false)
+          })
+          .catch(() => {
+            if (!disposed) {
+              onNeedsForcePlayChange?.(true)
+            }
+          })
+      }
+    }
+
+    const handleWebkitBeginFullscreen = () => {
+      if (endFullscreenTimer !== null) {
+        clearTimeout(endFullscreenTimer)
+        endFullscreenTimer = null
+      }
+      if (pauseRecoveryTimer !== null) {
+        clearTimeout(pauseRecoveryTimer)
+        pauseRecoveryTimer = null
+      }
+      onFullScreenChange?.(true)
+    }
+
+    const handleWebkitEndFullscreen = () => {
+      onFullScreenChange?.(false)
+      if (pauseRecoveryTimer !== null) {
+        clearTimeout(pauseRecoveryTimer)
+        pauseRecoveryTimer = null
+      }
+      if (endFullscreenTimer !== null) {
+        clearTimeout(endFullscreenTimer)
+      }
+      endFullscreenTimer = setTimeout(() => {
+        endFullscreenTimer = null
+        resumeLivePlayback()
+      }, 150)
+    }
+
+    const handlePause = () => {
+      if (disposed || !isStreamActive || document.hidden || !video.srcObject) return
+      if (endFullscreenTimer !== null) return
+
+      if (pauseRecoveryTimer !== null) {
+        clearTimeout(pauseRecoveryTimer)
+      }
+      pauseRecoveryTimer = setTimeout(() => {
+        pauseRecoveryTimer = null
+        if (disposed || !isStreamActive || document.hidden || !video.srcObject || !video.paused) {
+          return
+        }
+        resumeLivePlayback()
+      }, 150)
+    }
+
+    const handlePlaying = () => {
+      if (pauseRecoveryTimer !== null) {
+        clearTimeout(pauseRecoveryTimer)
+        pauseRecoveryTimer = null
+      }
+      onNeedsForcePlayChange?.(false)
+    }
+
+    const handleVisibilityReturn = () => {
+      if (!document.hidden && isStreamActive && video.srcObject && video.paused) {
+        resumeLivePlayback()
+      }
+    }
+
+    video.addEventListener('webkitbeginfullscreen', handleWebkitBeginFullscreen)
+    video.addEventListener('webkitendfullscreen', handleWebkitEndFullscreen)
+    video.addEventListener('pause', handlePause)
+    video.addEventListener('playing', handlePlaying)
+    document.addEventListener('visibilitychange', handleVisibilityReturn)
+
+    return () => {
+      disposed = true
+      if (endFullscreenTimer !== null) {
+        clearTimeout(endFullscreenTimer)
+      }
+      if (pauseRecoveryTimer !== null) {
+        clearTimeout(pauseRecoveryTimer)
+      }
+      video.removeEventListener('webkitbeginfullscreen', handleWebkitBeginFullscreen)
+      video.removeEventListener('webkitendfullscreen', handleWebkitEndFullscreen)
+      video.removeEventListener('pause', handlePause)
+      video.removeEventListener('playing', handlePlaying)
+      document.removeEventListener('visibilitychange', handleVisibilityReturn)
+    }
+  }, [videoRef, isStreamActive, onFullScreenChange, onNeedsForcePlayChange])
 
   /**
    * Atalho na tecla F para alternar tela cheia (ignorando inputs/textareas/selects)
@@ -196,9 +327,9 @@ export const VideoPlayer = ({
       {/* Reconexão / Sincronização discreta no topo sem piscar tela preta */}
       {(!isConnected || isBuffering) && !needsForcePlay && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fade-in">
-          <div className="glass-panel px-4 py-2 rounded-full border border-white/15 shadow-xl flex items-center gap-2.5">
-            <Loader2 className="w-4 h-4 text-vs-primary animate-spin shrink-0" />
-            <span className="text-xs font-medium text-vs-text-primary tracking-wide">
+          <div className="bg-[#202124] px-4 py-2 rounded-full border border-white/10 shadow-md flex items-center gap-2.5">
+            <Loader2 className="w-4 h-4 text-[#a8c7fa] animate-spin shrink-0" />
+            <span className="text-xs font-medium text-[#e3e3e3] tracking-wide">
               {!isConnected ? 'Reconectando à sala...' : 'Sincronizando transmissão...'}
             </span>
           </div>
@@ -208,7 +339,7 @@ export const VideoPlayer = ({
       {/* Overlay limpo para autoplay bloqueado (needsForcePlay) */}
       {needsForcePlay && (
         <div
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/65 backdrop-blur-md animate-fade-in"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/75 animate-fade-in"
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -217,21 +348,21 @@ export const VideoPlayer = ({
               e.stopPropagation()
               onForcePlay()
             }}
-            aria-label="Iniciar reprodução da aula"
-            className="w-20 h-20 rounded-full bg-vs-primary text-vs-on-primary flex items-center justify-center shadow-2xl shadow-vs-primary/25 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+            aria-label="Iniciar reprodução da transmissão"
+            className="w-20 h-20 rounded-full bg-[#a8c7fa] text-[#062e6f] flex items-center justify-center shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
           >
             <Play className="w-8 h-8 fill-current ml-1" />
           </button>
-          <span className="px-4 py-1.5 rounded-full glass-panel text-xs font-medium text-vs-text-primary">
+          <span className="px-4 py-1.5 rounded-full bg-[#202124] border border-white/10 text-xs font-medium text-[#e3e3e3]">
             Toque para iniciar a transmissão
           </span>
         </div>
       )}
 
-      {/* Botão de Tela Cheia quadrado estilo YouTube no canto inferior direito */}
+      {/* Botão de Tela Cheia (topo direito no mobile longe da doca; canto inferior direito no desktop) */}
       <div
         aria-hidden={!controlsVisible}
-        className={`absolute bottom-16 right-3 sm:bottom-4 sm:right-4 z-40 transition-opacity duration-300 ${
+        className={`absolute top-3 right-3 sm:top-auto sm:bottom-5 sm:right-5 z-40 transition-opacity duration-300 ${
           controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none [&_*]:!pointer-events-none'
         }`}
       >
@@ -244,7 +375,7 @@ export const VideoPlayer = ({
           onTouchEnd={(e) => e.stopPropagation()}
           title={isFullScreen ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'}
           aria-label={isFullScreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/60 hover:bg-black/85 border border-white/15 flex items-center justify-center text-white/90 hover:text-white transition-all backdrop-blur-md shadow-lg pointer-events-auto cursor-pointer"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1e1f22] hover:bg-[#28292c] border border-white/10 flex items-center justify-center text-[#e3e3e3] hover:text-white transition-colors shadow-md pointer-events-auto cursor-pointer"
         >
           {isFullScreen ? (
             <svg

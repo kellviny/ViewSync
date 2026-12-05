@@ -13,7 +13,7 @@ interface WaitingScreenProps {
 
 const getInitials = (name: string): string => {
   const trimmed = name.trim()
-  if (!trimmed) return 'AL'
+  if (!trimmed) return 'PA'
   const parts = trimmed.split(/\s+/)
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
@@ -33,21 +33,21 @@ export const WaitingScreen = ({
 
   return (
     <div className="w-full max-w-md mx-auto px-4 animate-fade-in">
-      <div className="glass-panel rounded-3xl border border-white/10 p-7 sm:p-8 flex flex-col items-center text-center shadow-2xl">
+      <div className="bg-[#1e1f22] rounded-3xl border border-white/10 p-7 sm:p-8 flex flex-col items-center text-center shadow-xl">
         {/* Ícone calmo M3 */}
-        <div className="w-20 h-20 rounded-3xl bg-vs-primary/10 border border-vs-primary/20 flex items-center justify-center mb-5">
-          <Radio className="w-9 h-9 text-vs-primary animate-pulse" />
+        <div className="w-20 h-20 rounded-3xl bg-[#004a77] text-[#c2e7ff] flex items-center justify-center mb-5">
+          <Radio className="w-9 h-9" />
         </div>
 
         {/* Chip de status da sala */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-vs-text-secondary mb-4">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#28292c] border border-white/10 text-xs font-medium text-[#9aa0a6] mb-4">
           <span
             className={`w-2 h-2 rounded-full ${
               !isConnected
-                ? 'bg-vs-danger animate-pulse'
+                ? 'bg-[#ea4335]'
                 : isStreaming
-                ? 'bg-vs-live animate-pulse'
-                : 'bg-vs-hand'
+                ? 'bg-[#46d378]'
+                : 'bg-[#fdd663]'
             }`}
           />
           <span>
@@ -55,31 +55,31 @@ export const WaitingScreen = ({
               ? 'Reconectando à sala...'
               : isStreaming
               ? 'Entrando na transmissão...'
-              : 'Aguardando Professor'}
+              : 'Aguardando Anfitrião'}
           </span>
         </div>
 
-        <h2 className="text-xl font-semibold text-white tracking-tight mb-2">
-          Sala de Aula Digital
+        <h2 className="text-xl font-semibold text-[#e3e3e3] tracking-tight mb-2">
+          Sala de Transmissão
         </h2>
-        <p className="text-sm text-vs-text-secondary leading-relaxed max-w-xs">
+        <p className="text-sm text-[#9aa0a6] leading-relaxed max-w-xs">
           {isStreaming
             ? 'Autenticando sua entrada. O vídeo aparecerá automaticamente em instantes.'
-            : 'O professor ainda não iniciou o compartilhamento da tela. Assim que a aula começar, você entrará automaticamente.'}
+            : 'O anfitrião ainda não iniciou o compartilhamento da tela. Assim que a transmissão começar, você entrará automaticamente.'}
         </p>
 
-        {/* Cartão discreto com identificação atual do aluno */}
-        <div className="w-full mt-6 p-3.5 rounded-2xl bg-vs-surface-container border border-white/10 flex items-center gap-3 text-left">
-          <div className="w-10 h-10 rounded-full bg-vs-primary/15 border border-vs-primary/30 flex items-center justify-center text-xs font-bold text-vs-primary shrink-0">
+        {/* Cartão discreto com identificação atual do participante */}
+        <div className="w-full mt-6 p-3.5 rounded-2xl bg-[#28292c] border border-white/10 flex items-center gap-3 text-left">
+          <div className="w-10 h-10 rounded-full bg-[#004a77] flex items-center justify-center text-xs font-bold text-[#c2e7ff] shrink-0">
             {viewerName ? getInitials(viewerName) : <UserRound className="w-4 h-4" />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-vs-text-secondary">Identificado como</p>
-            <p className="text-sm font-semibold text-white truncate">
-              {viewerName || 'Aluno'}
+            <p className="text-[11px] text-[#9aa0a6]">Identificado como</p>
+            <p className="text-sm font-semibold text-[#e3e3e3] truncate">
+              {viewerName || 'Participante'}
             </p>
             {showEnrollment && (
-              <p className="text-[11px] font-mono text-vs-primary truncate mt-0.5">
+              <p className="text-[11px] font-mono text-[#a8c7fa] truncate mt-0.5">
                 {viewerEnrollment}
               </p>
             )}
@@ -92,7 +92,7 @@ export const WaitingScreen = ({
             <button
               type="button"
               onClick={onOpenNotes}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-vs-primary/15 hover:bg-vs-primary/25 border border-vs-primary/30 text-xs font-semibold text-vs-primary transition-m3 active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#004a77] hover:bg-[#0842a0] text-xs font-semibold text-[#c2e7ff] transition-m3 active:scale-95 cursor-pointer"
             >
               <NotebookPen className="w-3.5 h-3.5" />
               <span>Abrir Caderno</span>
@@ -102,7 +102,7 @@ export const WaitingScreen = ({
           <button
             type="button"
             onClick={onChangeIdentity}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-vs-surface-container-high border border-white/10 text-xs font-medium text-vs-text-secondary hover:text-vs-text-primary transition-m3 active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#28292c] hover:bg-[#35373b] border border-white/10 text-xs font-medium text-[#e3e3e3] transition-m3 active:scale-95 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Trocar identificação</span>

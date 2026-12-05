@@ -170,6 +170,18 @@ const hasValidInstitutionalEnrollment = (enrollment: string): boolean => {
   )
 }
 
+const syncVideoToLiveEdge = (video: HTMLVideoElement): void => {
+  if (!video.buffered.length) return
+  try {
+    const liveEdge = video.buffered.end(video.buffered.length - 1)
+    if (Number.isFinite(liveEdge) && Math.abs(liveEdge - video.currentTime) > 0.15) {
+      video.currentTime = liveEdge
+    }
+  } catch {
+    // Ignora erros de buffer vazio em transições
+  }
+}
+
 export const useViewerController = () => {
   const deps = useMemo(() => createViewerCompositionRoot(), [])
   const initialIdentity = useMemo(() => getStoredIdentity(), [])
@@ -295,6 +307,14 @@ export const useViewerController = () => {
         videoRef.current.srcObject = null
       }
 
+      const iosVideo = videoRef.current as (HTMLVideoElement & {
+        webkitDisplayingFullscreen?: boolean
+        webkitExitFullscreen?: () => void
+      }) | null
+      if (iosVideo?.webkitDisplayingFullscreen) {
+        iosVideo.webkitExitFullscreen?.()
+      }
+
       const doc = document as Document & {
         webkitFullscreenElement?: Element | null
         webkitExitFullscreen?: () => Promise<void> | void
@@ -304,6 +324,7 @@ export const useViewerController = () => {
       } else if (doc.webkitFullscreenElement) {
         doc.webkitExitFullscreen?.()
       }
+      setIsFullScreen(false)
 
       deps.signaling.leaveRoom()
     },
@@ -449,6 +470,7 @@ export const useViewerController = () => {
         isAuthenticatedRef.current = false
         isJoiningRef.current = false
         setActiveProducerId(null)
+        setIsFullScreen(false)
         setNeedsForcePlay(false)
         setInputPassword('')
         inputPasswordRef.current = ''
@@ -474,7 +496,7 @@ export const useViewerController = () => {
 
     const unsubNewProducer = deps.signaling.onNewProducer(setActiveProducerId)
     const unsubKicked = deps.signaling.onKicked((reason) => {
-      const kickMessage = reason?.trim() || 'Você foi removido da sala pelo professor.'
+      const kickMessage = reason?.trim() || 'Você foi removido da sala pelo anfitrião.'
       resetSessionToGate(kickMessage)
     })
     const unsubError = deps.signaling.onError((err) => {
@@ -776,7 +798,7 @@ export const useViewerController = () => {
     const now = new Date()
     const pad = (n: number) => String(n).padStart(2, '0')
     const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-    const filename = `viewsync-slide-${timestamp}.png`
+    const filename = `viewsync-captura-${timestamp}.png`
 
     const triggerDownload = (href: string, revoke?: boolean) => {
       const link = document.createElement('a')
@@ -807,9 +829,16 @@ export const useViewerController = () => {
   }, [])
 
   const forcePlay = useCallback(() => {
-    videoRef.current?.play()
-      .then(() => setNeedsForcePlay(false))
-      .catch(() => {})
+    const video = videoRef.current
+    if (!video) return
+    syncVideoToLiveEdge(video)
+    video
+      .play()
+      .then(() => {
+        syncVideoToLiveEdge(video)
+        setNeedsForcePlay(false)
+      })
+      .catch(() => setNeedsForcePlay(true))
   }, [])
 
   const uploadStudentFile = useCallback(
@@ -817,13 +846,13 @@ export const useViewerController = () => {
       if (!roomStateRef.current?.studentUploadsEnabled) {
         return {
           ok: false,
-          error: 'O envio de atividades está desativado pelo professor no momento.',
+          error: 'O envio de arquivos está desativado pelo anfitrião no momento.',
         }
       }
 
       const enrollment =
         (viewerEnrollmentRef.current || viewerEnrollment || '').trim() || getOrCreateVisitorId()
-      const studentName = (viewerNameRef.current || viewerName || '').trim() || 'Aluno'
+      const studentName = (viewerNameRef.current || viewerName || '').trim() || 'Participante'
 
       return postStudentUpload({
         serverOrigin,
@@ -842,13 +871,19 @@ export const useViewerController = () => {
     }) | null
     const video = videoRef.current as (HTMLVideoElement & {
       webkitEnterFullscreen?: () => void
+      webkitExitFullscreen?: () => void
+      webkitDisplayingFullscreen?: boolean
     }) | null
     if (!el || !video) return
 
-    const isIphone = /iPhone/i.test(navigator.userAgent)
-    if (isIphone) {
-      if (video.webkitEnterFullscreen) video.webkitEnterFullscreen()
-      else video.requestFullscreen?.()
+    const isIphone = /iPhone|iPod/i.test(navigator.userAgent)
+    const lacksContainerFullscreen = !el.requestFullscreen && !el.webkitRequestFullscreen
+    if ((isIphone || lacksContainerFullscreen) && video.webkitEnterFullscreen) {
+      if (video.webkitDisplayingFullscreen && video.webkitExitFullscreen) {
+        video.webkitExitFullscreen()
+      } else {
+        video.webkitEnterFullscreen()
+      }
       return
     }
 
@@ -892,7 +927,9 @@ export const useViewerController = () => {
     setInputPassword,
     error,
     isFullScreen,
+    setIsFullScreen,
     needsForcePlay,
+    setNeedsForcePlay,
     videoRef,
     containerRef,
     messages,

@@ -22,7 +22,7 @@ export type SignalingPort = {
   /** Escuta quando o viewer é autorizado a entrar. */
   onAuthorized: (cb: () => void) => () => void
 
-  /** Escuta quando o viewer é removido da sala pelo professor. */
+  /** Escuta quando o viewer é removido da sala pelo anfitrião. */
   onKicked: (cb: (reason?: string) => void) => () => void
 
   /** Escuta quando um novo producer aparece. */
@@ -49,10 +49,10 @@ export type SignalingPort = {
   /** Notifica o servidor sobre mudança de visibilidade da aba. */
   reportVisibility: (isVisible: boolean) => void
 
-  /** Envia mensagem no chat (pública ou privada para o professor). */
+  /** Envia mensagem no chat (pública ou privada para o anfitrião). */
   sendChatMessage: (text: string, recipient?: string) => void
 
-  /** Alterna o estado da mão levantada do aluno. */
+  /** Alterna o estado da mão levantada do participante. */
   toggleHand: (onAck?: (raised: boolean) => void) => void
 
   /** Retorna a origem HTTP/WebSocket do servidor de sinalização. */
