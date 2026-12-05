@@ -79,53 +79,37 @@ export const UpdateNotification = () => {
   const isDownloaded = status.state === 'downloaded'
   const isDownloading = status.state === 'downloading'
 
-  const accentBorder = isError
-    ? 'rgba(242, 139, 130, 0.35)'
-    : isDownloaded
-      ? 'rgba(70, 211, 120, 0.35)'
-      : 'rgba(168, 199, 250, 0.3)'
-
-  const accentBg = isError
-    ? 'rgba(242, 139, 130, 0.14)'
-    : isDownloaded
-      ? 'rgba(70, 211, 120, 0.14)'
-      : 'rgba(168, 199, 250, 0.14)'
-
   const accentColor = isError
     ? 'var(--vs-danger)'
     : isDownloaded
       ? 'var(--vs-live)'
       : 'var(--vs-primary)'
 
+  const iconContainerClass = isError
+    ? 'bg-[#8c1d18] text-[#f9dedc]'
+    : isDownloaded
+      ? 'bg-[#28292c] text-[#46d378]'
+      : 'bg-[#004a77] text-[#c2e7ff]'
+
   return (
     <aside
       role="status"
       aria-live="polite"
-      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#1a1a1e]/95 backdrop-blur-md border rounded-2xl p-4 shadow-2xl animate-fade-up select-none"
-      style={{
-        borderColor: accentBorder,
-        color: 'var(--vs-text-primary)',
-      }}
+      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#1e1f22] border border-white/10 rounded-2xl p-4 shadow-2xl animate-fade-up select-none text-[#e3e3e3]"
     >
       <button
         type="button"
         onClick={() => setIsDismissed(true)}
         aria-label="Dispensar notificação de atualização"
         title="Fechar"
-        className="absolute top-3 right-3 p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-        style={{ color: 'var(--vs-text-secondary)' }}
+        className="absolute top-3 right-3 p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
 
       <div className="flex items-start gap-3 pr-5">
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-          style={{
-            background: accentBg,
-            border: `1px solid ${accentBorder}`,
-            color: accentColor,
-          }}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${iconContainerClass}`}
         >
           {isError ? (
             <AlertCircle className="w-4 h-4" />
@@ -250,11 +234,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleOpenFallbackRelease}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-[#e3e3e3] cursor-pointer transition-m3 hover:bg-white/10"
-                style={{
-                  background: 'var(--vs-surface-container)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                }}
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] cursor-pointer transition-m3"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Abrir página de download</span>

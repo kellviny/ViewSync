@@ -41,8 +41,8 @@ export const ReportModal = ({
   }, [report])
 
   const attentionRate = computeReportAttentionRate(report)
-  const totalStudents = report.totalUniqueCount ?? report.viewers.length
-  const exportTitle = title.trim() || 'Relatorio_Aula'
+  const totalParticipants = report.totalUniqueCount ?? report.viewers.length
+  const exportTitle = title.trim() || 'Relatorio_Sessao'
 
   const handleSaveHistory = async () => {
     if (isSaving || isSaved) return
@@ -72,29 +72,20 @@ export const ReportModal = ({
   return (
     <aside
       role="dialog"
-      aria-label="Resumo da aula"
-      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-[#1a1a1e]/95 backdrop-blur-md border border-[#a8c7fa]/30 rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3"
-      style={{
-        color: 'var(--vs-text-primary)',
-      }}
+      aria-label="Resumo da sessão"
+      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-[#1e1f22] border border-white/10 rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3 text-[#e3e3e3]"
     >
       {/* Cabeçalho compacto com botão X discreto */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div
-            className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              background: 'rgba(168, 199, 250, 0.14)',
-              color: 'var(--vs-primary)',
-            }}
-          >
+          <div className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
             <Trophy className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-semibold text-[#e3e3e3] truncate">
-              Resumo da aula
+              Resumo da sessão
             </h3>
-            <p className="text-[10px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
+            <p className="text-[10px] truncate text-[#9aa0a6]">
               Transmissão encerrada
             </p>
           </div>
@@ -103,29 +94,19 @@ export const ReportModal = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fechar resumo da aula"
+          aria-label="Fechar resumo da sessão"
           title="Fechar"
-          className="p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-          style={{ color: 'var(--vs-text-secondary)' }}
+          className="p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer shrink-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Resumo compacto 2x2: duração, alunos, tempo médio, atenção */}
+      {/* Resumo compacto 2x2: duração, participantes, tempo médio, atenção */}
       <div className="grid grid-cols-2 gap-2">
-        <div
-          className="rounded-xl px-2.5 py-2"
-          style={{
-            background: 'var(--vs-surface-container)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
-          <span
-            className="flex items-center gap-1 text-[10px]"
-            style={{ color: 'var(--vs-text-secondary)' }}
-          >
-            <Clock className="w-3 h-3" style={{ color: 'var(--vs-primary)' }} />
+        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
+          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
+            <Clock className="w-3 h-3 text-[#a8c7fa]" />
             Duração
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
@@ -133,33 +114,18 @@ export const ReportModal = ({
           </span>
         </div>
 
-        <div
-          className="rounded-xl px-2.5 py-2"
-          style={{
-            background: 'var(--vs-surface-container)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
-          <span
-            className="flex items-center gap-1 text-[10px]"
-            style={{ color: 'var(--vs-text-secondary)' }}
-          >
-            <Users className="w-3 h-3" style={{ color: 'var(--vs-live)' }} />
-            Alunos
+        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
+          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
+            <Users className="w-3 h-3 text-[#46d378]" />
+            Participantes
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
-            {totalStudents}
+            {totalParticipants}
           </span>
         </div>
 
-        <div
-          className="rounded-xl px-2.5 py-2"
-          style={{
-            background: 'var(--vs-surface-container)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
-          <span className="block text-[10px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
+        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
+          <span className="block text-[10px] truncate text-[#9aa0a6]">
             Tempo médio
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
@@ -167,18 +133,9 @@ export const ReportModal = ({
           </span>
         </div>
 
-        <div
-          className="rounded-xl px-2.5 py-2"
-          style={{
-            background: 'var(--vs-surface-container)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-          }}
-        >
-          <span
-            className="flex items-center gap-1 text-[10px]"
-            style={{ color: 'var(--vs-text-secondary)' }}
-          >
-            <Activity className="w-3 h-3" style={{ color: 'var(--vs-primary)' }} />
+        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
+          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
+            <Activity className="w-3 h-3 text-[#a8c7fa]" />
             Atenção
           </span>
           <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
@@ -188,37 +145,29 @@ export const ReportModal = ({
       </div>
 
       {/* Pergunta de salvamento + título opcional */}
-      <div className="rounded-xl p-2.5 space-y-2 bg-[#202025] border border-white/10">
+      <div className="rounded-xl p-2.5 space-y-2 bg-[#202124] border border-white/10">
         <p className="text-[11px] font-medium text-[#e3e3e3]">
-          Deseja salvar o histórico desta aula?
+          Deseja salvar o histórico desta sessão?
         </p>
 
         <input
           type="text"
-          aria-label="Título da aula (opcional)"
+          aria-label="Título da sessão (opcional)"
           className="vs-input text-xs py-1.5 px-3"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Título da aula (opcional)"
+          placeholder="Título da sessão (opcional)"
         />
 
         <button
           type="button"
           disabled={isSaving || isSaved}
           onClick={handleSaveHistory}
-          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95 disabled:cursor-default disabled:hover:brightness-100"
-          style={
+          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer active:scale-95 disabled:cursor-default ${
             isSaved
-              ? {
-                  background: 'rgba(70, 211, 120, 0.16)',
-                  border: '1px solid rgba(70, 211, 120, 0.35)',
-                  color: 'var(--vs-live)',
-                }
-              : {
-                  background: 'var(--vs-primary)',
-                  color: 'var(--vs-on-primary)',
-                }
-          }
+              ? 'bg-[#28292c] text-[#46d378]'
+              : 'bg-[#a8c7fa] text-[#062e6f] hover:brightness-110'
+          }`}
         >
           {isSaved ? (
             <>
@@ -239,7 +188,7 @@ export const ReportModal = ({
         </button>
 
         {saveError && (
-          <p className="text-[11px] text-center" style={{ color: 'var(--vs-danger)' }}>
+          <p className="text-[11px] text-center text-[#f28b82]">
             {saveError}
           </p>
         )}
@@ -250,28 +199,18 @@ export const ReportModal = ({
         <button
           type="button"
           onClick={() => downloadReportCsv(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-          style={{
-            background: 'rgba(70, 211, 120, 0.14)',
-            border: '1px solid rgba(70, 211, 120, 0.3)',
-            color: 'var(--vs-live)',
-          }}
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
         >
-          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-[#46d378]" />
           <span>.CSV (Excel)</span>
         </button>
 
         <button
           type="button"
           onClick={() => downloadReportTxt(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:bg-white/10 active:scale-95"
-          style={{
-            background: 'var(--vs-surface-container)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            color: 'var(--vs-text-primary)',
-          }}
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
         >
-          <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
+          <FileText className="w-3.5 h-3.5 shrink-0 text-[#a8c7fa]" />
           <span>.TXT</span>
         </button>
       </div>

@@ -46,7 +46,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
       if (typeof listFn !== 'function') {
         setEntries([])
         setSelectedId(null)
-        setErrorMsg('Histórico de aulas disponível apenas no aplicativo desktop.')
+        setErrorMsg('Histórico de sessões disponível apenas no aplicativo desktop.')
         return
       }
 
@@ -61,7 +61,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
         prev && sorted.some((entry) => entry.id === prev) ? prev : (sorted[0]?.id ?? null)
       )
     } catch {
-      setErrorMsg('Não foi possível carregar o histórico de aulas.')
+      setErrorMsg('Não foi possível carregar o histórico de sessões.')
     } finally {
       setIsLoading(false)
     }
@@ -124,7 +124,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
     try {
       const res = await deleteFn(id)
       if (res && typeof res === 'object' && res.ok === false) {
-        setErrorMsg(res.error || 'Erro ao excluir a aula do histórico.')
+        setErrorMsg(res.error || 'Erro ao excluir a sessão do histórico.')
         return
       }
 
@@ -137,7 +137,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
       })
       setConfirmDeleteId(null)
     } catch {
-      setErrorMsg('Não foi possível excluir a aula selecionada.')
+      setErrorMsg('Não foi possível excluir a sessão selecionada.')
     } finally {
       setDeletingId(null)
     }
@@ -149,40 +149,30 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
     : 0
   const selectedDisplayTitle =
     selectedEntry?.title?.trim() ||
-    (selectedEntry ? `Aula ${formatDateTime(selectedEntry.startedAt ?? selectedEntry.endedAt)}` : '')
+    (selectedEntry ? `Sessão ${formatDateTime(selectedEntry.startedAt ?? selectedEntry.endedAt)}` : '')
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Histórico de Aulas"
+      aria-label="Histórico de Sessões"
       className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
     >
       <div className="bg-[#1a1a1e] w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
         {/* Cabeçalho do Modal */}
-        <div
-          className="flex items-center justify-between gap-4 px-6 py-4 shrink-0"
-          style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-        >
+        <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 border-b border-white/10">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                background: 'rgba(168, 199, 250, 0.14)',
-                border: '1px solid rgba(168, 199, 250, 0.25)',
-                color: 'var(--vs-primary)',
-              }}
-            >
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
               <History className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-bold text-[#e3e3e3] truncate">
-                Histórico de Aulas
+                Histórico de Sessões
               </h2>
-              <p className="text-[11px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
+              <p className="text-[11px] truncate text-[#9aa0a6]">
                 {entries.length === 1
-                  ? '1 aula salva'
-                  : `${entries.length} aulas salvas`}
+                  ? '1 sessão salva'
+                  : `${entries.length} sessões salvas`}
               </p>
             </div>
           </div>
@@ -191,23 +181,17 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
             <button
               type="button"
               onClick={handleOpenFolder}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-m3 cursor-pointer hover:bg-[#2a2a30] hover:border-white/20 active:scale-95"
-              style={{
-                background: 'var(--vs-surface-container)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: 'var(--vs-text-primary)',
-              }}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
             >
-              <FolderOpen className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
+              <FolderOpen className="w-3.5 h-3.5 text-[#a8c7fa]" />
               <span>Abrir Pasta</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fechar histórico de aulas"
-              className="p-2 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-              style={{ color: 'var(--vs-text-secondary)' }}
+              aria-label="Fechar histórico de sessões"
+              className="p-2 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -215,31 +199,24 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
         </div>
 
         {errorMsg && (
-          <div
-            className="px-6 py-2 flex items-center justify-between gap-3 text-xs shrink-0"
-            style={{
-              background: 'rgba(242, 139, 130, 0.12)',
-              borderBottom: '1px solid rgba(242, 139, 130, 0.25)',
-              color: 'var(--vs-danger)',
-            }}
-          >
+          <div className="px-6 py-2 flex items-center justify-between gap-3 text-xs shrink-0 bg-[#8c1d18] text-[#f9dedc]">
             <span>{errorMsg}</span>
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
               aria-label="Dispensar aviso"
-              className="p-1 rounded-full hover:bg-white/10 cursor-pointer"
+              className="p-1 rounded-full hover:bg-black/20 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
-        {/* Corpo em 2 colunas: Lista lateral + Detalhes da aula */}
+        {/* Corpo em 2 colunas: Lista lateral + Detalhes da sessão */}
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[310px_1fr]">
-          {/* Coluna Esquerda: Lista de Aulas Salvas */}
+          {/* Coluna Esquerda: Lista de Sessões Salvas */}
           <aside
-            aria-label="Lista de aulas salvas"
+            aria-label="Lista de sessões salvas"
             className="min-h-0 overflow-y-auto p-3.5 space-y-2 border-b md:border-b-0 md:border-r border-white/10 bg-[#141417]"
           >
             {isLoading ? (
@@ -250,11 +227,11 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
               </div>
             ) : entries.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10 gap-2.5">
-                <History className="w-8 h-8 opacity-30" style={{ color: 'var(--vs-primary)' }} />
+                <History className="w-8 h-8 opacity-30 text-[#a8c7fa]" />
                 <p className="text-xs font-semibold text-[#e3e3e3]/85">
-                  Nenhuma aula salva ainda
+                  Nenhuma sessão salva ainda
                 </p>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'var(--vs-text-secondary)' }}>
+                <p className="text-[11px] leading-relaxed text-[#9aa0a6]">
                   Ao encerrar uma transmissão, clique em &ldquo;Salvar no Histórico&rdquo; para
                   consultar métricas e rankings aqui.
                 </p>
@@ -264,7 +241,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                 const isSelected = entry.id === selectedId
                 const entryAttention = computeReportAttentionRate(entry)
                 const entryStudents = entry.totalUniqueCount ?? entry.viewers.length
-                const entryTitle = entry.title?.trim() || 'Aula sem título'
+                const entryTitle = entry.title?.trim() || 'Sessão sem título'
                 const isConfirming = confirmDeleteId === entry.id
 
                 return (
@@ -279,31 +256,26 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         setSelectedId(entry.id)
                       }
                     }}
-                    className="rounded-2xl p-3.5 space-y-2.5 transition-m3 cursor-pointer text-left"
-                    style={
+                    className={`rounded-2xl p-3.5 space-y-2.5 transition-m3 cursor-pointer text-left border ${
                       isSelected
-                        ? {
-                            background: 'rgba(168, 199, 250, 0.14)',
-                            border: '1px solid rgba(168, 199, 250, 0.4)',
-                          }
-                        : {
-                            background: 'var(--vs-surface-container)',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
-                          }
-                    }
+                        ? 'bg-[#004a77] border-[#a8c7fa]'
+                        : 'bg-[#202124] hover:bg-[#28292c] border-white/10'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3
-                          className="text-xs font-semibold truncate"
-                          style={{ color: isSelected ? 'var(--vs-primary)' : '#e3e3e3' }}
+                          className={`text-xs font-semibold truncate ${
+                            isSelected ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'
+                          }`}
                           title={entryTitle}
                         >
                           {entryTitle}
                         </h3>
                         <p
-                          className="text-[11px] mt-0.5 font-mono"
-                          style={{ color: 'var(--vs-text-secondary)' }}
+                          className={`text-[11px] mt-0.5 font-mono ${
+                            isSelected ? 'text-[#c2e7ff]/80' : 'text-[#9aa0a6]'
+                          }`}
                         >
                           {formatDateTime(entry.startedAt ?? entry.endedAt)}
                         </p>
@@ -316,10 +288,13 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             e.stopPropagation()
                             setConfirmDeleteId(entry.id)
                           }}
-                          title="Excluir aula do histórico"
+                          title="Excluir sessão do histórico"
                           aria-label={`Excluir ${entryTitle}`}
-                          className="p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-                          style={{ color: 'var(--vs-danger)' }}
+                          className={`p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
+                            isSelected
+                              ? 'hover:bg-black/20 text-[#f9dedc]'
+                              : 'hover:bg-[#35363a] text-[#f28b82]'
+                          }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -328,29 +303,29 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                       <span
-                        className="px-2 py-0.5 rounded-full"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.06)',
-                          color: 'var(--vs-text-secondary)',
-                        }}
+                        className={`px-2 py-0.5 rounded-full ${
+                          isSelected
+                            ? 'bg-[#1a1a1e] text-[#e3e3e3]'
+                            : 'bg-[#28292c] text-[#9aa0a6]'
+                        }`}
                       >
                         {formatDuration(entry.durationMs)}
                       </span>
                       <span
-                        className="px-2 py-0.5 rounded-full"
-                        style={{
-                          background: 'rgba(255, 255, 255, 0.06)',
-                          color: 'var(--vs-text-secondary)',
-                        }}
+                        className={`px-2 py-0.5 rounded-full ${
+                          isSelected
+                            ? 'bg-[#1a1a1e] text-[#e3e3e3]'
+                            : 'bg-[#28292c] text-[#9aa0a6]'
+                        }`}
                       >
-                        {entryStudents} aluno(s)
+                        {entryStudents} participante(s)
                       </span>
                       <span
-                        className="px-2 py-0.5 rounded-full font-semibold"
-                        style={{
-                          background: 'rgba(70, 211, 120, 0.12)',
-                          color: 'var(--vs-live)',
-                        }}
+                        className={`px-2 py-0.5 rounded-full font-semibold ${
+                          isSelected
+                            ? 'bg-[#1a1a1e] text-[#46d378]'
+                            : 'bg-[#28292c] text-[#46d378]'
+                        }`}
                       >
                         {entryAttention}% atenção
                       </span>
@@ -362,19 +337,15 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         className="flex items-center justify-between gap-2 pt-2 border-t border-white/10"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <span className="text-[11px] font-medium" style={{ color: 'var(--vs-danger)' }}>
-                          Excluir aula?
+                        <span className="text-[11px] font-medium text-[#f9dedc]">
+                          Excluir sessão?
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             disabled={deletingId === entry.id}
                             onClick={() => void handleConfirmDelete(entry.id)}
-                            className="px-2.5 py-1 rounded-full text-[10px] font-semibold cursor-pointer transition-m3 hover:brightness-110 disabled:opacity-50"
-                            style={{
-                              background: 'rgba(242, 139, 130, 0.2)',
-                              color: 'var(--vs-danger)',
-                            }}
+                            className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] cursor-pointer transition-m3 disabled:opacity-50"
                           >
                             {deletingId === entry.id ? 'Excluindo...' : 'Confirmar'}
                           </button>
@@ -382,8 +353,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
                             aria-label="Cancelar exclusão"
-                            className="p-1 rounded-full hover:bg-white/10 cursor-pointer"
-                            style={{ color: 'var(--vs-text-secondary)' }}
+                            className="p-1 rounded-full hover:bg-[#35363a] text-[#9aa0a6] hover:text-[#e3e3e3] cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -396,25 +366,25 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
             )}
           </aside>
 
-          {/* Coluna Direita: Resumo + Ranking Completo da Aula Selecionada */}
+          {/* Coluna Direita: Resumo + Ranking Completo da Sessão Selecionada */}
           <section
-            aria-label="Detalhes da aula selecionada"
+            aria-label="Detalhes da sessão selecionada"
             className="min-h-0 overflow-y-auto p-6 space-y-5"
           >
             {!selectedEntry ? (
               <div className="h-full flex flex-col items-center justify-center text-center gap-2 py-12">
-                <Trophy className="w-9 h-9 opacity-25" style={{ color: 'var(--vs-primary)' }} />
+                <Trophy className="w-9 h-9 opacity-25 text-[#a8c7fa]" />
                 <p className="text-sm font-medium text-[#e3e3e3]/80">
-                  Selecione uma aula ao lado
+                  Selecione uma sessão ao lado
                 </p>
-                <p className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
-                  Visualize o resumo de métricas, o ranking completo de alunos e exporte para Excel
+                <p className="text-xs text-[#9aa0a6]">
+                  Visualize o resumo de métricas, o ranking completo de participantes e exporte para Excel
                   (.CSV) ou texto (.TXT).
                 </p>
               </div>
             ) : (
               <>
-                {/* Cabeçalho da Aula + Botões de Exportação */}
+                {/* Cabeçalho da Sessão + Botões de Exportação */}
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -422,18 +392,12 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         {selectedDisplayTitle}
                       </h3>
                       {selectedEntry.roomMode && (
-                        <span
-                          className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                          style={{
-                            background: 'rgba(168, 199, 250, 0.14)',
-                            color: 'var(--vs-primary)',
-                          }}
-                        >
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#004a77] text-[#c2e7ff]">
                           {selectedEntry.roomMode === 'institutional' ? 'Institucional' : 'Normal'}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono" style={{ color: 'var(--vs-text-secondary)' }}>
+                    <p className="text-xs font-mono text-[#9aa0a6]">
                       Início: {formatDateTime(selectedEntry.startedAt)}
                       {selectedEntry.endedAt != null &&
                         ` • Término: ${formatDateTime(selectedEntry.endedAt)}`}
@@ -444,34 +408,24 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     <button
                       type="button"
                       onClick={() => downloadReportCsv(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-                      style={{
-                        background: 'rgba(70, 211, 120, 0.16)',
-                        border: '1px solid rgba(70, 211, 120, 0.35)',
-                        color: 'var(--vs-live)',
-                      }}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#46d378]" />
                       <span>Baixar .CSV (Excel)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => downloadReportTxt(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:bg-[#2a2a30] active:scale-95"
-                      style={{
-                        background: 'var(--vs-surface-container)',
-                        border: '1px solid rgba(255, 255, 255, 0.12)',
-                        color: 'var(--vs-text-primary)',
-                      }}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
                     >
-                      <FileText className="w-3.5 h-3.5" style={{ color: 'var(--vs-primary)' }} />
+                      <FileText className="w-3.5 h-3.5 text-[#a8c7fa]" />
                       <span>Baixar .TXT</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Cards de Resumo da Aula */}
+                {/* Cards de Resumo da Sessão */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <SummaryCard
                     icon={<Clock className="w-4 h-4" />}
@@ -481,7 +435,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                   />
                   <SummaryCard
                     icon={<Users className="w-4 h-4" />}
-                    label="Alunos Únicos"
+                    label="Participantes Únicos"
                     value={String(selectedStudentsCount)}
                     color="var(--vs-live)"
                   />
@@ -530,17 +484,16 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         type="text"
                         value={studentFilter}
                         onChange={(e) => setStudentFilter(e.target.value)}
-                        placeholder="Filtrar aluno ou matrícula..."
-                        aria-label="Filtrar aluno no histórico"
+                        placeholder="Filtrar participante ou matrícula..."
+                        aria-label="Filtrar participante no histórico"
                         className="vs-input pl-8 pr-7 py-1 text-xs"
                       />
                       {studentFilter && (
                         <button
                           type="button"
                           onClick={() => setStudentFilter('')}
-                          aria-label="Limpar filtro de aluno"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-white/10 cursor-pointer"
-                          style={{ color: 'var(--vs-text-secondary)' }}
+                          aria-label="Limpar filtro de participante"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#28292c] cursor-pointer text-[#9aa0a6]"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -549,28 +502,18 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                   </div>
 
                   {filteredViewers.length === 0 ? (
-                    <div
-                      className="px-4 py-8 text-center text-xs"
-                      style={{ color: 'var(--vs-text-secondary)' }}
-                    >
+                    <div className="px-4 py-8 text-center text-xs text-[#9aa0a6]">
                       {rankedViewers.length === 0
-                        ? 'Nenhum aluno registrado nesta transmissão.'
-                        : 'Nenhum aluno encontrado para o filtro informado.'}
+                        ? 'Nenhum participante registrado nesta transmissão.'
+                        : 'Nenhum participante encontrado para o filtro informado.'}
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr
-                            className="text-[11px] font-semibold"
-                            style={{
-                              background: 'var(--vs-surface-container)',
-                              color: 'var(--vs-text-secondary)',
-                              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                            }}
-                          >
+                          <tr className="text-[11px] font-semibold bg-[#202124] text-[#9aa0a6] border-b border-white/10">
                             <th className="py-2.5 px-3">Pos.</th>
-                            <th className="py-2.5 px-3">Aluno</th>
+                            <th className="py-2.5 px-3">Participante</th>
                             <th className="py-2.5 px-3 min-w-[160px]">Assistido</th>
                             <th className="py-2.5 px-3">1ª Entrada</th>
                             <th className="py-2.5 px-3">Última Saída</th>
@@ -596,20 +539,15 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             return (
                               <tr
                                 key={`${viewer.enrollment}-${rank}`}
-                                className="hover:bg-white/[0.03] transition-colors"
-                                style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}
+                                className="hover:bg-[#202124] transition-colors border-b border-white/10"
                               >
                                 <td className="py-2.5 px-3 font-mono font-bold">
                                   <span
-                                    className="px-2 py-0.5 rounded-lg text-[11px]"
-                                    style={{
-                                      background:
-                                        rank === 1
-                                          ? 'rgba(249, 171, 0, 0.2)'
-                                          : 'rgba(255, 255, 255, 0.06)',
-                                      color:
-                                        rank === 1 ? 'var(--vs-hand)' : 'var(--vs-text-primary)',
-                                    }}
+                                    className={`px-2 py-0.5 rounded-lg text-[11px] ${
+                                      rank === 1
+                                        ? 'bg-[#332b14] text-[#fdd663]'
+                                        : 'bg-[#28292c] text-[#e3e3e3]'
+                                    }`}
                                   >
                                     #{rank}
                                   </span>

@@ -267,14 +267,14 @@ export const useTransmissorController = () => {
   }
 
   /**
-   * Substitui o vídeo enviado aos alunos por uma tela de espera.
+   * Substitui o vídeo enviado aos participantes por uma tela de espera.
    *
    * Usado enquanto o QR de admin está aberto: o link de admin carrega o token
    * da sala, então não pode aparecer na transmissão. Depender de
    * setContentProtection não basta — ele esconde a janela da captura de
    * janela, mas não da captura de tela cheia, que é justamente onde o QR
    * vazava. Trocando a track na origem, não há caminho pelo qual o QR chegue
-   * a um aluno.
+   * a um participante.
    */
   const setPrivacyShield = async (enabled: boolean) => {
     adminPrivacyRef.current = enabled
@@ -302,7 +302,7 @@ export const useTransmissorController = () => {
           ctx.fillText('Transmissão pausada', canvas.width / 2, canvas.height / 2 - 10)
           ctx.fillStyle = '#94a3b8'
           ctx.font = '28px system-ui, sans-serif'
-          ctx.fillText('Aguarde o professor retomar', canvas.width / 2, canvas.height / 2 + 50)
+          ctx.fillText('Aguarde o anfitrião retomar', canvas.width / 2, canvas.height / 2 + 50)
         }
 
         // 1 fps basta: a imagem é estática e economiza banda da sala.

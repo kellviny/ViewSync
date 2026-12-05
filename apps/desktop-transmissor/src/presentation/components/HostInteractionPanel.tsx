@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Ban,
   Download,
   FileCheck2,
   FilePlus,
   FileText,
   FolderDown,
   FolderOpen,
-  Globe,
   Hand,
-  Lock,
   MessageSquare,
   Pin,
   PinOff,
@@ -228,7 +225,7 @@ export const HostInteractionPanel = ({
 
     const allChannel: ChannelItem = {
       id: 'all',
-      label: 'Todos (Turma)',
+      label: 'Todos (Sala)',
       isOnline: true,
       hasHistory: true,
       unread: unreadMap.all ?? 0,
@@ -254,7 +251,7 @@ export const HostInteractionPanel = ({
   }, [channels, selectedChannel])
 
   const activeChannelLabel = useMemo(
-    () => channels.find((ch) => ch.id === selectedChannel)?.label ?? 'Todos (Turma)',
+    () => channels.find((ch) => ch.id === selectedChannel)?.label ?? 'Todos (Sala)',
     [channels, selectedChannel]
   )
 
@@ -286,17 +283,17 @@ export const HostInteractionPanel = ({
 
   return (
     <aside
-      aria-label="Interação com a turma"
+      aria-label="Interação com a sala"
       className="bg-[#1a1a1e] rounded-3xl border border-white/10 flex flex-col overflow-hidden h-[560px]"
     >
-      {/* ── Fila de Mãos Levantadas (Faixa Âmbar) ───────────────── */}
+      {/* ── Fila de Mãos Levantadas ─────────────────────────────── */}
       {handQueue.length > 0 && (
         <section
           aria-label="Fila de mãos levantadas"
-          className="px-3.5 py-2.5 shrink-0 space-y-2 bg-[#f9ab00]/10 border-b border-[#f9ab00]/30"
+          className="px-3.5 py-2.5 shrink-0 space-y-2 bg-[#332b14] border-b border-white/10"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#f9ab00]">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#fdd663]">
               <Hand className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {handQueue.length === 1
@@ -308,7 +305,7 @@ export const HostInteractionPanel = ({
             <button
               type="button"
               onClick={onLowerAllHands}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#f9ab00]/20 text-[#f9ab00] transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#202124] hover:bg-[#28292c] text-[#fdd663] transition-m3 cursor-pointer active:scale-95"
             >
               Abaixar todas
             </button>
@@ -318,10 +315,10 @@ export const HostInteractionPanel = ({
             {handQueue.map((viewer, index) => (
               <div
                 key={viewer.socketId ?? viewer.enrollment}
-                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#202025] border border-[#f9ab00]/25"
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#1e1f22] border border-white/10"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0 bg-[#f9ab00]/20 text-[#f9ab00]">
+                  <span className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0 bg-[#332b14] text-[#fdd663]">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -338,7 +335,7 @@ export const HostInteractionPanel = ({
                 <button
                   type="button"
                   onClick={() => onLowerHand(viewer.enrollment)}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 bg-[#2a2a30] hover:bg-white/15 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 bg-[#28292c] hover:bg-[#35363a] text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
                 >
                   Abaixar
                 </button>
@@ -350,13 +347,13 @@ export const HostInteractionPanel = ({
 
       {/* ── Abas Chat / Arquivos ───────────────────────────────── */}
       <div className="px-3.5 pt-3 pb-2.5 shrink-0 border-b border-white/10">
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[#202025] border border-white/10">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[#202124]">
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               activeTab === 'chat'
-                ? 'bg-[#a8c7fa] text-[#062e6f]'
+                ? 'bg-[#004a77] text-[#c2e7ff]'
                 : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
             }`}
           >
@@ -374,7 +371,7 @@ export const HostInteractionPanel = ({
             onClick={() => setActiveTab('files')}
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               activeTab === 'files'
-                ? 'bg-[#a8c7fa] text-[#062e6f]'
+                ? 'bg-[#004a77] text-[#c2e7ff]'
                 : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
             }`}
           >
@@ -384,8 +381,8 @@ export const HostInteractionPanel = ({
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono ${
                   activeTab === 'files'
-                    ? 'bg-[#062e6f]/15 text-[#062e6f]'
-                    : 'bg-[#2a2a30] text-[#e3e3e3]'
+                    ? 'bg-[#c2e7ff] text-[#004a77]'
+                    : 'bg-[#28292c] text-[#e3e3e3]'
                 }`}
               >
                 {filesBadgeCount}
@@ -397,52 +394,49 @@ export const HostInteractionPanel = ({
 
       {activeTab === 'chat' ? (
         <div className="flex-1 min-h-0 flex flex-col">
-          {/* Controles rápidos do Chat: Seletor de 3 estados + Limpar */}
+          {/* Controles rápidos do Chat: M3 Segmented Button + Limpar */}
           <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/10">
             <div
               role="group"
-              aria-label="Modo do chat para os alunos"
-              className="flex-1 grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#202025] border border-white/10"
+              aria-label="Modo do chat para os participantes"
+              className="flex-1 grid grid-cols-3 p-1 rounded-full bg-[#202124]"
             >
               <button
                 type="button"
                 onClick={() => handleSelectChatState('disabled')}
-                title="Bloquear envio de mensagens pelos alunos"
-                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                title="Bloquear envio de mensagens pelos participantes"
+                className={`flex items-center justify-center py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                   chatControlState === 'disabled'
-                    ? 'bg-[#f28b82]/20 text-[#f28b82] border border-[#f28b82]/35'
-                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                    ? 'bg-[#004a77] text-[#c2e7ff]'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
                 }`}
               >
-                <Ban className="w-3 h-3 shrink-0" />
                 <span className="truncate">Desativado</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectChatState('direct')}
-                title="Alunos enviam mensagens somente para o professor"
-                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                title="Participantes enviam mensagens somente para o anfitrião"
+                className={`flex items-center justify-center py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                   chatControlState === 'direct'
-                    ? 'bg-[#f9ab00]/20 text-[#f9ab00] border border-[#f9ab00]/35'
-                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                    ? 'bg-[#004a77] text-[#c2e7ff]'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
                 }`}
               >
-                <Lock className="w-3 h-3 shrink-0" />
-                <span className="truncate">Só Professor</span>
+                <span className="truncate">Só Anfitrião</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectChatState('all')}
-                title="Chat aberto para toda a turma"
-                className={`flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-semibold transition-m3 cursor-pointer ${
+                title="Chat aberto para toda a sala"
+                className={`flex items-center justify-center py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                   chatControlState === 'all'
-                    ? 'bg-[#a8c7fa] text-[#062e6f] border border-[#a8c7fa]'
-                    : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30] border border-transparent'
+                    ? 'bg-[#004a77] text-[#c2e7ff]'
+                    : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
                 }`}
               >
-                <Globe className="w-3 h-3 shrink-0" />
                 <span className="truncate">Todos</span>
               </button>
             </div>
@@ -455,7 +449,7 @@ export const HostInteractionPanel = ({
                     onClearChat()
                     setConfirmClear(false)
                   }}
-                  className="px-2 py-1 rounded-full text-[10px] font-semibold bg-[#f28b82]/20 text-[#f28b82] cursor-pointer transition-m3 hover:brightness-110"
+                  className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] cursor-pointer transition-m3"
                 >
                   Confirmar
                 </button>
@@ -463,7 +457,7 @@ export const HostInteractionPanel = ({
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   aria-label="Cancelar limpeza do chat"
-                  className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] cursor-pointer"
+                  className="p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -474,7 +468,7 @@ export const HostInteractionPanel = ({
                 disabled={messages.length === 0}
                 onClick={() => setConfirmClear(true)}
                 title="Limpar todas as mensagens do chat"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#f28b82] bg-[#202025] hover:bg-[#2a2a30] border border-white/10 transition-m3 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-medium text-[#f28b82] bg-[#28292c] hover:bg-[#35363a] border border-white/10 transition-m3 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>Limpar</span>
@@ -494,8 +488,8 @@ export const HostInteractionPanel = ({
                   onClick={() => setSelectedChannel(ch.id)}
                   className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-m3 cursor-pointer border ${
                     isSelected
-                      ? 'bg-[#a8c7fa]/20 border-[#a8c7fa]/45 text-[#a8c7fa]'
-                      : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10 text-[#e3e3e3]'
+                      ? 'bg-[#004a77] border-transparent text-[#c2e7ff]'
+                      : 'bg-[#28292c] hover:bg-[#35363a] border-white/10 text-[#e3e3e3]'
                   }`}
                 >
                   {ch.id !== 'all' && (
@@ -517,12 +511,12 @@ export const HostInteractionPanel = ({
 
           {/* Mensagem Fixada */}
           {pinnedMessage && (
-            <div className="mx-3.5 mt-2.5 px-3 py-2 rounded-2xl flex items-start justify-between gap-2 shrink-0 bg-[#a8c7fa]/10 border border-[#a8c7fa]/30">
+            <div className="mx-3.5 mt-2.5 px-3 py-2 rounded-2xl flex items-start justify-between gap-2 shrink-0 bg-[#202124] border border-white/10">
               <div className="min-w-0 flex items-start gap-2">
                 <Pin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#a8c7fa]" />
                 <div className="min-w-0">
                   <span className="block text-[10px] font-semibold text-[#a8c7fa]">
-                    Fixada • {pinnedMessage.senderRole === 'host' ? 'Professor' : pinnedMessage.senderName}
+                    Fixada • {pinnedMessage.senderRole === 'host' ? 'Anfitrião' : pinnedMessage.senderName}
                   </span>
                   <p className="text-xs text-[#e3e3e3] line-clamp-2 break-words">
                     {pinnedMessage.text}
@@ -535,7 +529,7 @@ export const HostInteractionPanel = ({
                 onClick={() => onPinMessage(null)}
                 title="Desafixar mensagem"
                 aria-label="Desafixar mensagem"
-                className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] shrink-0 cursor-pointer"
+                className="p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] shrink-0 cursor-pointer"
               >
                 <PinOff className="w-3.5 h-3.5" />
               </button>
@@ -544,8 +538,8 @@ export const HostInteractionPanel = ({
 
           {/* Banner de Chat Desativado */}
           {chatPaused && (
-            <div className="mx-3.5 mt-2 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center shrink-0 bg-[#f28b82]/10 border border-[#f28b82]/30 text-[#f28b82]">
-              Chat desativado para envio dos alunos
+            <div className="mx-3.5 mt-2 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center shrink-0 bg-[#28292c] text-[#9aa0a6]">
+              Chat desativado para envio dos participantes
             </div>
           )}
 
@@ -555,7 +549,7 @@ export const HostInteractionPanel = ({
               <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2">
                 <MessageSquare className="w-7 h-7 opacity-30 text-[#a8c7fa]" />
                 <p className="text-xs font-medium text-[#e3e3e3]/80">
-                  Nenhuma mensagem {selectedChannel === 'all' ? 'na turma' : `com ${activeChannelLabel}`}
+                  Nenhuma mensagem {selectedChannel === 'all' ? 'na sala' : `com ${activeChannelLabel}`}
                 </p>
                 <p className="text-[11px] text-[#9aa0a6]">
                   {selectedChannel === 'all'
@@ -571,27 +565,31 @@ export const HostInteractionPanel = ({
                   <div
                     key={msg.id}
                     className={`group rounded-2xl px-3 py-2 space-y-1 transition-m3 border ${
-                      isHost ? 'bg-[#0842a0]/30' : 'bg-[#202025]'
-                    } ${isPinned ? 'border-[#a8c7fa]/50' : 'border-white/10'}`}
+                      isHost ? 'bg-[#004a77]' : 'bg-[#202124]'
+                    } ${isPinned ? 'border-[#a8c7fa]' : 'border-white/10'}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className={`text-[11px] font-semibold truncate ${
-                            isHost ? 'text-[#a8c7fa]' : 'text-[#e3e3e3]'
+                            isHost ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'
                           }`}
                         >
-                          {isHost ? 'Você (Professor)' : msg.senderName}
+                          {isHost ? 'Você (Anfitrião)' : msg.senderName}
                         </span>
                         {msg.recipient !== 'all' && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0 bg-[#f9ab00]/15 text-[#f9ab00]">
+                          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0 bg-[#332b14] text-[#fdd663]">
                             Privado
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-[10px] font-mono text-[#9aa0a6]">
+                        <span
+                          className={`text-[10px] font-mono ${
+                            isHost ? 'text-[#c2e7ff]/80' : 'text-[#9aa0a6]'
+                          }`}
+                        >
                           {formatTime(msg.timestamp)}
                         </span>
                         <button
@@ -599,8 +597,12 @@ export const HostInteractionPanel = ({
                           onClick={() => onPinMessage(isPinned ? null : msg.id)}
                           title={isPinned ? 'Desafixar mensagem' : 'Fixar mensagem'}
                           aria-label={isPinned ? 'Desafixar mensagem' : 'Fixar mensagem'}
-                          className={`p-1 rounded-full hover:bg-[#2a2a30] transition-opacity cursor-pointer ${
-                            isPinned ? 'opacity-100 text-[#a8c7fa]' : 'opacity-40 group-hover:opacity-100 text-[#9aa0a6]'
+                          className={`p-1 rounded-full hover:bg-black/20 transition-opacity cursor-pointer ${
+                            isPinned
+                              ? 'opacity-100 text-[#a8c7fa]'
+                              : isHost
+                                ? 'opacity-60 group-hover:opacity-100 text-[#c2e7ff]'
+                                : 'opacity-40 group-hover:opacity-100 text-[#9aa0a6]'
                           }`}
                         >
                           {isPinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
@@ -623,7 +625,7 @@ export const HostInteractionPanel = ({
             onSubmit={handleSubmitMessage}
             className="p-3 shrink-0 border-t border-white/10"
           >
-            <div className="flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-[#202025] border border-white/10 focus-within:border-[#a8c7fa] transition-m3">
+            <div className="flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-[#202124] border border-white/10 focus-within:border-[#a8c7fa] transition-m3">
               <input
                 type="text"
                 maxLength={1000}
@@ -631,7 +633,7 @@ export const HostInteractionPanel = ({
                 onChange={(e) => setDraftText(e.target.value)}
                 placeholder={
                   selectedChannel === 'all'
-                    ? 'Mensagem para todos (turma)...'
+                    ? 'Mensagem para todos (sala)...'
                     : `Privado para ${activeChannelLabel}...`
                 }
                 className="flex-1 min-w-0 bg-transparent text-xs text-[#e3e3e3] placeholder:text-[#9aa0a6]/70 outline-none py-1.5"
@@ -651,11 +653,11 @@ export const HostInteractionPanel = ({
         <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3">
           {/* Duas chaves claras de controle de arquivos */}
           <div className="space-y-2">
-            {/* Chave 1: Prof -> Alunos */}
-            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202025] border border-white/10">
+            {/* Chave 1: Anfitrião -> Participantes */}
+            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202124] border border-white/10">
               <div className="min-w-0">
                 <span className="block text-xs font-semibold text-[#e3e3e3]">
-                  Compartilhar materiais (Prof → Alunos)
+                  Compartilhar materiais (Anfitrião → Participantes)
                 </span>
                 <span className="block text-[11px] text-[#9aa0a6]">
                   {filesEnabled ? 'Downloads liberados na rede' : 'Compartilhamento pausado'}
@@ -666,7 +668,7 @@ export const HostInteractionPanel = ({
                 type="button"
                 role="switch"
                 aria-checked={filesEnabled}
-                aria-label="Compartilhar materiais (Prof para Alunos)"
+                aria-label="Compartilhar materiais (Anfitrião para Participantes)"
                 onClick={() => onSetFilesEnabled(!filesEnabled)}
                 className="w-11 h-6 rounded-full p-0.5 transition-m3 cursor-pointer shrink-0 flex items-center"
                 style={{
@@ -683,12 +685,12 @@ export const HostInteractionPanel = ({
               </button>
             </div>
 
-            {/* Chave 2: Alunos -> Prof */}
-            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202025] border border-white/10">
+            {/* Chave 2: Participantes -> Anfitrião */}
+            <div className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[#202124] border border-white/10">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-semibold text-[#e3e3e3] truncate">
-                    Permitir entrega de arquivos (Alunos → Prof)
+                    Permitir entrega de arquivos (Participantes → Anfitrião)
                   </span>
                 </div>
                 <span className="flex items-center gap-1 text-[11px] text-[#9aa0a6] mt-0.5">
@@ -703,7 +705,7 @@ export const HostInteractionPanel = ({
                 type="button"
                 role="switch"
                 aria-checked={studentUploadsEnabled}
-                aria-label="Permitir entrega de arquivos (Alunos para Prof)"
+                aria-label="Permitir entrega de arquivos (Participantes para Anfitrião)"
                 onClick={() => onSetStudentUploadsEnabled(!studentUploadsEnabled)}
                 className="w-11 h-6 rounded-full p-0.5 transition-m3 cursor-pointer shrink-0 flex items-center"
                 style={{
@@ -733,7 +735,7 @@ export const HostInteractionPanel = ({
             </button>
 
             {stagedFiles.length > 0 && (
-              <div className="rounded-2xl p-3 bg-[#202025] border border-[#a8c7fa]/35 space-y-2.5 animate-fade-in">
+              <div className="rounded-2xl p-3 bg-[#202124] border border-white/10 space-y-2.5 animate-fade-in">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <label className="flex items-center gap-2 text-xs font-semibold text-[#e3e3e3] cursor-pointer min-w-0">
                     <input
@@ -787,7 +789,7 @@ export const HostInteractionPanel = ({
                         onClick={() => onRemoveStagedFile(item.path)}
                         aria-label={`Remover ${item.name} da fila`}
                         title="Remover da fila"
-                        className="p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#f28b82] transition-colors cursor-pointer shrink-0"
+                        className="p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#f28b82] transition-colors cursor-pointer shrink-0"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -808,7 +810,7 @@ export const HostInteractionPanel = ({
             )}
           </div>
 
-          {/* Lista de materiais compartilhados (Prof -> Alunos) */}
+          {/* Lista de materiais compartilhados (Anfitrião -> Participantes) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-0.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#9aa0a6]">
@@ -817,12 +819,12 @@ export const HostInteractionPanel = ({
             </div>
 
             {files.length === 0 ? (
-              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202025] border border-white/10">
+              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202124] border border-white/10">
                 <p className="text-xs font-medium text-[#e3e3e3]/80">
                   Nenhum material enviado
                 </p>
                 <p className="text-[11px] text-[#9aa0a6] mt-0.5">
-                  Use &ldquo;Escolher arquivos&rdquo; para preparar e liberar materiais para a turma.
+                  Use &ldquo;Escolher arquivos&rdquo; para preparar e liberar materiais para a sala.
                 </p>
               </div>
             ) : (
@@ -830,10 +832,10 @@ export const HostInteractionPanel = ({
                 {files.map((file) => (
                   <div
                     key={file.id}
-                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202025] border border-white/10"
+                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202124] border border-white/10"
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
+                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
                         <FileText className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
@@ -863,7 +865,7 @@ export const HostInteractionPanel = ({
                       onClick={() => onRemoveFile(file.id)}
                       aria-label={`Remover ${file.name}`}
                       title="Remover arquivo"
-                      className="p-1.5 rounded-full hover:bg-[#2a2a30] transition-colors cursor-pointer shrink-0 text-[#f28b82]"
+                      className="p-1.5 rounded-full hover:bg-[#28292c] transition-colors cursor-pointer shrink-0 text-[#f28b82]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -873,19 +875,19 @@ export const HostInteractionPanel = ({
             )}
           </div>
 
-          {/* Lista de entregas recebidas dos alunos (Alunos -> Prof) */}
+          {/* Lista de entregas recebidas dos participantes (Participantes -> Anfitrião) */}
           <div className="space-y-2 pt-2 border-t border-white/10">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#9aa0a6] flex items-center gap-1.5">
                 <UploadCloud className="w-3.5 h-3.5 text-[#a8c7fa]" />
-                <span>Entregas dos alunos ({uploads.length})</span>
+                <span>Entregas dos participantes ({uploads.length})</span>
               </span>
 
               <button
                 type="button"
                 onClick={onOpenUploadsFolder}
-                title="Abrir pasta onde os arquivos dos alunos são salvos"
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer shrink-0"
+                title="Abrir pasta onde os arquivos dos participantes são salvos"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer shrink-0"
               >
                 <FolderOpen className="w-3 h-3" />
                 <span>Abrir pasta de entregas</span>
@@ -893,14 +895,14 @@ export const HostInteractionPanel = ({
             </div>
 
             {sortedUploads.length === 0 ? (
-              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202025] border border-white/10">
+              <div className="rounded-2xl px-3.5 py-4 text-center bg-[#202124] border border-white/10">
                 <p className="text-xs font-medium text-[#e3e3e3]/80">
                   Nenhuma entrega recebida ainda
                 </p>
                 <p className="text-[11px] text-[#9aa0a6] mt-0.5">
                   {studentUploadsEnabled
-                    ? 'Os arquivos enviados pelos alunos aparecerão aqui em tempo real.'
-                    : 'Ative a opção acima para liberar o envio de arquivos pelos alunos.'}
+                    ? 'Os arquivos enviados pelos participantes aparecerão aqui em tempo real.'
+                    : 'Ative a opção acima para liberar o envio de arquivos pelos participantes.'}
                 </p>
               </div>
             ) : (
@@ -908,10 +910,10 @@ export const HostInteractionPanel = ({
                 {sortedUploads.map((upload) => (
                   <div
                     key={upload.id}
-                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202025] border border-white/10"
+                    className="rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 bg-[#202124] border border-white/10"
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#46d378]/15 text-[#46d378]">
+                      <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#28292c] text-[#46d378]">
                         <FileCheck2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">

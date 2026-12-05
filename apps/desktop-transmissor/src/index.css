@@ -1,29 +1,36 @@
 /* ============================================================
    ViewSync — Design System
-   Style: Material Design 3 Expressive (Google Meet / LanView)
+   Style: Material Design 3 Puro (Google Meet / ViewSync)
    Fonts: Inter (body) + Fira Code (mono/data) — 100% offline
    ============================================================ */
 
 /* Fontes locais carregadas em main.tsx (@fontsource/inter + @fontsource/fira-code) */
 @import "tailwindcss";
 
-/* ── Material Design 3 Expressive Tokens ─────────────────────── */
+/* ── Material Design 3 Puro Tokens ───────────────────────────── */
 :root {
   /* Superfícies & Palco */
   --vs-surface-dim: #101012;
   --vs-surface-stage: #0c0c0e;
   --vs-surface-container-low: #1a1a1e;
-  --vs-surface-container: #202025;
-  --vs-surface-container-high: #2a2a30;
+  --vs-surface-container-toast: #1e1f22;
+  --vs-surface-container: #202124;
+  --vs-surface-container-high: #28292c;
 
   /* Cores de Destaque M3 */
   --vs-primary: #a8c7fa;
   --vs-on-primary: #062e6f;
   --vs-primary-container: #0842a0;
+  --vs-secondary-container: #004a77;
+  --vs-on-secondary-container: #c2e7ff;
+  --vs-error-container: #8c1d18;
+  --vs-on-error-container: #f9dedc;
+  --vs-warning-container: #332b14;
+  --vs-on-warning-container: #fdd663;
 
   /* Estados e Sinais */
   --vs-live: #46d378;
-  --vs-hand: #f9ab00;
+  --vs-hand: #fdd663;
   --vs-danger: #f28b82;
 
   /* Texto e Tipografia */
@@ -91,7 +98,7 @@
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* ── Superfícies Sólidas Foscas (Padrão LanView) ──────────────── */
+/* ── Superfícies Sólidas M3 ──────────────────────────────────── */
 @layer components {
   .vs-card,
   .glass-panel {
@@ -105,9 +112,7 @@
   }
 
   .glass-dock {
-    background-color: rgba(26, 26, 30, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background-color: var(--vs-surface-container-toast);
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
 

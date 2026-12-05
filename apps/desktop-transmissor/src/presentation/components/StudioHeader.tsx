@@ -24,7 +24,7 @@ export const StudioHeader = ({
     >
       {/* Marca ViewSync */}
       <div className="flex items-center gap-3 shrink-0">
-        <div className="w-9 h-9 rounded-2xl bg-[#a8c7fa]/15 border border-[#a8c7fa]/30 text-[#a8c7fa] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-2xl bg-[#004a77] text-[#c2e7ff] flex items-center justify-center shrink-0">
           <Monitor className="w-4 h-4" />
         </div>
         <div>
@@ -32,7 +32,7 @@ export const StudioHeader = ({
             View<span className="text-[#a8c7fa]">Sync</span>
           </h1>
           <p className="text-[11px] leading-tight text-[#9aa0a6]">
-            Estúdio do Professor
+            Estúdio do Anfitrião
           </p>
         </div>
       </div>
@@ -40,19 +40,13 @@ export const StudioHeader = ({
       {/* Controles e Status à direita */}
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         {networkName && networkName !== 'Detectando...' && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#202025] border border-white/10 text-[#9aa0a6]">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#28292c] text-[#e3e3e3]">
             <Wifi className="w-3.5 h-3.5 shrink-0 text-[#a8c7fa]" />
             <span className="max-w-[180px] truncate text-[#e3e3e3]">{networkName}</span>
           </div>
         )}
 
-        <div
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border ${
-            isConnected
-              ? 'bg-[#46d378]/15 border-[#46d378]/30 text-[#46d378]'
-              : 'bg-[#f28b82]/15 border-[#f28b82]/30 text-[#f28b82]'
-          }`}
-        >
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#28292c] text-[#e3e3e3]">
           <span
             className={`w-2 h-2 rounded-full ${
               isConnected ? 'bg-[#46d378]' : 'bg-[#f28b82] animate-pulse'
@@ -65,11 +59,11 @@ export const StudioHeader = ({
           <button
             type="button"
             onClick={onOpenHistory}
-            title="Abrir histórico de aulas salvas"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+            title="Abrir histórico de sessões salvas"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#202124] hover:bg-[#28292c] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
           >
             <History className="w-3.5 h-3.5 shrink-0 text-[#a8c7fa]" />
-            <span>Histórico de Aulas</span>
+            <span>Histórico de Sessões</span>
           </button>
         )}
 
@@ -78,7 +72,7 @@ export const StudioHeader = ({
             type="button"
             onClick={onOpenSettings}
             title="Abrir configurações da sala e transmissão"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#202124] hover:bg-[#28292c] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
           >
             <Settings className="w-3.5 h-3.5 shrink-0 text-[#a8c7fa]" />
             <span>Configurações</span>
@@ -89,7 +83,7 @@ export const StudioHeader = ({
           <button
             type="button"
             onClick={onStopStream}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#f28b82]/15 hover:bg-[#f28b82]/25 border border-[#f28b82]/35 text-[#f28b82] transition-m3 cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] transition-m3 cursor-pointer active:scale-95"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
             <span>Encerrar Transmissão</span>
