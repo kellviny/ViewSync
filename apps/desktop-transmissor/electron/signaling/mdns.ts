@@ -64,7 +64,7 @@ const runWithTimeout = (fn: (done: () => void) => void, timeoutMs: number): Prom
 
 /**
  * Anuncia o serviço ViewSync via Bonjour (_http._tcp) e responde consultas mDNS
- * A/AAAA para o hostname `.local` escolhido após detecção de colisão na LAN.
+ * tipo A para o hostname `.local` escolhido após detecção de colisão na LAN.
  * Operação estritamente best-effort: falhas de rede/porta 5353 nunca derrubam o servidor.
  */
 export class MdnsAnnouncer {
@@ -360,48 +360,18 @@ export class MdnsAnnouncer {
       const wantsA = matchingQuestions.some(
         (question) => question.type === 'A' || (question.type as string) === 'ANY'
       )
-      const wantsAAAA = matchingQuestions.some((question) => question.type === 'AAAA')
+      if (!wantsA) return
 
-      const answers: Answer[] = []
-      const additionals: Answer[] = []
-
-      if (wantsA) {
-        answers.push({
+      const answers: Answer[] = [
+        {
           name: this.hostname,
           type: 'A',
           ttl: MDNS_RECORD_TTL_SECONDS,
-          flush: true,
           data: this.currentIp,
-        })
-      }
+        },
+      ]
 
-      if (wantsAAAA) {
-        // O servidor HTTP escuta apenas em IPv4 (0.0.0.0); NSEC evita espera por timeout AAAA nos clientes.
-        answers.push({
-          name: this.hostname,
-          type: 'NSEC',
-          ttl: MDNS_RECORD_TTL_SECONDS,
-          flush: true,
-          data: {
-            nextDomain: this.hostname,
-            rrtypes: ['A'],
-          },
-        })
-
-        if (!wantsA) {
-          additionals.push({
-            name: this.hostname,
-            type: 'A',
-            ttl: MDNS_RECORD_TTL_SECONDS,
-            flush: true,
-            data: this.currentIp,
-          })
-        }
-      }
-
-      if (answers.length === 0) return
-
-      const responsePacket = additionals.length > 0 ? { answers, additionals } : { answers }
+      const responsePacket = { answers }
 
       this.mdns.respond(responsePacket, () => {
         /* callback evita erro não tratado no socket UDP */
@@ -426,7 +396,6 @@ export class MdnsAnnouncer {
             name: this.hostname,
             type: 'A',
             ttl,
-            flush: true,
             data: ip,
           },
         ],

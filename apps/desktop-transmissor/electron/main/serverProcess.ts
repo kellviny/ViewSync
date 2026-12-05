@@ -2,6 +2,7 @@ import { app, dialog } from 'electron'
 import { fork, type ChildProcess } from 'node:child_process'
 import net from 'node:net'
 import path from 'node:path'
+import { getCandidateUploadsDirs, resolveWritableUploadsDir } from './uploadsDir'
 
 type ServerProcessParams = {
   mainDist: string
@@ -89,6 +90,12 @@ export const createServerProcessController = ({
 
     activePort = signalingPort
     const serverPath = path.join(mainDist, 'server.js')
+    let uploadsDir = ''
+    try {
+      uploadsDir = resolveWritableUploadsDir()
+    } catch {
+      uploadsDir = getCandidateUploadsDirs()[0] ?? ''
+    }
 
     serverProcess = fork(serverPath, [], {
       env: {
@@ -97,6 +104,7 @@ export const createServerProcessController = ({
         APP_ROOT: appRoot,
         IS_PACKAGED: app.isPackaged.toString(),
         RESOURCES_PATH: process.resourcesPath,
+        UPLOADS_DIR: uploadsDir,
       },
       stdio: 'inherit',
     })
