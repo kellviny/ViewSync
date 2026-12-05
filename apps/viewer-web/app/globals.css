@@ -1,6 +1,6 @@
 /* ============================================================
    ViewSync Viewer — Design System
-   Style: Material Design 3 Expressive (Google Meet / LanView)
+   Style: Material Design 3 Puro (Google Meet)
    Fonts: Inter + Fira Code (100% offline via @fontsource)
    ============================================================ */
 
@@ -123,19 +123,17 @@
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* Superfícies translúcidas M3 */
+/* Superfícies sólidas Google Material 3 (sem glass pesado) */
 .glass-dock {
-  background: rgba(32, 32, 37, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1e1f22;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 .glass-panel {
-  background: rgba(26, 26, 30, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #202124;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Animação suave padrão Material 3 */

@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'ViewSync — Sala de Aula Digital',
-  description: 'Sistema de transmissão de tela para educação em rede local',
+  title: 'ViewSync — Sala de Transmissão',
+  description: 'Sistema de transmissão de tela em rede local',
   icons: { icon: '/logo.ico' },
 }
 

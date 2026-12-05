@@ -31,7 +31,9 @@ export default function ViewerPage() {
     setInputPassword,
     error,
     isFullScreen,
+    setIsFullScreen,
     needsForcePlay,
+    setNeedsForcePlay,
     videoRef,
     containerRef,
     messages,
@@ -109,7 +111,7 @@ export default function ViewerPage() {
     changeIdentity()
   }
 
-  // Estado 1: Portaria Material 3 (identificação do aluno)
+  // Estado 1: Portaria Material 3 (identificação do participante)
   if (!hasViewerIdentity) {
     return (
       <ViewerIdentityModal
@@ -130,15 +132,10 @@ export default function ViewerPage() {
     )
   }
 
-  // Estado 2: Sala de espera calma M3 (aguardando professor ou após encerramento, com acesso ao Caderno)
+  // Estado 2: Sala de espera calma M3 (aguardando anfitrião ou após encerramento, com acesso ao Caderno)
   if (!roomState?.isStreaming || !isAuthenticated) {
     return (
-      <div className="relative min-h-[100dvh] w-full bg-vs-surface-dim flex flex-col overflow-x-hidden text-vs-text-primary select-none">
-        {/* Luzes sutis de fundo M3 */}
-        <div className="fixed inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -left-40 w-96 h-96 bg-vs-primary/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-vs-primary-container/15 rounded-full blur-3xl" />
-        </div>
+      <div className="relative min-h-[100dvh] w-full bg-[#131314] flex flex-col overflow-x-hidden text-[#e3e3e3] select-none">
 
         <ViewerHeader
           isConnected={isConnected}
@@ -187,10 +184,13 @@ export default function ViewerPage() {
           videoRef={videoRef}
           containerRef={containerRef}
           isConnected={isConnected}
+          isStreamActive={Boolean(roomState?.isStreaming && isAuthenticated)}
           isFullScreen={isFullScreen}
           needsForcePlay={needsForcePlay}
           keepControlsVisible={activeDrawer !== null || effectiveDockHovered}
           onControlsVisibilityChange={setControlsVisible}
+          onFullScreenChange={setIsFullScreen}
+          onNeedsForcePlayChange={setNeedsForcePlay}
           onToggleFullScreen={toggleFullScreen}
           onForcePlay={forcePlay}
           drawer={

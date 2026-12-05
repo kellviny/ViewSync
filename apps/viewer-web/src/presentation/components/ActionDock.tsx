@@ -39,25 +39,25 @@ export const ActionDock = ({
   visible = true,
   onHoverChange,
 }: ActionDockProps) => {
-  const [slideSaved, setSlideSaved] = useState(false)
+  const [captureSaved, setCaptureSaved] = useState(false)
 
   useEffect(() => {
-    if (!slideSaved) return
-    const timer = setTimeout(() => setSlideSaved(false), 1600)
+    if (!captureSaved) return
+    const timer = setTimeout(() => setCaptureSaved(false), 1600)
     return () => clearTimeout(timer)
-  }, [slideSaved])
+  }, [captureSaved])
 
   const handleSaveSlide = () => {
     const saved = onSaveSlide()
     if (saved !== false) {
-      setSlideSaved(true)
+      setCaptureSaved(true)
     }
   }
 
   return (
     <div
       aria-hidden={!visible}
-      className={`absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 select-none max-w-[95vw] transition-all duration-300 ${
+      className={`absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 select-none max-w-[95vw] transition-all duration-300 ${
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 translate-y-2 pointer-events-none [&_*]:!pointer-events-none'
@@ -75,23 +75,23 @@ export const ActionDock = ({
       onClick={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
     >
-      <div className="glass-dock rounded-full px-2 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-1.5 sm:gap-2.5 shadow-dock border border-white/10 max-w-full overflow-x-auto sm:overflow-visible no-scrollbar">
-        {/* Chip de Status AO VIVO e Contador de Espectadores */}
-        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium shrink-0">
+      <div className="bg-[#1e1f22] rounded-full px-2 py-1 sm:px-3 sm:py-1.5 flex items-center gap-1 sm:gap-2 shadow-[0_4px_16px_rgba(0,0,0,0.45)] border border-white/10 max-w-full overflow-x-auto sm:overflow-visible no-scrollbar">
+        {/* Chip de Status AO VIVO e Contador de Participantes */}
+        <div className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-[#28292c] border border-white/10 text-xs font-medium shrink-0">
           <span
             className={`w-2 h-2 rounded-full ${
-              isStreaming ? 'bg-vs-live animate-pulse' : 'bg-white/40'
+              isStreaming ? 'bg-[#46d378]' : 'bg-[#9aa0a6]'
             }`}
           />
-          <span className="text-white font-semibold tracking-wide text-[10px] sm:text-[11px] hidden sm:inline">
+          <span className="text-[#e3e3e3] font-semibold tracking-wide text-[10px] sm:text-[11px] hidden sm:inline">
             {isStreaming ? 'AO VIVO' : 'OFFLINE'}
           </span>
 
-          <div className="w-px h-3 bg-white/20 hidden sm:inline ml-0.5" />
+          <div className="w-px h-3 bg-white/15 hidden sm:inline ml-0.5" />
 
           <div
-            className="flex items-center gap-1 text-vs-text-secondary text-[11px] tabular-nums"
-            title={`${viewerCount} ${viewerCount === 1 ? 'espectador na sala' : 'espectadores na sala'}`}
+            className="flex items-center gap-1 text-[#9aa0a6] text-[11px] tabular-nums"
+            title={`${viewerCount} ${viewerCount === 1 ? 'participante na sala' : 'participantes na sala'}`}
           >
             <Users className="w-3 h-3" />
             <span>{viewerCount}</span>
@@ -103,8 +103,8 @@ export const ActionDock = ({
 
         {/* Botão de Chat */}
         <DockButton
-          icon={<MessageSquare className="w-5 h-5" />}
-          label="Chat da turma"
+          icon={<MessageSquare className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />}
+          label="Chat da sala"
           onClick={() => onToggleDrawer('chat')}
           active={activeDrawer === 'chat'}
           badge={unreadChatCount > 0 && activeDrawer !== 'chat' ? unreadChatCount : undefined}
@@ -113,7 +113,7 @@ export const ActionDock = ({
 
         {/* Botão de Arquivos Compartilhados */}
         <DockButton
-          icon={<FolderDown className="w-5 h-5" />}
+          icon={<FolderDown className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />}
           label="Materiais e Arquivos"
           onClick={() => onToggleDrawer('files')}
           active={activeDrawer === 'files'}
@@ -123,29 +123,35 @@ export const ActionDock = ({
 
         {/* Botão de Caderno Local */}
         <DockButton
-          icon={<NotebookPen className="w-5 h-5" />}
+          icon={<NotebookPen className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />}
           label="Caderno Local"
           onClick={() => onToggleDrawer('notes')}
           active={activeDrawer === 'notes'}
           variant="default"
         />
 
-        {/* Botão Salvar Slide (Snapshot do Vídeo) */}
+        {/* Botão Captura de tela (Snapshot do Vídeo) */}
         <DockButton
-          icon={slideSaved ? <Check className="w-5 h-5" /> : <ImageDown className="w-5 h-5" />}
-          label={slideSaved ? 'Slide salvo!' : 'Salvar Slide (.png)'}
+          icon={
+            captureSaved ? (
+              <Check className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+            ) : (
+              <ImageDown className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+            )
+          }
+          label={captureSaved ? 'Captura salva!' : 'Captura de tela'}
           onClick={handleSaveSlide}
-          active={slideSaved}
-          variant={slideSaved ? 'success' : 'default'}
+          active={captureSaved}
+          variant={captureSaved ? 'success' : 'default'}
         />
 
         {/* Divisor */}
         <div className="w-px h-5 bg-white/10 shrink-0" />
 
-        {/* Botão Sair da Aula */}
+        {/* Botão Sair da Sessão */}
         <DockButton
-          icon={<LogOut className="w-5 h-5" />}
-          label="Sair da Aula"
+          icon={<LogOut className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />}
+          label="Sair da Sessão"
           onClick={onLeaveRoom}
           variant="danger"
         />
