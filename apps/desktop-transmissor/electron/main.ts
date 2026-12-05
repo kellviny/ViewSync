@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron'
+import { initAutoUpdater } from './main/autoUpdater'
 import { createMainWindow } from './main/createMainWindow'
 import { configureAppFlags, mainProcessEnvironment } from './main/environment'
 import { registerIpcHandlers } from './main/ipcHandlers'
@@ -78,6 +79,7 @@ app.on('activate', () => {
 
 app.whenReady().then(() => {
   registerIpcHandlers()
+  initAutoUpdater(() => win)
   setExitCleanup(() => serverProcessController.stop())
   primeLocalNetworkPermission()
   serverProcessController.start()

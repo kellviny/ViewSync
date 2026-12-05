@@ -5,6 +5,23 @@ export type ScreenAccessStatus =
   | 'not-determined'
   | 'unknown'
 
+export type UpdateStatusState =
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error'
+
+export type UpdateStatus = {
+  state: UpdateStatusState
+  version?: string
+  percent?: number
+  releaseNotes?: string
+  manualUrl?: string
+  message?: string
+}
+
 declare global {
   interface Window {
     mirrorAPI?: {
@@ -19,6 +36,11 @@ declare global {
       getScreenAccessStatus?: () => Promise<ScreenAccessStatus>
       requestScreenAccess?: (openSettings: boolean) => Promise<ScreenAccessStatus>
       restartApp?: () => Promise<void>
+      checkForUpdates?: () => Promise<void>
+      downloadUpdate?: () => Promise<void>
+      installUpdate?: () => Promise<void>
+      openReleasePage?: (url?: string) => Promise<void>
+      onUpdateStatus?: (callback: (status: UpdateStatus) => void) => () => void
     }
     ipcRenderer?: {
       on: (channel: string, listener: (...args: any[]) => void) => unknown
