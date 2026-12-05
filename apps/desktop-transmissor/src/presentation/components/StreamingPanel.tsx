@@ -119,10 +119,10 @@ export const StreamingPanel = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
               isStreaming
-                ? 'bg-[#46d378]/15 border-[#46d378]/35 text-[#46d378]'
-                : 'bg-[#202025] border-white/10 text-[#9aa0a6]'
+                ? 'bg-[#28292c] text-[#46d378]'
+                : 'bg-[#202124] border border-white/10 text-[#9aa0a6]'
             }`}
           >
             <Radio className={`w-5 h-5 ${isStreaming ? 'animate-pulse' : ''}`} />
@@ -135,18 +135,18 @@ export const StreamingPanel = ({
               </h2>
 
               {isStreaming ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#46d378]/15 border border-[#46d378]/35 text-[#46d378] text-[10px] font-bold flex items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#28292c] text-[#e3e3e3] text-[10px] font-bold flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
                   AO VIVO
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#202025] border border-white/10 text-[#9aa0a6] text-[10px] font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#28292c] text-[#9aa0a6] text-[10px] font-semibold">
                   PRONTO
                 </span>
               )}
 
               {roomLocked && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#f28b82]/15 border border-[#f28b82]/35 text-[#f28b82] text-[10px] font-semibold inline-flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#8c1d18] text-[#f9dedc] text-[10px] font-semibold inline-flex items-center gap-1">
                   <Lock className="w-3 h-3" />
                   Sala Trancada
                 </span>
@@ -175,7 +175,7 @@ export const StreamingPanel = ({
             <button
               type="button"
               onClick={onStopStream}
-              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#f28b82]/15 hover:bg-[#f28b82]/25 border border-[#f28b82]/35 text-[#f28b82] transition-m3 cursor-pointer active:scale-95"
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] transition-m3 cursor-pointer active:scale-95"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               <span>Encerrar Transmissão</span>
@@ -221,14 +221,14 @@ export const StreamingPanel = ({
               autoPlay
               playsInline
             />
-            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#101012] border border-[#46d378]/35 text-[#46d378]">
+            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#28292c] border border-white/10 text-[#e3e3e3]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
               <span>Transmitindo</span>
             </div>
           </div>
 
           {/* Bandeja de troca rápida de fonte */}
-          <div className="bg-[#202025] rounded-2xl p-3.5 border border-white/10">
+          <div className="bg-[#202124] rounded-2xl p-3.5 border border-white/10">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Monitor className="w-4 h-4 text-[#a8c7fa]" />
@@ -239,7 +239,7 @@ export const StreamingPanel = ({
                 type="button"
                 onClick={() => void handleQuickRefresh()}
                 disabled={isRefreshingQuick}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1a1a1e] hover:bg-[#2a2a30] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer"
               >
                 <RotateCw className={`w-3 h-3 ${isRefreshingQuick ? 'animate-spin' : ''}`} />
                 <span>Atualizar</span>
@@ -258,7 +258,7 @@ export const StreamingPanel = ({
                     className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 border ${
                       isActive
                         ? 'bg-[#1a1a1e] border-[#a8c7fa] opacity-100'
-                        : 'bg-[#1a1a1e] border-white/10 opacity-80 hover:opacity-100 hover:bg-[#2a2a30]'
+                        : 'bg-[#1a1a1e] border-white/10 opacity-80 hover:opacity-100 hover:bg-[#28292c]'
                     }`}
                   >
                     <div className="relative h-16 bg-[#0c0c0e]">
@@ -273,7 +273,7 @@ export const StreamingPanel = ({
                     </div>
                     <div
                       className={`px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/10 flex items-center gap-1.5 ${
-                        isActive ? 'bg-[#a8c7fa]/10 text-[#a8c7fa]' : 'text-[#9aa0a6]'
+                        isActive ? 'bg-[#004a77] text-[#c2e7ff]' : 'text-[#9aa0a6]'
                       }`}
                     >
                       {isScreen ? (
@@ -342,7 +342,7 @@ export const LiveMetricsSummary = ({
 
   return (
     <section
-      aria-label="Indicadores ao vivo da turma"
+      aria-label="Indicadores ao vivo da sala"
       className="bg-[#1a1a1e] border border-white/10 rounded-3xl p-4 space-y-3"
     >
       <div className="grid grid-cols-3 gap-2.5">
@@ -373,9 +373,9 @@ export const LiveMetricsSummary = ({
         <button
           type="button"
           onClick={onOpenAudienceModal}
-          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-[#202025] hover:bg-[#2a2a30] border border-[#a8c7fa]/35 transition-m3 cursor-pointer active:scale-[0.98]"
+          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-[#202124] hover:bg-[#28292c] border border-white/10 transition-m3 cursor-pointer active:scale-[0.98]"
         >
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
             <Trophy className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -383,7 +383,7 @@ export const LiveMetricsSummary = ({
               Ranking &amp; Métricas
             </span>
             <span className="block text-[11px] font-mono text-[#a8c7fa] truncate">
-              {totalUnique} aluno(s) na aula
+              {totalUnique} participante(s) na sessão
             </span>
           </div>
         </button>
@@ -398,15 +398,15 @@ export const LiveMetricsSummary = ({
           }
           className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border transition-m3 cursor-pointer active:scale-[0.98] ${
             isRoomLocked
-              ? 'bg-[#f28b82]/15 hover:bg-[#f28b82]/20 border-[#f28b82]/35'
-              : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10'
+              ? 'bg-[#8c1d18] hover:bg-[#a52714] border-transparent text-[#f9dedc]'
+              : 'bg-[#202124] hover:bg-[#28292c] border-white/10'
           }`}
         >
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
               isRoomLocked
-                ? 'bg-[#f28b82]/20 text-[#f28b82]'
-                : 'bg-[#1a1a1e] text-[#9aa0a6]'
+                ? 'bg-[#601410] text-[#f9dedc]'
+                : 'bg-[#28292c] text-[#9aa0a6]'
             }`}
           >
             {isRoomLocked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
@@ -414,14 +414,14 @@ export const LiveMetricsSummary = ({
           <div className="min-w-0">
             <span
               className={`block text-xs font-semibold truncate ${
-                isRoomLocked ? 'text-[#f28b82]' : 'text-[#e3e3e3]'
+                isRoomLocked ? 'text-[#f9dedc]' : 'text-[#e3e3e3]'
               }`}
             >
               {isRoomLocked ? 'Sala Trancada' : 'Trancar Sala'}
             </span>
             <span
               className={`block text-[11px] truncate ${
-                isRoomLocked ? 'text-[#f28b82]/85' : 'text-[#9aa0a6]'
+                isRoomLocked ? 'text-[#f9dedc]' : 'text-[#9aa0a6]'
               }`}
             >
               {isRoomLocked ? 'Entradas bloqueadas' : 'Entradas abertas'}
@@ -449,7 +449,7 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="bg-[#202025] hover:bg-[#2a2a30] border border-white/10 rounded-2xl p-3 flex flex-col gap-1 text-left transition-m3 cursor-pointer active:scale-[0.98]"
+    className="bg-[#202124] hover:bg-[#28292c] border border-white/10 rounded-2xl p-3 flex flex-col gap-1 text-left transition-m3 cursor-pointer active:scale-[0.98]"
   >
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#9aa0a6]">
       <span style={{ color }}>{icon}</span>
@@ -466,29 +466,25 @@ type AudienceSortMode = 'ranking' | 'away-first'
 const getRankBadgeStyle = (rank: number) => {
   if (rank === 1) {
     return {
-      background: 'rgba(249, 171, 0, 0.2)',
-      border: '1px solid rgba(249, 171, 0, 0.4)',
-      color: 'var(--vs-hand)',
+      background: '#332b14',
+      color: '#fdd663',
     }
   }
   if (rank === 2) {
     return {
-      background: 'rgba(168, 199, 250, 0.18)',
-      border: '1px solid rgba(168, 199, 250, 0.35)',
-      color: 'var(--vs-primary)',
+      background: '#004a77',
+      color: '#c2e7ff',
     }
   }
   if (rank === 3) {
     return {
-      background: 'rgba(70, 211, 120, 0.16)',
-      border: '1px solid rgba(70, 211, 120, 0.32)',
-      color: 'var(--vs-live)',
+      background: '#28292c',
+      color: '#46d378',
     }
   }
   return {
-    background: 'rgba(255, 255, 255, 0.06)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    color: 'var(--vs-text-secondary)',
+    background: '#28292c',
+    color: '#9aa0a6',
   }
 }
 
@@ -511,24 +507,18 @@ const ViewerRow = memo(
     const statusBadge = isOffline
       ? {
           label: 'Desconectado',
-          background: 'rgba(242, 139, 130, 0.12)',
-          border: '1px solid rgba(242, 139, 130, 0.28)',
-          color: 'var(--vs-danger)',
+          iconColor: 'var(--vs-danger)',
           icon: <EyeOff className="w-3.5 h-3.5" />,
         }
       : isViewing
         ? {
             label: 'Assistindo',
-            background: 'rgba(70, 211, 120, 0.14)',
-            border: '1px solid rgba(70, 211, 120, 0.3)',
-            color: 'var(--vs-live)',
+            iconColor: 'var(--vs-live)',
             icon: <Eye className="w-3.5 h-3.5" />,
           }
         : {
             label: 'Fora da tela',
-            background: 'rgba(249, 171, 0, 0.14)',
-            border: '1px solid rgba(249, 171, 0, 0.3)',
-            color: 'var(--vs-hand)',
+            iconColor: '#fdd663',
             icon: <EyeOff className="w-3.5 h-3.5" />,
           }
 
@@ -540,7 +530,7 @@ const ViewerRow = memo(
           : 'var(--vs-danger)'
 
     return (
-      <div className="rounded-2xl px-4 py-3 space-y-2.5 bg-[#202025] border border-white/10">
+      <div className="rounded-2xl px-4 py-3 space-y-2.5 bg-[#202124] border border-white/10">
         {/* Linha 1: Posição, Identidade, Status e Ação Remover */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -557,7 +547,7 @@ const ViewerRow = memo(
                   {viewer.name}
                 </span>
                 {viewer.handRaisedAt != null && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[#f9ab00]/15 text-[#f9ab00]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[#332b14] text-[#fdd663]">
                     <Hand className="w-3 h-3" />
                     Mão levantada
                   </span>
@@ -571,15 +561,8 @@ const ViewerRow = memo(
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
-              style={{
-                background: statusBadge.background,
-                border: statusBadge.border,
-                color: statusBadge.color,
-              }}
-            >
-              {statusBadge.icon}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#28292c] text-[#e3e3e3]">
+              <span style={{ color: statusBadge.iconColor }}>{statusBadge.icon}</span>
               <span>{statusBadge.label}</span>
             </div>
 
@@ -588,7 +571,7 @@ const ViewerRow = memo(
               onClick={() => onKickViewer(viewer.enrollment)}
               title={`Remover ${viewer.name} da sala`}
               aria-label={`Remover ${viewer.name}`}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#f28b82]/15 border border-[#f28b82]/30 text-[#f28b82] transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] transition-m3 cursor-pointer active:scale-95"
             >
               <UserX className="w-3 h-3" />
               <span>Remover</span>
@@ -753,7 +736,7 @@ export const AudienceModal = memo(
           {/* Cabeçalho */}
           <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-white/10">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
                 <Users className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -772,8 +755,8 @@ export const AudienceModal = memo(
                 onClick={() => onSetRoomLocked(!roomLocked)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer active:scale-95 border ${
                   roomLocked
-                    ? 'bg-[#f28b82]/15 border-[#f28b82]/35 text-[#f28b82]'
-                    : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10 text-[#e3e3e3]'
+                    ? 'bg-[#8c1d18] hover:bg-[#a52714] border-transparent text-[#f9dedc]'
+                    : 'bg-[#28292c] hover:bg-[#35363a] border-white/10 text-[#e3e3e3]'
                 }`}
               >
                 {roomLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
@@ -783,7 +766,7 @@ export const AudienceModal = memo(
               <button
                 type="button"
                 aria-label="Fechar audiência"
-                className="p-1.5 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
                 onClick={onClose}
               >
                 <X className="w-4 h-4" />
@@ -794,20 +777,21 @@ export const AudienceModal = memo(
           {/* Resumo + Busca + Ordenação */}
           <div className="px-6 py-3 space-y-3 shrink-0 border-b border-white/10">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10 text-[#9aa0a6]">
+              <span className="px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
                 Conectados: <strong className="text-[#a8c7fa] font-mono">{connectedCount}</strong>
               </span>
-              <span className="px-3 py-1 rounded-full font-medium bg-[#46d378]/15 border border-[#46d378]/30 text-[#46d378]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#46d378]" />
                 Assistindo: <strong className="font-mono">{activeViewersCount}</strong>
               </span>
-              <span className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10 text-[#9aa0a6]">
+              <span className="px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
                 Únicos:{' '}
                 <strong className="text-[#e3e3e3] font-mono">
                   {totalUniqueCount ?? viewers.length}
                 </strong>
               </span>
               <span
-                className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10"
+                className="px-3 py-1 rounded-full font-medium bg-[#28292c]"
                 style={{ color: getAttentionColor(attentionRate, connectedCount > 0) }}
               >
                 Atenção: <strong className="font-mono">{attentionRate}%</strong>
@@ -822,7 +806,7 @@ export const AudienceModal = memo(
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar por nome ou matrícula..."
-                  aria-label="Buscar aluno por nome ou matrícula"
+                  aria-label="Buscar participante por nome ou matrícula"
                   className="vs-input pl-8 pr-8 py-1.5 text-xs"
                 />
                 {searchQuery && (
@@ -830,20 +814,20 @@ export const AudienceModal = memo(
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Limpar busca"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center p-1 rounded-full shrink-0 bg-[#202025] border border-white/10">
+              <div className="flex items-center p-1 rounded-full shrink-0 bg-[#202124]">
                 <button
                   type="button"
                   onClick={() => setSortMode('ranking')}
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'ranking'
-                      ? 'bg-[#a8c7fa] text-[#062e6f]'
+                      ? 'bg-[#004a77] text-[#c2e7ff]'
                       : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
                   }`}
                 >
@@ -854,7 +838,7 @@ export const AudienceModal = memo(
                   onClick={() => setSortMode('away-first')}
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'away-first'
-                      ? 'bg-[#f9ab00]/20 text-[#f9ab00]'
+                      ? 'bg-[#004a77] text-[#c2e7ff]'
                       : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
                   }`}
                 >
@@ -864,13 +848,13 @@ export const AudienceModal = memo(
             </div>
           </div>
 
-          {/* Lista de alunos */}
+          {/* Lista de participantes */}
           <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-2.5">
             {visibleViewers.length === 0 ? (
-              <div className="rounded-2xl px-4 py-8 text-center text-xs bg-[#202025] border border-white/10 text-[#9aa0a6]">
+              <div className="rounded-2xl px-4 py-8 text-center text-xs bg-[#202124] border border-white/10 text-[#9aa0a6]">
                 {viewers.length === 0
-                  ? 'Nenhum aluno registrado na aula até o momento.'
-                  : 'Nenhum aluno encontrado para o filtro informado.'}
+                  ? 'Nenhum participante registrado na sessão até o momento.'
+                  : 'Nenhum participante encontrado para o filtro informado.'}
               </div>
             ) : (
               visibleViewers.map(({ viewer, rank, watchPct }) => (

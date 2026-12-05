@@ -56,14 +56,14 @@ export const SourceSelectionGrid = ({
     <div className="animate-fade-up space-y-3.5">
       {/* Barra de filtro Telas / Janelas estilo LanView */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#202025] border border-white/10">
+        <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#202124]">
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-m3 cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'all'
-                ? 'bg-[#a8c7fa] text-[#062e6f]'
-                : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30]'
+                ? 'bg-[#004a77] text-[#c2e7ff]'
+                : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
             }`}
           >
             Todas ({sources.length})
@@ -71,10 +71,10 @@ export const SourceSelectionGrid = ({
           <button
             type="button"
             onClick={() => setFilter('screen')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-m3 cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'screen'
-                ? 'bg-[#a8c7fa] text-[#062e6f]'
-                : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30]'
+                ? 'bg-[#004a77] text-[#c2e7ff]'
+                : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
             }`}
           >
             <Monitor className="w-3.5 h-3.5" />
@@ -83,10 +83,10 @@ export const SourceSelectionGrid = ({
           <button
             type="button"
             onClick={() => setFilter('window')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-m3 cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'window'
-                ? 'bg-[#a8c7fa] text-[#062e6f]'
-                : 'text-[#9aa0a6] hover:text-[#e3e3e3] hover:bg-[#2a2a30]'
+                ? 'bg-[#004a77] text-[#c2e7ff]'
+                : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
             }`}
           >
             <AppWindow className="w-3.5 h-3.5" />
@@ -100,7 +100,7 @@ export const SourceSelectionGrid = ({
             onClick={() => void handleRefresh()}
             disabled={isRefreshing}
             title="Atualizar lista de telas e janelas"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer disabled:opacity-60"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer disabled:opacity-60"
           >
             <RotateCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Atualizar fontes</span>
@@ -109,9 +109,9 @@ export const SourceSelectionGrid = ({
       </div>
 
       {screenAccess !== 'granted' ? (
-        <div className="bg-[#202025] border border-[#f28b82]/35 rounded-2xl p-5 space-y-4">
+        <div className="bg-[#202124] border border-white/10 rounded-2xl p-5 space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[#f28b82]/15 border border-[#f28b82]/30 text-[#f28b82]">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[#8c1d18] text-[#f9dedc]">
               <ShieldAlert className="w-4 h-4" />
             </div>
             <div className="space-y-1.5">
@@ -218,25 +218,25 @@ export const SourceSelectionGrid = ({
 
                 <div
                   className={`px-3 py-2 flex items-center gap-2 border-t border-white/10 ${
-                    isSelected ? 'bg-[#a8c7fa]/10' : 'bg-transparent'
+                    isSelected ? 'bg-[#004a77]' : 'bg-transparent'
                   }`}
                 >
                   {isScreen ? (
                     <Monitor
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        isSelected ? 'text-[#a8c7fa]' : 'text-[#9aa0a6]'
+                        isSelected ? 'text-[#c2e7ff]' : 'text-[#9aa0a6]'
                       }`}
                     />
                   ) : (
                     <AppWindow
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        isSelected ? 'text-[#a8c7fa]' : 'text-[#9aa0a6]'
+                        isSelected ? 'text-[#c2e7ff]' : 'text-[#9aa0a6]'
                       }`}
                     />
                   )}
                   <span
                     className={`text-xs font-medium truncate ${
-                      isSelected ? 'text-[#e3e3e3]' : 'text-[#9aa0a6] group-hover:text-[#e3e3e3]'
+                      isSelected ? 'text-[#c2e7ff]' : 'text-[#9aa0a6] group-hover:text-[#e3e3e3]'
                     }`}
                   >
                     {source.name}

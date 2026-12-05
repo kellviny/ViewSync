@@ -29,7 +29,7 @@ const ROOM_MODE_OPTIONS: { value: RoomMode; label: string; hint: string }[] = [
 
 const FPS_OPTIONS = [
   { value: 15, label: 'Econômica 15 FPS', hint: 'Slides e redes mais lentas' },
-  { value: 30, label: 'Equilibrada 30 FPS', hint: 'Padrão recomendado para aulas' },
+  { value: 30, label: 'Equilibrada 30 FPS', hint: 'Padrão recomendado para sessões' },
   { value: 60, label: 'Mais Fluida 60 FPS', hint: 'Vídeos e movimentos rápidos' },
 ]
 
@@ -146,7 +146,7 @@ export const SettingsModal = ({
         {/* Cabeçalho */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-[#a8c7fa]/15 border border-[#a8c7fa]/30 text-[#a8c7fa] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#004a77] text-[#c2e7ff] flex items-center justify-center shrink-0">
               <Settings className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -154,7 +154,7 @@ export const SettingsModal = ({
                 Configurações da Sala e Transmissão
               </h2>
               <p className="text-[11px] text-[#9aa0a6] truncate">
-                Personalize o acesso da turma, fluidez do vídeo, rede e entregas
+                Personalize o acesso da sala, fluidez do vídeo, rede e entregas
               </p>
             </div>
           </div>
@@ -163,7 +163,7 @@ export const SettingsModal = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar configurações"
-            className="p-2 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -172,7 +172,7 @@ export const SettingsModal = ({
         {/* Conteúdo rolável */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {isStreaming && (
-            <div className="px-3.5 py-2.5 rounded-2xl bg-[#f9ab00]/10 border border-[#f9ab00]/30 text-xs text-[#f9ab00]">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-[#332b14] text-xs text-[#fdd663]">
               Modo da sala, fluidez, senha e interface de rede ficam bloqueados enquanto a transmissão estiver ao vivo.
             </div>
           )}
@@ -195,12 +195,16 @@ export const SettingsModal = ({
                     onClick={() => setDraftRoomMode(opt.value)}
                     className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
-                        ? 'bg-[#a8c7fa]/15 border-[#a8c7fa] text-[#e3e3e3]'
-                        : 'bg-[#202025] border-white/10 text-[#9aa0a6] hover:bg-[#2a2a30] hover:text-[#e3e3e3]'
+                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
+                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
                     }`}
                   >
-                    <div className="text-xs font-semibold text-[#e3e3e3]">{opt.label}</div>
-                    <div className="text-[11px] text-[#9aa0a6] mt-0.5 leading-snug">{opt.hint}</div>
+                    <div className={`text-xs font-semibold ${active ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'}`}>
+                      {opt.label}
+                    </div>
+                    <div className={`text-[11px] mt-0.5 leading-snug ${active ? 'text-[#c2e7ff]/85' : 'text-[#9aa0a6]'}`}>
+                      {opt.hint}
+                    </div>
                   </button>
                 )
               })}
@@ -263,12 +267,16 @@ export const SettingsModal = ({
                     onClick={() => setDraftFps(opt.value)}
                     className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
-                        ? 'bg-[#a8c7fa]/15 border-[#a8c7fa] text-[#e3e3e3]'
-                        : 'bg-[#202025] border-white/10 text-[#9aa0a6] hover:bg-[#2a2a30] hover:text-[#e3e3e3]'
+                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
+                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
                     }`}
                   >
-                    <div className="text-xs font-semibold text-[#e3e3e3]">{opt.label}</div>
-                    <div className="text-[11px] text-[#9aa0a6] mt-0.5 leading-snug">{opt.hint}</div>
+                    <div className={`text-xs font-semibold ${active ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'}`}>
+                      {opt.label}
+                    </div>
+                    <div className={`text-[11px] mt-0.5 leading-snug ${active ? 'text-[#c2e7ff]/85' : 'text-[#9aa0a6]'}`}>
+                      {opt.hint}
+                    </div>
                   </button>
                 )
               })}
@@ -308,7 +316,7 @@ export const SettingsModal = ({
           </div>
 
           {/* Ocultar janela ao espelhar tela inteira */}
-          <div className="rounded-2xl p-3.5 bg-[#202025] border border-white/10 flex items-center justify-between gap-3">
+          <div className="rounded-2xl p-3.5 bg-[#202124] border border-white/10 flex items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <MonitorOff className="w-4 h-4 text-[#a8c7fa] shrink-0 mt-0.5" />
               <div className="min-w-0">
@@ -342,11 +350,11 @@ export const SettingsModal = ({
             </button>
           </div>
 
-          {/* Limite de entrega dos alunos */}
+          {/* Limite de entrega dos participantes */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2">
               <FolderUp className="w-3.5 h-3.5 text-[#a8c7fa]" />
-              <span>Limite de entrega dos alunos</span>
+              <span>Limite de entrega dos participantes</span>
             </label>
 
             <div className="grid grid-cols-4 gap-2">
@@ -359,8 +367,8 @@ export const SettingsModal = ({
                     onClick={() => setDraftMaxUploadSizeMb(mb)}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-semibold font-mono transition-m3 cursor-pointer ${
                       active
-                        ? 'bg-[#a8c7fa]/15 border-[#a8c7fa] text-[#a8c7fa]'
-                        : 'bg-[#202025] border-white/10 text-[#9aa0a6] hover:bg-[#2a2a30] hover:text-[#e3e3e3]'
+                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
+                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
                     }`}
                   >
                     {mb} MB
@@ -369,7 +377,7 @@ export const SettingsModal = ({
               })}
             </div>
             <p className="text-[11px] text-[#9aa0a6]">
-              Tamanho máximo permitido por arquivo enviado pelos alunos na aba Arquivos.
+              Tamanho máximo permitido por arquivo enviado pelos participantes na aba Arquivos.
             </p>
           </div>
         </div>
@@ -379,7 +387,7 @@ export const SettingsModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-full bg-[#202025] hover:bg-[#2a2a30] border border-white/10 text-[#e3e3e3] text-xs font-medium transition-m3 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] text-xs font-medium transition-m3 cursor-pointer"
           >
             Cancelar
           </button>

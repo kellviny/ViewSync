@@ -36,7 +36,7 @@ export const formatDateTime = (timestamp?: number | null): string => {
   })
 }
 
-/** Formata a última saída do aluno, indicando quando permaneceu até o encerramento. */
+/** Formata a última saída do participante, indicando quando permaneceu até o encerramento. */
 export const formatLastLeftAt = (
   lastLeftAt?: number | null,
   hasJoined?: boolean
@@ -66,7 +66,7 @@ export const getReportViewerWatchPercentage = (
   return 0
 }
 
-/** Calcula ou lê a taxa de atenção média da aula (%). */
+/** Calcula ou lê a taxa de atenção média da sessão (%). */
 export const computeReportAttentionRate = (report: StreamReport): number => {
   if (typeof report.attentionRate === 'number' && Number.isFinite(report.attentionRate)) {
     return clampPercentage(report.attentionRate)
@@ -105,7 +105,7 @@ const escapeCsvCell = (raw: string | number): string => {
 
 export const sanitizeExportFilename = (
   rawName?: string | null,
-  fallback = 'Relatorio_Aula'
+  fallback = 'Relatorio_Sessao'
 ): string => {
   const cleaned = (rawName ?? '')
     .trim()
@@ -178,7 +178,7 @@ export const buildReportTxt = (report: StreamReport, title?: string | null): str
     `Duração Total: ${formatDuration(report.durationMs)}`,
     `Tempo Médio Assistido: ${formatDuration(report.averageTimeMs)}`,
     `Taxa de Atenção Média: ${attentionRate}%`,
-    `Total de Alunos Únicos: ${uniqueCount}`,
+    `Total de Participantes Únicos: ${uniqueCount}`,
     '',
     'DESTAQUES:',
     `- Maior tempo: ${
@@ -196,7 +196,7 @@ export const buildReportTxt = (report: StreamReport, title?: string | null): str
   ]
 
   if (rankedViewers.length === 0) {
-    summaryLines.push('Nenhum aluno registrado nesta aula.')
+    summaryLines.push('Nenhum participante registrado nesta sessão.')
   } else {
     rankedViewers.forEach((viewer, index) => {
       const watchPct = getReportViewerWatchPercentage(viewer, report.durationMs)
@@ -229,14 +229,14 @@ const triggerBlobDownload = (content: string, mimeType: string, filename: string
   URL.revokeObjectURL(url)
 }
 
-/** Baixa o relatório completo da aula em formato .CSV compatível com Excel. */
+/** Baixa o relatório completo da sessão em formato .CSV compatível com Excel. */
 export const downloadReportCsv = (report: StreamReport, titleOrFilename?: string | null): void => {
   const safeName = sanitizeExportFilename(titleOrFilename)
   const csv = buildReportCsv(report)
   triggerBlobDownload(csv, 'text/csv;charset=utf-8;', `${safeName}.csv`)
 }
 
-/** Baixa o relatório completo da aula em formato .TXT formatado. */
+/** Baixa o relatório completo da sessão em formato .TXT formatado. */
 export const downloadReportTxt = (report: StreamReport, titleOrFilename?: string | null): void => {
   const safeName = sanitizeExportFilename(titleOrFilename)
   const txt = buildReportTxt(report, titleOrFilename)
