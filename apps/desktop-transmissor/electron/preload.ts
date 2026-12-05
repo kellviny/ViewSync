@@ -20,6 +20,14 @@ contextBridge.exposeInMainWorld('mirrorAPI', {
     return () => ipcRenderer.removeListener('update:status', wrappedListener)
   },
   pickFiles: () => ipcRenderer.invoke('files:pick'),
+  statFiles: (
+    filePaths: string[]
+  ): Promise<Array<{ filePath: string; name: string; size: number }>> =>
+    ipcRenderer.invoke('files:stat', filePaths),
+  minimizeWindow: (): Promise<void> => ipcRenderer.invoke('window:minimize'),
+  setContentProtection: (enabled: boolean): Promise<boolean> =>
+    ipcRenderer.invoke('set-content-protection', enabled),
+  openUploadsFolder: (): Promise<string> => ipcRenderer.invoke('uploads:open-folder'),
   saveLessonHistory: (report: StreamReport, title?: string): Promise<LessonHistoryEntry> =>
     ipcRenderer.invoke('history:save', report, title),
   listLessonHistory: (): Promise<LessonHistoryEntry[]> => ipcRenderer.invoke('history:list'),

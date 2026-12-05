@@ -1,6 +1,8 @@
 import express from 'express'
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { Server, type Socket } from 'socket.io'
 import {
@@ -12,6 +14,7 @@ import {
   RESOURCES_PATH,
   RTC_MAX_PORT,
   RTC_MIN_PORT,
+  UPLOADS_DIR,
 } from './signaling/config'
 import { FileShareManager } from './signaling/FileShareManager'
 import { MdnsAnnouncer } from './signaling/mdns'
@@ -32,12 +35,96 @@ import type {
   ProducePayload,
   ResumePayload,
   SharedFile,
+  StudentUpload,
   ViewerJoinPayload,
 } from './signaling/types'
 
 const ENROLLMENT_PATTERN = /^(\d{4})(\d{3})([A-Z]{4})(\d{4})$/
 const SUSPICIOUS_NAME_PATTERN = /\b(teste|test|asdf|qwerty|admin|usuario|nome|zoado)\b/i
 const MAX_CHAT_MESSAGE_LENGTH = 1000
+const MAX_STUDENT_UPLOADS_PER_SESSION = 10
+const DANGEROUS_UPLOAD_EXTENSIONS = new Set([
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.ps1',
+  '.vbs',
+  '.msi',
+  '.scr',
+  '.com',
+  '.dll',
+  '.sh',
+  '.jar',
+  '.pif',
+  '.reg',
+  '.hta',
+  '.js',
+  '.wsf',
+])
+
+const getHeaderValue = (req: express.Request, name: string): string => {
+  const value = req.headers[name.toLowerCase()]
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value[0] ?? ''
+  return ''
+}
+
+const safeDecodeHeader = (value: string): string => {
+  if (!value) return ''
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+const sanitizeUploadFileName = (rawName: string): string =>
+  rawName
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/\.\./g, '')
+    .replace(/^[/\\]+/, '')
+    .replace(/[/\\]/g, '_')
+    .replace(/[<>:"|?*]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[. ]+/, '')
+    .replace(/[. ]+$/, '')
+
+const sanitizePersonNameForFile = (name: string): string => {
+  const cleaned = name
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/\.\./g, '')
+    .replace(/[/\\<>:"|?*]/g, '_')
+    .trim()
+    .replace(/\s+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return cleaned || 'Aluno'
+}
+
+const formatLocalDateFolder = (date = new Date()): string => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const resolveUniqueUploadPath = (targetDir: string, baseFileName: string): string => {
+  const initialPath = path.join(targetDir, baseFileName)
+  if (!fs.existsSync(initialPath)) {
+    return initialPath
+  }
+
+  const ext = path.extname(baseFileName)
+  const stem = ext ? baseFileName.slice(0, -ext.length) : baseFileName
+  const shortTimestamp = Date.now().toString(36)
+  let candidate = path.join(targetDir, `${stem}_${shortTimestamp}${ext}`)
+  let counter = 1
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(targetDir, `${stem}_${shortTimestamp}_${counter}${ext}`)
+    counter += 1
+  }
+  return candidate
+}
 
 const normalizeName = (name: string): string => name.replace(/\s+/g, ' ').trim()
 
@@ -168,6 +255,15 @@ const startServer = async () => {
     }
   }
 
+  const emitUploadsUpdate = () => {
+    const uploads = roomSessionState.getStudentUploads()
+    for (const clientSocket of io.sockets.sockets.values()) {
+      if (canModerate(clientSocket)) {
+        clientSocket.emit('uploads:update', uploads)
+      }
+    }
+  }
+
   // Rotas de arquivos devem ser registradas antes do fallback estático/wildcard ('*')
   expressApp.get('/api/files', (_req, res) => {
     const enabled = roomSessionState.getFilesEnabled()
@@ -231,6 +327,242 @@ const startServer = async () => {
       }
     })
     stream.pipe(res)
+  })
+
+  const pendingUploadsByEnrollment = new Map<string, number>()
+
+  expressApp.options('/api/student-upload', (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, x-enrollment, x-student-name, x-file-name'
+    )
+    res.status(204).end()
+  })
+
+  expressApp.post('/api/student-upload', (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, x-enrollment, x-student-name, x-file-name'
+    )
+
+    if (!roomSessionState.isStudentUploadsEnabled()) {
+      res.status(403).json({ error: 'O envio de arquivos pelos alunos está desativado.' })
+      return
+    }
+
+    const enrollment = getHeaderValue(req, 'x-enrollment').trim().toUpperCase()
+    const rawStudentName = safeDecodeHeader(getHeaderValue(req, 'x-student-name'))
+    const rawFileName = safeDecodeHeader(getHeaderValue(req, 'x-file-name'))
+
+    if (
+      !enrollment ||
+      !roomSessionState.hasKnownViewer(enrollment) ||
+      roomSessionState.isViewerKicked(enrollment)
+    ) {
+      res.status(401).json({ error: 'Aluno não autenticado na sala.' })
+      return
+    }
+
+    const knownViewer = roomSessionState.getKnownViewer(enrollment)
+    const studentName = normalizeName(rawStudentName) || knownViewer?.name || enrollment
+
+    const currentCount =
+      roomSessionState.getUploadCountForEnrollment(enrollment) +
+      (pendingUploadsByEnrollment.get(enrollment) ?? 0)
+    if (currentCount >= MAX_STUDENT_UPLOADS_PER_SESSION) {
+      res.status(429).json({
+        error: `Limite de ${MAX_STUDENT_UPLOADS_PER_SESSION} entregas por aluno atingido nesta sessão.`,
+      })
+      return
+    }
+
+    const cleanedInputName = rawFileName
+      .replace(/[\x00-\x1f\x7f]/g, '')
+      .trim()
+      .replace(/[. ]+$/, '')
+    const rawExt = path.extname(cleanedInputName).toLowerCase()
+    if (DANGEROUS_UPLOAD_EXTENSIONS.has(rawExt)) {
+      res.status(400).json({ error: `Extensão de arquivo não permitida (${rawExt}).` })
+      return
+    }
+
+    const sanitizedFileName = sanitizeUploadFileName(cleanedInputName)
+    if (!sanitizedFileName) {
+      res.status(400).json({ error: 'Nome de arquivo inválido.' })
+      return
+    }
+
+    const sanitizedExt = path.extname(sanitizedFileName).toLowerCase()
+    if (DANGEROUS_UPLOAD_EXTENSIONS.has(sanitizedExt)) {
+      res.status(400).json({ error: `Extensão de arquivo não permitida (${sanitizedExt}).` })
+      return
+    }
+
+    const maxMb = roomSessionState.getMaxUploadSizeMb()
+    const maxBytes = maxMb * 1024 * 1024
+    const contentLengthHeader = getHeaderValue(req, 'content-length')
+    if (contentLengthHeader) {
+      const declaredLength = Number(contentLengthHeader)
+      if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+        res.setHeader('Connection', 'close')
+        res.status(413).json({ error: `Arquivo excede o limite de ${maxMb} MB` })
+        return
+      }
+    }
+
+    const uploadsBaseDir =
+      UPLOADS_DIR || path.join(os.homedir(), 'Documents', 'ViewSync', 'Entregas')
+    const targetDir = path.join(uploadsBaseDir, formatLocalDateFolder())
+
+    try {
+      fs.mkdirSync(targetDir, { recursive: true })
+    } catch (err) {
+      console.error('[StudentUpload] Erro ao criar diretório de entregas:', err)
+      res.status(500).json({ error: 'Não foi possível preparar a pasta de entregas.' })
+      return
+    }
+
+    const safeEnrollment = enrollment.replace(/[^A-Z0-9_-]/g, '_') || 'ALUNO'
+    const safeStudentName = sanitizePersonNameForFile(studentName)
+    const composedName = `${safeEnrollment}_${safeStudentName}_${sanitizedFileName}`
+    const targetPath = resolveUniqueUploadPath(targetDir, composedName)
+
+    pendingUploadsByEnrollment.set(
+      enrollment,
+      (pendingUploadsByEnrollment.get(enrollment) ?? 0) + 1
+    )
+
+    let settled = false
+    let requestEnded = false
+    let receivedBytes = 0
+    const writeStream = fs.createWriteStream(targetPath, { flags: 'wx' })
+
+    const releasePending = () => {
+      const next = (pendingUploadsByEnrollment.get(enrollment) ?? 1) - 1
+      if (next <= 0) {
+        pendingUploadsByEnrollment.delete(enrollment)
+      } else {
+        pendingUploadsByEnrollment.set(enrollment, next)
+      }
+    }
+
+    const cleanupPartialFile = () => {
+      try {
+        if (fs.existsSync(targetPath)) {
+          fs.unlinkSync(targetPath)
+        }
+      } catch {
+        /* noop */
+      }
+    }
+
+    const detachRequestListeners = () => {
+      req.off('data', onData)
+      req.off('end', onEnd)
+      req.off('aborted', onReqAborted)
+      req.off('close', onReqClose)
+    }
+
+    const failUpload = (statusCode?: number, errorMsg?: string) => {
+      if (settled) return
+      settled = true
+      detachRequestListeners()
+      releasePending()
+
+      const finalizeFailure = () => {
+        cleanupPartialFile()
+        if (statusCode && errorMsg && !res.headersSent) {
+          if (statusCode === 413) {
+            res.setHeader('Connection', 'close')
+          }
+          res.status(statusCode).json({ error: errorMsg })
+        }
+      }
+
+      if (writeStream.closed) {
+        finalizeFailure()
+        return
+      }
+
+      writeStream.once('close', finalizeFailure)
+      writeStream.destroy()
+    }
+
+    const onData = (chunk: Buffer) => {
+      if (settled) return
+      receivedBytes += chunk.length
+      if (receivedBytes > maxBytes) {
+        failUpload(413, `Arquivo excede o limite de ${maxMb} MB`)
+        return
+      }
+      if (!writeStream.write(chunk)) {
+        req.pause()
+      }
+    }
+
+    const onEnd = () => {
+      if (settled) return
+      requestEnded = true
+      writeStream.end()
+    }
+
+    const onReqError = () => {
+      failUpload(400, 'Erro ao receber dados do arquivo.')
+    }
+
+    const onReqAborted = () => {
+      failUpload()
+    }
+
+    const onReqClose = () => {
+      if (!requestEnded && !settled) {
+        failUpload()
+      }
+    }
+
+    writeStream.on('drain', () => {
+      if (!settled) req.resume()
+    })
+
+    writeStream.on('error', (err) => {
+      console.error('[StudentUpload] Erro ao gravar entrega:', err)
+      failUpload(500, 'Erro ao salvar o arquivo no servidor.')
+    })
+
+    writeStream.on('finish', () => {
+      if (settled || !requestEnded) return
+      settled = true
+      detachRequestListeners()
+      releasePending()
+
+      const upload: StudentUpload = {
+        id: randomUUID(),
+        enrollment,
+        studentName,
+        fileName: sanitizedFileName,
+        savedPath: targetPath,
+        size: receivedBytes,
+        uploadedAt: Date.now(),
+      }
+
+      roomSessionState.addStudentUpload(upload)
+      roomSessionState.recordInteraction(enrollment)
+      emitUploadsUpdate()
+      broadcastState()
+
+      if (!res.headersSent) {
+        res.status(200).json({ ok: true, upload })
+      }
+    })
+
+    req.on('data', onData)
+    req.on('end', onEnd)
+    req.on('error', onReqError)
+    req.on('aborted', onReqAborted)
+    req.on('close', onReqClose)
   })
 
   if (IS_PACKAGED) {
@@ -342,6 +674,7 @@ const startServer = async () => {
       if (canActAsHost(socket)) {
         socket.emit('chat:history', roomSessionState.getAllMessages())
         socket.emit('files:update', buildFilesPayloadForSocket(socket))
+        socket.emit('uploads:update', roomSessionState.getStudentUploads())
       }
     })
 
@@ -352,6 +685,7 @@ const startServer = async () => {
       }
       socket.emit('chat:history', roomSessionState.getAllMessages())
       socket.emit('files:update', buildFilesPayloadForSocket(socket))
+      socket.emit('uploads:update', roomSessionState.getStudentUploads())
       broadcastState()
     })
 
@@ -365,6 +699,7 @@ const startServer = async () => {
         // resetRoom() gera um adminToken novo: sem reemitir, o host ficaria
         // com o token antigo (ou nenhum) até reconectar.
         io.emit('server:info', buildServerInfo())
+        socket.emit('uploads:update', roomSessionState.getStudentUploads())
         broadcastFilesUpdate()
         broadcastState()
       }
@@ -419,16 +754,19 @@ const startServer = async () => {
         roomSessionState.registerAdminSocket(socket.id)
         const messages = roomSessionState.getAllMessages()
         const filesPayload = buildFilesPayloadForSocket(socket)
+        const uploads = roomSessionState.getStudentUploads()
         if (typeof callback === 'function') {
           callback({
             success: true,
             state: roomSessionState.buildPublicState(),
             messages,
             files: filesPayload,
+            uploads,
           })
         }
         socket.emit('chat:history', messages)
         socket.emit('files:update', filesPayload)
+        socket.emit('uploads:update', uploads)
       } else if (typeof callback === 'function') {
         callback({ success: false, error: 'Token inválido ou sala não iniciada.' })
       }
@@ -700,6 +1038,26 @@ const startServer = async () => {
       if (typeof enabled !== 'boolean') return
       roomSessionState.setFilesEnabled(enabled)
       broadcastFilesUpdate()
+      broadcastState()
+    })
+
+    // ── Entregas de Arquivos dos Alunos (Host ou Admin autenticado) ──
+    socket.on(
+      'host:set_student_uploads_enabled',
+      (payload: { enabled?: boolean } | boolean) => {
+        if (!canModerate(socket)) return
+        const enabled = typeof payload === 'boolean' ? payload : payload?.enabled
+        if (typeof enabled !== 'boolean') return
+        roomSessionState.setStudentUploadsEnabled(enabled)
+        broadcastState()
+      }
+    )
+
+    socket.on('host:set_max_upload_size', (payload: { maxMb?: number } | number) => {
+      if (!canModerate(socket)) return
+      const maxMb = typeof payload === 'number' ? payload : payload?.maxMb
+      if (typeof maxMb !== 'number' || !Number.isFinite(maxMb)) return
+      roomSessionState.setMaxUploadSizeMb(maxMb)
       broadcastState()
     })
 

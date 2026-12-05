@@ -8,6 +8,7 @@ import type {
   StreamConfig,
   StreamReport,
   StreamReportViewer,
+  StudentUpload,
   ViewerJoinPayload,
   ViewerPresence,
 } from './types'
@@ -58,6 +59,10 @@ export class RoomSessionState {
   private chatMode: ChatMode = 'all'
   private chatPaused = false
   private filesEnabled = true
+  private studentUploadsEnabled = false
+  private maxUploadSizeMb = 10
+  private studentUploads: StudentUpload[] = []
+  private uploadCountByEnrollment = new Map<string, number>()
   private messages: ChatMessage[] = []
   private pinnedMessageId: string | null = null
   private adminSockets = new Set<string>()
@@ -124,6 +129,44 @@ export class RoomSessionState {
 
   public getFilesEnabled(): boolean {
     return this.filesEnabled
+  }
+
+  public setStudentUploadsEnabled(enabled: boolean): void {
+    this.studentUploadsEnabled = Boolean(enabled)
+  }
+
+  public isStudentUploadsEnabled(): boolean {
+    return this.studentUploadsEnabled
+  }
+
+  public setMaxUploadSizeMb(mb: number): void {
+    if (typeof mb !== 'number' || !Number.isFinite(mb)) return
+    if (mb >= 1 && mb <= 100) {
+      this.maxUploadSizeMb = mb
+    }
+  }
+
+  public getMaxUploadSizeMb(): number {
+    return this.maxUploadSizeMb
+  }
+
+  public addStudentUpload(upload: StudentUpload): void {
+    this.studentUploads.push(upload)
+    const key = upload.enrollment.trim().toUpperCase()
+    this.uploadCountByEnrollment.set(key, (this.uploadCountByEnrollment.get(key) ?? 0) + 1)
+  }
+
+  public getStudentUploads(): StudentUpload[] {
+    return [...this.studentUploads]
+  }
+
+  public getUploadCountForEnrollment(enrollment: string): number {
+    const key = enrollment.trim().toUpperCase()
+    return this.uploadCountByEnrollment.get(key) ?? 0
+  }
+
+  public getKnownViewer(enrollment: string): { enrollment: string; name: string } | null {
+    return this.knownViewers.get(enrollment) ?? null
   }
 
   public setRoomLocked(locked: boolean): void {
@@ -574,6 +617,8 @@ export class RoomSessionState {
       chatMode: this.chatMode,
       chatPaused: this.chatPaused,
       filesEnabled: this.filesEnabled,
+      studentUploadsEnabled: this.studentUploadsEnabled,
+      maxUploadSizeMb: this.maxUploadSizeMb,
       pinnedMessage,
       config: this.roomState.config,
       hostId: this.currentHostId,
@@ -677,6 +722,9 @@ export class RoomSessionState {
     this.pinnedMessageId = null
     this.adminSockets.clear()
     this.chatPaused = false
+    this.studentUploadsEnabled = false
+    this.studentUploads = []
+    this.uploadCountByEnrollment.clear()
     this.enrollmentMetrics.clear()
     this.streamStartTime = null
   }

@@ -1,5 +1,7 @@
 import type { StreamReport } from '@mirror/shared-types'
-import { BrowserWindow, desktopCapturer, dialog, ipcMain } from 'electron'
+import { BrowserWindow, desktopCapturer, dialog, ipcMain, shell } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
 import {
   deleteLessonHistory,
   listLessonHistory,
@@ -7,6 +9,7 @@ import {
   saveLessonHistory,
 } from './lessonHistory'
 import { getScreenAccessStatus, requestScreenAccess, restartApp } from './macPermissions'
+import { resolveWritableUploadsDir } from './uploadsDir'
 
 export const registerIpcHandlers = (getServerPort?: () => number): void => {
   ipcMain.removeHandler('get-desktop-sources')
@@ -17,6 +20,9 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
   ipcMain.removeHandler('restart-app')
   ipcMain.removeHandler('get-server-port')
   ipcMain.removeHandler('files:pick')
+  ipcMain.removeHandler('files:stat')
+  ipcMain.removeHandler('window:minimize')
+  ipcMain.removeHandler('uploads:open-folder')
   ipcMain.removeHandler('history:save')
   ipcMain.removeHandler('history:list')
   ipcMain.removeHandler('history:delete')
@@ -95,6 +101,39 @@ export const registerIpcHandlers = (getServerPort?: () => number): void => {
       : await dialog.showOpenDialog(options)
 
     return result.canceled ? [] : result.filePaths
+  })
+
+  ipcMain.handle('files:stat', (_event, filePaths: unknown) => {
+    if (!Array.isArray(filePaths)) return []
+
+    const results: Array<{ filePath: string; name: string; size: number }> = []
+    for (const filePath of filePaths) {
+      if (typeof filePath !== 'string' || !filePath.trim()) continue
+      try {
+        const stats = fs.statSync(filePath)
+        if (!stats.isFile()) continue
+        results.push({
+          filePath,
+          name: path.basename(filePath),
+          size: stats.size,
+        })
+      } catch {
+        // Ignora caminhos inexistentes ou sem permissão de leitura
+      }
+    }
+    return results
+  })
+
+  ipcMain.handle('window:minimize', () => {
+    const targetWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    if (targetWindow && !targetWindow.isDestroyed()) {
+      targetWindow.minimize()
+    }
+  })
+
+  ipcMain.handle('uploads:open-folder', () => {
+    const dir = resolveWritableUploadsDir()
+    return shell.openPath(dir)
   })
 
   ipcMain.handle('history:save', (_event, report: StreamReport, title?: string) => {

@@ -44,6 +44,12 @@ declare global {
       openReleasePage?: (url?: string) => Promise<void>
       onUpdateStatus?: (callback: (status: UpdateStatus) => void) => () => void
       pickFiles: () => Promise<string[]>
+      statFiles: (
+        filePaths: string[]
+      ) => Promise<Array<{ filePath: string; name: string; size: number }>>
+      minimizeWindow: () => Promise<void>
+      setContentProtection: (enabled: boolean) => Promise<boolean>
+      openUploadsFolder: () => Promise<string>
       saveLessonHistory: (report: StreamReport, title?: string) => Promise<LessonHistoryEntry>
       listLessonHistory: () => Promise<LessonHistoryEntry[]>
       deleteLessonHistory: (id: string) => Promise<boolean>
