@@ -1,9 +1,14 @@
-import type { RoomState } from '../../domain/models/RoomState'
+import type { ChatMessage, RoomState, SharedFile } from '../../domain/models/RoomState'
 import type { ServerInfo } from '../../domain/models/ServerInfo'
 
 export type ViewerIdentity = {
   enrollment: string
   name: string
+}
+
+export type FilesUpdatePayload = {
+  files: SharedFile[]
+  enabled?: boolean
 }
 
 export type SignalingPort = {
@@ -26,6 +31,12 @@ export type SignalingPort = {
   /** Escuta informações do servidor/transmissor. */
   onServerInfo: (cb: (info: ServerInfo) => void) => () => void
 
+  /** Eventos de chat e arquivos em tempo real. */
+  onChatHistory: (cb: (messages: ChatMessage[]) => void) => () => void
+  onChatMessage: (cb: (message: ChatMessage) => void) => () => void
+  onChatCleared: (cb: () => void) => () => void
+  onFilesUpdate: (cb: (payload: FilesUpdatePayload) => void) => () => void
+
   /** Tenta entrar na sala com uma senha. */
   joinRoom: (password: string, identity: ViewerIdentity) => void
 
@@ -34,6 +45,18 @@ export type SignalingPort = {
 
   /** Notifica o servidor sobre mudança de visibilidade da aba. */
   reportVisibility: (isVisible: boolean) => void
+
+  /** Envia mensagem no chat (pública ou privada para o professor). */
+  sendChatMessage: (text: string, recipient?: string) => void
+
+  /** Alterna o estado da mão levantada do aluno. */
+  toggleHand: (onAck?: (raised: boolean) => void) => void
+
+  /** Retorna a origem HTTP/WebSocket do servidor de sinalização. */
+  getServerOrigin: () => string
+
+  /** Retorna o socket.id atual quando conectado. */
+  getSocketId: () => string | null
 
   /** Métodos de sinalização mediasoup. */
   getRouterRtpCapabilities: () => Promise<unknown>

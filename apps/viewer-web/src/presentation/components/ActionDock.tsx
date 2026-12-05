@@ -1,15 +1,26 @@
-import { FolderDown, LogOut, MessageSquare, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  Camera,
+  Check,
+  FolderDown,
+  LogOut,
+  MessageSquare,
+  NotebookPen,
+  Users,
+} from 'lucide-react'
 import { DockButton } from './DockButton'
 
-export type DrawerResource = 'chat' | 'files'
+export type DrawerResource = 'chat' | 'files' | 'notes'
 
 interface ActionDockProps {
   isStreaming: boolean
   viewerCount: number
   activeDrawer: DrawerResource | null
   onToggleDrawer: (resource: DrawerResource) => void
+  onSaveSlide: () => boolean | void
   unreadChatCount?: number
   filesCount?: number
+  filesEnabled?: boolean
   onLeaveRoom: () => void
 }
 
@@ -18,10 +29,27 @@ export const ActionDock = ({
   viewerCount,
   activeDrawer,
   onToggleDrawer,
+  onSaveSlide,
   unreadChatCount = 0,
   filesCount = 0,
+  filesEnabled = true,
   onLeaveRoom,
 }: ActionDockProps) => {
+  const [slideSaved, setSlideSaved] = useState(false)
+
+  useEffect(() => {
+    if (!slideSaved) return
+    const timer = setTimeout(() => setSlideSaved(false), 1600)
+    return () => clearTimeout(timer)
+  }, [slideSaved])
+
+  const handleSaveSlide = () => {
+    const saved = onSaveSlide()
+    if (saved !== false) {
+      setSlideSaved(true)
+    }
+  }
+
   return (
     <div
       className="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 select-none pointer-events-auto animate-fade-in max-w-[95vw]"
@@ -70,8 +98,26 @@ export const ActionDock = ({
           label="Materiais e Arquivos"
           onClick={() => onToggleDrawer('files')}
           active={activeDrawer === 'files'}
-          badge={filesCount > 0 && activeDrawer !== 'files' ? filesCount : undefined}
+          badge={filesEnabled && filesCount > 0 && activeDrawer !== 'files' ? filesCount : undefined}
           variant="default"
+        />
+
+        {/* Botão de Caderno Local */}
+        <DockButton
+          icon={<NotebookPen className="w-5 h-5" />}
+          label="Caderno Local"
+          onClick={() => onToggleDrawer('notes')}
+          active={activeDrawer === 'notes'}
+          variant="default"
+        />
+
+        {/* Botão Salvar Slide (Snapshot do Vídeo) */}
+        <DockButton
+          icon={slideSaved ? <Check className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
+          label={slideSaved ? 'Slide salvo!' : 'Salvar Slide'}
+          onClick={handleSaveSlide}
+          active={slideSaved}
+          variant={slideSaved ? 'success' : 'default'}
         />
 
         {/* Divisor */}
