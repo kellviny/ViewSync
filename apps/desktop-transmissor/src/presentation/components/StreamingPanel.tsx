@@ -1,43 +1,35 @@
 import {
   Activity,
-  Check,
-  Copy,
+  AppWindow,
   Eye,
   EyeOff,
   Hand,
   Lock,
   LockOpen,
   Monitor,
-  QrCode,
+  MonitorOff,
+  Play,
   Radio,
+  RotateCw,
   Search,
-  Shield,
+  Square,
   Trophy,
   UserX,
   Users,
-  Wifi,
   X,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
 import type { RefObject } from 'react'
 import type { DesktopSource } from '../../domain/models/DesktopSource'
-import type {
-  ChatMessage,
-  ChatMode,
-  RoomState,
-  SharedFile,
-  ViewerPresence,
-} from '../../domain/models/RoomState'
+import type { RoomState, ViewerPresence } from '../../domain/models/RoomState'
 import type { RoomMode } from '../../domain/models/StreamConfig'
-import { useCopyFeedback } from '../hooks/useCopyFeedback'
+import type { ScreenAccessStatus } from '../../infrastructure/types/window'
 import {
   clampPercentage,
   formatDuration,
   formatTimeOnly,
 } from '../utils/reportExport'
-import { CopyableLinkRow } from './CopyableLinkRow'
-import { HostInteractionPanel } from './HostInteractionPanel'
+import { SourceSelectionGrid } from './SourceSelectionGrid'
 
 const getFpsLabel = (fps: number): string => {
   if (fps <= 15) return `Econômica • ${fps} FPS`
@@ -45,7 +37,7 @@ const getFpsLabel = (fps: number): string => {
   return `Equilibrada • ${fps} FPS`
 }
 
-const getAttentionColor = (rate: number, hasConnected: boolean): string => {
+export const getAttentionColor = (rate: number, hasConnected: boolean): string => {
   if (!hasConnected) return 'var(--vs-primary)'
   if (rate >= 75) return 'var(--vs-live)'
   if (rate >= 40) return 'var(--vs-hand)'
@@ -67,91 +59,273 @@ const getLiveWatchPercentage = (
 }
 
 interface StreamingPanelProps {
-  copied: boolean
-  copiedIp: boolean
+  isStreaming: boolean
+  isStarting: boolean
   fps: number
   roomMode: RoomMode
-  mdnsUrl: string
-  ipUrl: string
-  networkName: string
   password: string
-  adminToken: string | null
-  roomState: RoomState
-  messages: ChatMessage[]
-  pinnedMessage: ChatMessage | null
-  chatMode: ChatMode
-  chatPaused: boolean
-  files: SharedFile[]
-  filesEnabled: boolean
-  handQueue: ViewerPresence[]
-  selectedSource: string | null
-  serverIp: string
-  serverPort: number
+  roomLocked: boolean
+  hideWindowOnFullscreen: boolean
   sources: DesktopSource[]
+  selectedSource: string | null
+  screenAccess: ScreenAccessStatus
   videoRef: RefObject<HTMLVideoElement | null>
-  onCopyUrl: () => void
-  onCopyIpUrl: () => void
   onSelectSource: (sourceId: string) => void
-  onPrivacyShield?: (enabled: boolean) => void
-  onSendMessage: (text: string, recipient: 'all' | string) => void
-  onPinMessage: (messageId: string | null) => void
-  onClearChat: () => void
-  onSetChatMode: (mode: ChatMode) => void
-  onSetChatPaused: (paused: boolean) => void
-  onLowerHand: (enrollment: string) => void
-  onLowerAllHands: () => void
-  onPickAndAddFiles: () => void
-  onRemoveFile: (fileId: string) => void
-  onSetFilesEnabled: (enabled: boolean) => void
-  onSetRoomLocked: (locked: boolean) => void
-  onKickViewer: (enrollment: string) => void
+  onRefreshSources: () => void
+  onRequestScreenAccess: (openSettings: boolean) => void
+  onRestartApp: () => void
+  onStartStream: () => void
+  onStopStream: () => void
 }
 
 export const StreamingPanel = ({
-  copied,
-  copiedIp,
+  isStreaming,
+  isStarting,
   fps,
   roomMode,
-  mdnsUrl,
-  ipUrl,
-  networkName,
   password,
-  adminToken,
-  roomState,
-  messages,
-  pinnedMessage,
-  chatMode,
-  chatPaused,
-  files,
-  filesEnabled,
-  handQueue,
-  selectedSource,
-  serverIp,
-  serverPort,
+  roomLocked,
+  hideWindowOnFullscreen,
   sources,
+  selectedSource,
+  screenAccess,
   videoRef,
-  onCopyUrl,
-  onCopyIpUrl,
   onSelectSource,
-  onPrivacyShield,
-  onSendMessage,
-  onPinMessage,
-  onClearChat,
-  onSetChatMode,
-  onSetChatPaused,
-  onLowerHand,
-  onLowerAllHands,
-  onPickAndAddFiles,
-  onRemoveFile,
-  onSetFilesEnabled,
-  onSetRoomLocked,
-  onKickViewer,
+  onRefreshSources,
+  onRequestScreenAccess,
+  onRestartApp,
+  onStartStream,
+  onStopStream,
 }: StreamingPanelProps) => {
-  const [isAudienceModalOpen, setIsAudienceModalOpen] = useState(false)
-  const [isAdminQrModalOpen, setIsAdminQrModalOpen] = useState(false)
-  const [isStudentQrModalOpen, setIsStudentQrModalOpen] = useState(false)
-  const adminCopy = useCopyFeedback()
+  const [isRefreshingQuick, setIsRefreshingQuick] = useState(false)
+  const isFullscreenSource = Boolean(selectedSource?.startsWith('screen:'))
 
+  const handleQuickRefresh = async () => {
+    if (isRefreshingQuick) return
+    setIsRefreshingQuick(true)
+    try {
+      await Promise.resolve(onRefreshSources())
+    } finally {
+      window.setTimeout(() => setIsRefreshingQuick(false), 350)
+    }
+  }
+
+  return (
+    <section
+      aria-label="Transmissão de Vídeo"
+      className="bg-[#1a1a1e] border border-white/10 rounded-3xl p-5 space-y-4 animate-fade-up"
+    >
+      {/* Topo do card com status e botão Iniciar / Encerrar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${
+              isStreaming
+                ? 'bg-[#46d378]/15 border-[#46d378]/35 text-[#46d378]'
+                : 'bg-[#202025] border-white/10 text-[#9aa0a6]'
+            }`}
+          >
+            <Radio className={`w-5 h-5 ${isStreaming ? 'animate-pulse' : ''}`} />
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-[#e3e3e3] uppercase tracking-wider">
+                Transmissão de Vídeo
+              </h2>
+
+              {isStreaming ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#46d378]/15 border border-[#46d378]/35 text-[#46d378] text-[10px] font-bold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
+                  AO VIVO
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#202025] border border-white/10 text-[#9aa0a6] text-[10px] font-semibold">
+                  PRONTO
+                </span>
+              )}
+
+              {roomLocked && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#f28b82]/15 border border-[#f28b82]/35 text-[#f28b82] text-[10px] font-semibold inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  Sala Trancada
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9aa0a6] font-mono mt-1">
+              <span>{getFpsLabel(fps)}</span>
+              <span>•</span>
+              <span>{roomMode === 'institutional' ? 'Modo Institucional' : 'Modo Padrão'}</span>
+              {roomMode === 'normal' && password && (
+                <>
+                  <span>•</span>
+                  <span className="inline-flex items-center gap-1 text-[#a8c7fa]">
+                    <Lock className="w-3 h-3" />
+                    Com senha
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {isStreaming ? (
+            <button
+              type="button"
+              onClick={onStopStream}
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#f28b82]/15 hover:bg-[#f28b82]/25 border border-[#f28b82]/35 text-[#f28b82] transition-m3 cursor-pointer active:scale-95"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" />
+              <span>Encerrar Transmissão</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onStartStream}
+              disabled={!selectedSource || isStarting}
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#a8c7fa] text-[#062e6f] hover:brightness-110 transition-m3 cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              {isStarting ? (
+                <>
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border-2 animate-spin"
+                    style={{
+                      borderColor: 'rgba(6, 46, 111, 0.25)',
+                      borderTopColor: '#062e6f',
+                    }}
+                  />
+                  <span>Iniciando...</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Iniciar Transmissão</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Corpo: Seleção de telas/janelas offline OU preview ao vivo + troca rápida */}
+      {isStreaming ? (
+        <div className="space-y-4">
+          {/* Preview da transmissão */}
+          <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0c0c0e] aspect-video">
+            <video
+              ref={videoRef}
+              className="w-full h-full object-contain"
+              muted
+              autoPlay
+              playsInline
+            />
+            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#101012] border border-[#46d378]/35 text-[#46d378]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
+              <span>Transmitindo</span>
+            </div>
+          </div>
+
+          {/* Bandeja de troca rápida de fonte */}
+          <div className="bg-[#202025] rounded-2xl p-3.5 border border-white/10">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Monitor className="w-4 h-4 text-[#a8c7fa]" />
+                <span className="text-xs font-semibold text-[#e3e3e3]">Troca Rápida de Fonte</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleQuickRefresh()}
+                disabled={isRefreshingQuick}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1a1a1e] hover:bg-[#2a2a30] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer"
+              >
+                <RotateCw className={`w-3 h-3 ${isRefreshingQuick ? 'animate-spin' : ''}`} />
+                <span>Atualizar</span>
+              </button>
+            </div>
+
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {sources.map((source) => {
+                const isActive = selectedSource === source.id
+                const isScreen = source.id.startsWith('screen:')
+                return (
+                  <button
+                    key={source.id}
+                    type="button"
+                    onClick={() => onSelectSource(source.id)}
+                    className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 border ${
+                      isActive
+                        ? 'bg-[#1a1a1e] border-[#a8c7fa] opacity-100'
+                        : 'bg-[#1a1a1e] border-white/10 opacity-80 hover:opacity-100 hover:bg-[#2a2a30]'
+                    }`}
+                  >
+                    <div className="relative h-16 bg-[#0c0c0e]">
+                      <img
+                        src={source.thumbnail}
+                        alt={source.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#101012] border border-white/10 text-[9px] font-semibold text-[#e3e3e3]">
+                        {isScreen ? 'Tela' : 'Janela'}
+                      </span>
+                    </div>
+                    <div
+                      className={`px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/10 flex items-center gap-1.5 ${
+                        isActive ? 'bg-[#a8c7fa]/10 text-[#a8c7fa]' : 'text-[#9aa0a6]'
+                      }`}
+                    >
+                      {isScreen ? (
+                        <Monitor className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <AppWindow className="w-3 h-3 shrink-0" />
+                      )}
+                      <span className="truncate">{source.name}</span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {hideWindowOnFullscreen && isFullscreenSource && (
+            <div className="px-3.5 py-2 rounded-2xl bg-[#202025] border border-white/10 flex items-center gap-2 text-[11px] text-[#9aa0a6]">
+              <MonitorOff className="w-3.5 h-3.5 text-[#a8c7fa] shrink-0" />
+              <span>
+                Tela inteira selecionada: ao iniciar, a janela do ViewSync será ocultada da captura e minimizada automaticamente.
+              </span>
+            </div>
+          )}
+
+          <SourceSelectionGrid
+            sources={sources}
+            selectedSource={selectedSource}
+            onSelectSource={onSelectSource}
+            onRefreshSources={onRefreshSources}
+            screenAccess={screenAccess}
+            onRequestScreenAccess={onRequestScreenAccess}
+            onRestartApp={onRestartApp}
+          />
+        </div>
+      )}
+    </section>
+  )
+}
+
+interface LiveMetricsSummaryProps {
+  roomState: RoomState
+  onOpenAudienceModal: () => void
+  onSetRoomLocked: (locked: boolean) => void
+}
+
+export const LiveMetricsSummary = ({
+  roomState,
+  onOpenAudienceModal,
+  onSetRoomLocked,
+}: LiveMetricsSummaryProps) => {
   const isRoomLocked = Boolean(roomState.roomLocked)
   const attentionRate = useMemo(() => {
     if (typeof roomState.attentionRate === 'number' && Number.isFinite(roomState.attentionRate)) {
@@ -162,592 +336,100 @@ export const StreamingPanel = ({
     }
     return 0
   }, [roomState.attentionRate, roomState.activeViewersCount, roomState.connectedCount])
+
   const attentionColor = getAttentionColor(attentionRate, roomState.connectedCount > 0)
-
-  const handleSetAdminQrModalOpen = (open: boolean) => {
-    // O link de admin carrega o token da sala. Enquanto o QR estiver na tela,
-    // a transmissão vai para uma tela de espera — setContentProtection sozinho
-    // não cobre a captura de tela cheia, que é por onde o QR vazava.
-    onPrivacyShield?.(open)
-
-    setIsAdminQrModalOpen(open)
-    if (typeof window !== 'undefined' && window.ipcRenderer?.invoke) {
-      window.ipcRenderer.invoke('set-content-protection', open).catch(() => {})
-    }
-  }
-
-  const url = ipUrl || `http://${serverIp}:${serverPort}`
-  const friendlyUrl = mdnsUrl || `http://viewsync.local:${serverPort}`
-  const adminUrl = adminToken ? `${url}/admin#${adminToken}` : ''
+  const totalUnique = roomState.totalUniqueCount ?? roomState.viewers.length
 
   return (
-    <div className="space-y-4 animate-fade-up">
-      {/* ── Barra superior ao vivo ──────────────────────────────── */}
-      <div className="glass-panel rounded-3xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border border-white/10">
-        {/* Esquerda: AO VIVO + Fluidez + Rede + Senha */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide"
-            style={{
-              background: 'rgba(70, 211, 120, 0.14)',
-              border: '1px solid rgba(70, 211, 120, 0.3)',
-              color: 'var(--vs-live)',
-            }}
-          >
-            <span
-              className="w-2 h-2 rounded-full animate-pulse"
-              style={{ background: 'var(--vs-live)' }}
-            />
-            <span>AO VIVO</span>
-          </div>
-
-          <span
-            className="px-3 py-1 rounded-full text-xs font-medium"
-            style={{
-              background: 'var(--vs-surface-container)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              color: 'var(--vs-text-primary)',
-            }}
-          >
-            {getFpsLabel(fps)}
-          </span>
-
-          <div
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs"
-            style={{
-              background: 'var(--vs-surface-container)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              color: 'var(--vs-text-secondary)',
-            }}
-          >
-            <Wifi className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
-            <span className="font-medium text-[#e3e3e3]">{networkName}</span>
-          </div>
-
-          {password && (
-            <div
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs"
-              style={{
-                background: 'var(--vs-surface-container)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
-            >
-              <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--vs-primary)' }} />
-              <span style={{ color: 'var(--vs-text-secondary)' }}>Senha:</span>
-              <span className="font-mono font-semibold text-[#e3e3e3]">{password}</span>
-            </div>
-          )}
-
-          {isRoomLocked && (
-            <div
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-              style={{
-                background: 'rgba(242, 139, 130, 0.14)',
-                border: '1px solid rgba(242, 139, 130, 0.35)',
-                color: 'var(--vs-danger)',
-              }}
-            >
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>Sala Trancada</span>
-            </div>
-          )}
-        </div>
-
-        {/* Direita: viewsync.local em destaque + fallback IP */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="flex items-center gap-2 pl-3.5 pr-1.5 py-1 rounded-full"
-            style={{
-              background: 'var(--vs-surface-container)',
-              border: '1px solid rgba(168, 199, 250, 0.32)',
-            }}
-          >
-            <span
-              className="text-[11px] font-medium hidden sm:inline"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
-              Acesso:
-            </span>
-            <span
-              className="font-mono text-xs font-semibold"
-              style={{ color: 'var(--vs-primary)' }}
-            >
-              {friendlyUrl}
-            </span>
-            <button
-              type="button"
-              onClick={onCopyUrl}
-              title="Copiar link principal (.local)"
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-              style={{
-                background: copied
-                  ? 'rgba(70, 211, 120, 0.16)'
-                  : 'rgba(168, 199, 250, 0.18)',
-                color: copied ? 'var(--vs-live)' : 'var(--vs-primary)',
-              }}
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3 h-3" />
-                  <span>Copiado!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" />
-                  <span>Copiar</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div
-            className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full"
-            style={{
-              background: 'var(--vs-surface-container)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-            }}
-            title="Endereço IP alternativo caso .local não resolva"
-          >
-            <span className="text-[11px]" style={{ color: 'var(--vs-text-secondary)' }}>
-              IP:
-            </span>
-            <span className="font-mono text-xs text-[#e3e3e3]/90">{url}</span>
-            <button
-              type="button"
-              onClick={onCopyIpUrl}
-              title="Copiar link por IP"
-              className="px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1 transition-m3 cursor-pointer hover:bg-white/10 active:scale-95"
-              style={{
-                background: copiedIp
-                  ? 'rgba(70, 211, 120, 0.14)'
-                  : 'rgba(255, 255, 255, 0.06)',
-                color: copiedIp ? 'var(--vs-live)' : 'var(--vs-text-secondary)',
-              }}
-            >
-              {copiedIp ? (
-                <>
-                  <Check className="w-3 h-3" />
-                  <span>Copiado!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" />
-                  <span>Copiar</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Métricas + Preview + Painel de Interação ────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-[190px_1fr] gap-4 items-start">
-        {/* Coluna lateral de métricas e ações rápidas */}
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
-          <MetricCard
-            icon={<Radio className="w-4 h-4" />}
-            label="Na rede"
-            value={roomState.connectedCount}
-            color="var(--vs-primary)"
-            onClick={() => setIsAudienceModalOpen(true)}
-          />
-          <MetricCard
-            icon={<Eye className="w-4 h-4" />}
-            label="Assistindo"
-            value={roomState.activeViewersCount}
-            color="var(--vs-live)"
-            onClick={() => setIsAudienceModalOpen(true)}
-          />
-          <MetricCard
-            icon={<Activity className="w-4 h-4" />}
-            label="Taxa de Atenção"
-            value={`${attentionRate}%`}
-            color={attentionColor}
-            onClick={() => setIsAudienceModalOpen(true)}
-          />
-
-          <button
-            type="button"
-            onClick={() => setIsAudienceModalOpen(true)}
-            className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98] col-span-2 md:col-span-1"
-            style={{
-              background: 'rgba(168, 199, 250, 0.14)',
-              border: '1px solid rgba(168, 199, 250, 0.35)',
-              color: 'var(--vs-primary)',
-            }}
-          >
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                background: 'rgba(168, 199, 250, 0.18)',
-                color: 'var(--vs-primary)',
-              }}
-            >
-              <Trophy className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="block text-xs font-semibold text-[#e3e3e3]">Ranking &amp; Métricas</span>
-              <span className="block text-[11px] truncate" style={{ color: 'var(--vs-primary)' }}>
-                {(roomState.totalUniqueCount ?? roomState.viewers.length)} aluno(s) na aula
-              </span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSetRoomLocked(!isRoomLocked)}
-            title={
-              isRoomLocked
-                ? 'Sala trancada: clique para permitir novas entradas'
-                : 'Trancar sala para bloquear novas entradas'
-            }
-            className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98] col-span-2 md:col-span-1"
-            style={
-              isRoomLocked
-                ? {
-                    background: 'rgba(242, 139, 130, 0.14)',
-                    border: '1px solid rgba(242, 139, 130, 0.35)',
-                    color: 'var(--vs-danger)',
-                  }
-                : {
-                    background: 'var(--vs-surface-container-low)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: 'var(--vs-text-primary)',
-                  }
-            }
-          >
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                background: isRoomLocked
-                  ? 'rgba(242, 139, 130, 0.18)'
-                  : 'rgba(255, 255, 255, 0.06)',
-                color: isRoomLocked ? 'var(--vs-danger)' : 'var(--vs-text-secondary)',
-              }}
-            >
-              {isRoomLocked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
-            </div>
-            <div className="min-w-0">
-              <span
-                className="block text-xs font-semibold truncate"
-                style={{ color: isRoomLocked ? 'var(--vs-danger)' : '#e3e3e3' }}
-              >
-                {isRoomLocked ? 'Sala Trancada' : 'Trancar Sala'}
-              </span>
-              <span
-                className="block text-[11px] truncate"
-                style={{
-                  color: isRoomLocked ? 'rgba(242, 139, 130, 0.85)' : 'var(--vs-text-secondary)',
-                }}
-              >
-                {isRoomLocked ? 'Entradas bloqueadas' : 'Entradas abertas'}
-              </span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsStudentQrModalOpen(true)}
-            className="glass-panel rounded-2xl p-3.5 flex items-center gap-3 text-left border border-white/10 hover:border-[#a8c7fa]/40 hover:bg-[#2a2a30] transition-m3 cursor-pointer active:scale-[0.98]"
-          >
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                background: 'rgba(168, 199, 250, 0.14)',
-                color: 'var(--vs-primary)',
-              }}
-            >
-              <QrCode className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <span className="block text-xs font-semibold text-[#e3e3e3]">QR do Aluno</span>
-              <span className="block text-[11px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
-                Exibir acesso
-              </span>
-            </div>
-          </button>
-
-          {roomMode === 'institutional' && (
-            <>
-              <button
-                type="button"
-                onClick={() => handleSetAdminQrModalOpen(true)}
-                className="rounded-2xl p-3.5 flex items-center gap-3 text-left transition-m3 cursor-pointer hover:brightness-110 active:scale-[0.98]"
-                style={{
-                  background: 'var(--vs-primary-container)',
-                  border: '1px solid rgba(168, 199, 250, 0.3)',
-                  color: 'var(--vs-primary)',
-                }}
-              >
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{
-                    background: 'rgba(168, 199, 250, 0.16)',
-                    color: 'var(--vs-primary)',
-                  }}
-                >
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-xs font-semibold text-[#e3e3e3]">Painel Admin</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--vs-primary)' }}>
-                    QR protegido
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                disabled={!adminUrl}
-                onClick={() => adminCopy.copy(adminUrl)}
-                title="Copiar link do Painel Admin sem exibir o QR na tela"
-                className="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border border-white/10 hover:border-[#a8c7fa]/40 hover:bg-[#2a2a30] transition-m3 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed col-span-2 md:col-span-1"
-              >
-                <div
-                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                  style={{
-                    background: adminCopy.copied
-                      ? 'rgba(70, 211, 120, 0.16)'
-                      : 'rgba(168, 199, 250, 0.12)',
-                    color: adminCopy.copied ? 'var(--vs-live)' : 'var(--vs-primary)',
-                  }}
-                >
-                  {adminCopy.copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                </div>
-                <div className="min-w-0">
-                  <span
-                    className="block text-xs font-semibold truncate"
-                    style={{ color: adminCopy.copied ? 'var(--vs-live)' : '#e3e3e3' }}
-                  >
-                    {adminCopy.copied ? 'Link copiado!' : 'Copiar Link Admin'}
-                  </span>
-                  <span className="block text-[10px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
-                    Sem exibir QR
-                  </span>
-                </div>
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Preview + Trocar Fonte + Painel Lateral de Interação */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start min-w-0">
-          <div className="min-w-0 space-y-4">
-            {/* Preview da transmissão */}
-            <div
-              className="relative rounded-2xl overflow-hidden border border-white/10 shadow-xl"
-              style={{
-                background: 'var(--vs-surface-stage)',
-                aspectRatio: '16/9',
-              }}
-            >
-              <video ref={videoRef} className="w-full h-full object-contain" muted autoPlay playsInline />
-              <div
-                className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
-                style={{
-                  background: 'rgba(16, 16, 18, 0.78)',
-                  backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(70, 211, 120, 0.35)',
-                  color: 'var(--vs-live)',
-                }}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full animate-pulse"
-                  style={{ background: 'var(--vs-live)' }}
-                />
-                <span>Transmitindo</span>
-              </div>
-            </div>
-
-            {/* ── Bandeja de troca de fonte ───────────────────────────── */}
-            <div className="glass-panel rounded-2xl p-4 border border-white/10">
-              <div className="flex items-center gap-2 mb-3">
-                <Monitor className="w-4 h-4" style={{ color: 'var(--vs-primary)' }} />
-                <span className="text-xs font-semibold text-[#e3e3e3]">Trocar Fonte</span>
-              </div>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {sources.map((source) => {
-                  const isActive = selectedSource === source.id
-                  return (
-                    <button
-                      key={source.id}
-                      type="button"
-                      onClick={() => onSelectSource(source.id)}
-                      className={`shrink-0 w-32 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 ${
-                        isActive ? 'opacity-100' : 'opacity-70 hover:opacity-100'
-                      }`}
-                      style={{
-                        background: 'var(--vs-surface-container)',
-                        border: isActive
-                          ? '1.5px solid var(--vs-primary)'
-                          : '1px solid rgba(255, 255, 255, 0.1)',
-                      }}
-                    >
-                      <img
-                        src={source.thumbnail}
-                        alt={source.name}
-                        className="w-full h-16 object-cover"
-                        style={{ background: 'var(--vs-surface-stage)' }}
-                      />
-                      <div
-                        className="px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/5"
-                        style={{
-                          background: isActive ? 'rgba(168, 199, 250, 0.12)' : 'transparent',
-                          color: isActive ? 'var(--vs-primary)' : 'var(--vs-text-secondary)',
-                        }}
-                      >
-                        {source.name}
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-
-          <HostInteractionPanel
-            viewers={roomState.viewers}
-            handQueue={handQueue}
-            messages={messages}
-            pinnedMessage={pinnedMessage}
-            chatMode={chatMode}
-            chatPaused={chatPaused}
-            files={files}
-            filesEnabled={filesEnabled}
-            onSendMessage={onSendMessage}
-            onPinMessage={onPinMessage}
-            onClearChat={onClearChat}
-            onSetChatMode={onSetChatMode}
-            onSetChatPaused={onSetChatPaused}
-            onLowerHand={onLowerHand}
-            onLowerAllHands={onLowerAllHands}
-            onPickAndAddFiles={onPickAndAddFiles}
-            onRemoveFile={onRemoveFile}
-            onSetFilesEnabled={onSetFilesEnabled}
-          />
-        </div>
-      </div>
-
-      {isAudienceModalOpen && (
-        <AudienceModal
-          connectedCount={roomState.connectedCount}
-          activeViewersCount={roomState.activeViewersCount}
-          totalUniqueCount={roomState.totalUniqueCount}
-          attentionRate={attentionRate}
-          streamStartedAt={roomState.streamStartedAt}
-          roomLocked={isRoomLocked}
-          viewers={roomState.viewers}
-          onSetRoomLocked={onSetRoomLocked}
-          onKickViewer={onKickViewer}
-          onClose={() => setIsAudienceModalOpen(false)}
+    <section
+      aria-label="Indicadores ao vivo da turma"
+      className="bg-[#1a1a1e] border border-white/10 rounded-3xl p-4 space-y-3"
+    >
+      <div className="grid grid-cols-3 gap-2.5">
+        <MetricCard
+          icon={<Radio className="w-3.5 h-3.5" />}
+          label="Na rede"
+          value={roomState.connectedCount}
+          color="var(--vs-primary)"
+          onClick={onOpenAudienceModal}
         />
-      )}
+        <MetricCard
+          icon={<Eye className="w-3.5 h-3.5" />}
+          label="Assistindo"
+          value={roomState.activeViewersCount}
+          color="var(--vs-live)"
+          onClick={onOpenAudienceModal}
+        />
+        <MetricCard
+          icon={<Activity className="w-3.5 h-3.5" />}
+          label="Atenção"
+          value={`${attentionRate}%`}
+          color={attentionColor}
+          onClick={onOpenAudienceModal}
+        />
+      </div>
 
-      {isAdminQrModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-          <div className="glass-panel rounded-3xl p-6 border border-white/10 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
-            <button
-              type="button"
-              onClick={() => handleSetAdminQrModalOpen(false)}
-              aria-label="Fechar Painel Admin"
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="text-center space-y-1 pt-1">
-              <div className="flex items-center justify-center gap-2">
-                <Shield className="w-5 h-5" style={{ color: 'var(--vs-primary)' }} />
-                <h2 className="text-base font-bold text-[#e3e3e3]">Painel Admin</h2>
-              </div>
-              <p className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
-                Escaneie com seu celular para gerenciar a sala
-              </p>
-            </div>
-
-            <div
-              className="px-3 py-1.5 rounded-full text-[11px] font-medium text-center"
-              style={{
-                background: 'rgba(249, 171, 0, 0.12)',
-                border: '1px solid rgba(249, 171, 0, 0.28)',
-                color: 'var(--vs-hand)',
-              }}
-            >
-              Transmissão pausada automaticamente enquanto visível
-            </div>
-
-            {adminUrl ? (
-              <>
-                <div className="p-3.5 bg-white rounded-2xl shadow-sm">
-                  <QRCodeSVG value={adminUrl} size={192} fgColor="#101012" bgColor="#ffffff" />
-                </div>
-
-                <CopyableLinkRow
-                  label="Link de administração"
-                  value={adminUrl}
-                  copied={adminCopy.copied}
-                  onCopy={() => adminCopy.copy(adminUrl)}
-                  variant="primary"
-                />
-              </>
-            ) : (
-              <p className="text-xs py-6 text-center" style={{ color: 'var(--vs-text-secondary)' }}>
-                Token de administração ainda não disponível.
-              </p>
-            )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={onOpenAudienceModal}
+          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-[#202025] hover:bg-[#2a2a30] border border-[#a8c7fa]/35 transition-m3 cursor-pointer active:scale-[0.98]"
+        >
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
+            <Trophy className="w-4 h-4" />
           </div>
-        </div>
-      )}
-
-      {isStudentQrModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-          <div className="glass-panel rounded-3xl p-6 border border-white/10 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
-            <button
-              type="button"
-              onClick={() => setIsStudentQrModalOpen(false)}
-              aria-label="Fechar QR do Aluno"
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="text-center space-y-1 pt-1">
-              <div className="flex items-center justify-center gap-2">
-                <QrCode className="w-5 h-5" style={{ color: 'var(--vs-primary)' }} />
-                <h2 className="text-base font-bold text-[#e3e3e3]">Acesso do Aluno</h2>
-              </div>
-              <p className="text-xs" style={{ color: 'var(--vs-text-secondary)' }}>
-                Escaneie ou copie o endereço para entrar na aula
-              </p>
-            </div>
-
-            <div className="p-3.5 bg-white rounded-2xl shadow-sm">
-              <QRCodeSVG value={url} size={208} fgColor="#101012" bgColor="#ffffff" />
-            </div>
-
-            <div className="w-full space-y-2">
-              <CopyableLinkRow
-                label="Endereço principal"
-                value={friendlyUrl}
-                copied={copied}
-                onCopy={onCopyUrl}
-                variant="primary"
-              />
-
-              <CopyableLinkRow
-                label="IP alternativo"
-                value={url}
-                copied={copiedIp}
-                onCopy={onCopyIpUrl}
-                variant="subtle"
-              />
-            </div>
+          <div className="min-w-0">
+            <span className="block text-xs font-semibold text-[#e3e3e3] truncate">
+              Ranking &amp; Métricas
+            </span>
+            <span className="block text-[11px] font-mono text-[#a8c7fa] truncate">
+              {totalUnique} aluno(s) na aula
+            </span>
           </div>
-        </div>
-      )}
-    </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSetRoomLocked(!isRoomLocked)}
+          title={
+            isRoomLocked
+              ? 'Sala trancada: clique para permitir novas entradas'
+              : 'Trancar sala para bloquear novas entradas'
+          }
+          className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border transition-m3 cursor-pointer active:scale-[0.98] ${
+            isRoomLocked
+              ? 'bg-[#f28b82]/15 hover:bg-[#f28b82]/20 border-[#f28b82]/35'
+              : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10'
+          }`}
+        >
+          <div
+            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+              isRoomLocked
+                ? 'bg-[#f28b82]/20 text-[#f28b82]'
+                : 'bg-[#1a1a1e] text-[#9aa0a6]'
+            }`}
+          >
+            {isRoomLocked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
+          </div>
+          <div className="min-w-0">
+            <span
+              className={`block text-xs font-semibold truncate ${
+                isRoomLocked ? 'text-[#f28b82]' : 'text-[#e3e3e3]'
+              }`}
+            >
+              {isRoomLocked ? 'Sala Trancada' : 'Trancar Sala'}
+            </span>
+            <span
+              className={`block text-[11px] truncate ${
+                isRoomLocked ? 'text-[#f28b82]/85' : 'text-[#9aa0a6]'
+              }`}
+            >
+              {isRoomLocked ? 'Entradas bloqueadas' : 'Entradas abertas'}
+            </span>
+          </div>
+        </button>
+      </div>
+    </section>
   )
 }
 
@@ -767,16 +449,13 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="glass-panel rounded-2xl p-4 flex flex-col gap-1.5 text-left border border-white/10 hover:border-white/20 hover:bg-[#2a2a30] transition-m3 cursor-pointer active:scale-[0.98]"
+    className="bg-[#202025] hover:bg-[#2a2a30] border border-white/10 rounded-2xl p-3 flex flex-col gap-1 text-left transition-m3 cursor-pointer active:scale-[0.98]"
   >
-    <div
-      className="flex items-center gap-1.5 text-xs font-medium"
-      style={{ color: 'var(--vs-text-secondary)' }}
-    >
+    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#9aa0a6]">
       <span style={{ color }}>{icon}</span>
-      <span>{label}</span>
+      <span className="truncate">{label}</span>
     </div>
-    <div className="text-2xl font-bold leading-none font-mono" style={{ color }}>
+    <div className="text-xl font-bold leading-none font-mono" style={{ color }}>
       {value}
     </div>
   </button>
@@ -861,13 +540,7 @@ const ViewerRow = memo(
           : 'var(--vs-danger)'
 
     return (
-      <div
-        className="rounded-2xl px-4 py-3 space-y-2.5"
-        style={{
-          background: 'var(--vs-surface-container)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-        }}
-      >
+      <div className="rounded-2xl px-4 py-3 space-y-2.5 bg-[#202025] border border-white/10">
         {/* Linha 1: Posição, Identidade, Status e Ação Remover */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -884,19 +557,13 @@ const ViewerRow = memo(
                   {viewer.name}
                 </span>
                 {viewer.handRaisedAt != null && (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0"
-                    style={{
-                      background: 'rgba(249, 171, 0, 0.16)',
-                      color: 'var(--vs-hand)',
-                    }}
-                  >
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[#f9ab00]/15 text-[#f9ab00]">
                     <Hand className="w-3 h-3" />
                     Mão levantada
                   </span>
                 )}
               </div>
-              <div className="text-[11px] font-mono" style={{ color: 'var(--vs-text-secondary)' }}>
+              <div className="text-[11px] font-mono text-[#9aa0a6]">
                 {viewer.enrollment}
                 {viewer.isAuthorized === false && ' • Não autenticado'}
               </div>
@@ -921,12 +588,7 @@ const ViewerRow = memo(
               onClick={() => onKickViewer(viewer.enrollment)}
               title={`Remover ${viewer.name} da sala`}
               aria-label={`Remover ${viewer.name}`}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-              style={{
-                background: 'rgba(242, 139, 130, 0.14)',
-                border: '1px solid rgba(242, 139, 130, 0.3)',
-                color: 'var(--vs-danger)',
-              }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#f28b82]/15 border border-[#f28b82]/30 text-[#f28b82] transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
             >
               <UserX className="w-3 h-3" />
               <span>Remover</span>
@@ -937,7 +599,7 @@ const ViewerRow = memo(
         {/* Linha 2: Barra de tempo assistido + tempo focado */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span style={{ color: 'var(--vs-text-secondary)' }}>
+            <span className="text-[#9aa0a6]">
               Tempo focado:{' '}
               <strong className="font-mono text-[#e3e3e3]">
                 {formatDuration(viewer.totalFocusTimeMs ?? 0)}
@@ -947,10 +609,7 @@ const ViewerRow = memo(
               {watchPct}% assistido
             </span>
           </div>
-          <div
-            className="h-1.5 w-full rounded-full overflow-hidden"
-            style={{ background: 'rgba(255, 255, 255, 0.08)' }}
-          >
+          <div className="h-1.5 w-full rounded-full overflow-hidden bg-white/10">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
@@ -962,13 +621,7 @@ const ViewerRow = memo(
         </div>
 
         {/* Linha 3: Métricas detalhadas */}
-        <div
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px]"
-          style={{
-            color: 'var(--vs-text-secondary)',
-            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-          }}
-        >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[11px] text-[#9aa0a6] border-t border-white/10">
           <span>
             1ª entrada:{' '}
             <strong className="font-mono text-[#e3e3e3]">
@@ -1002,33 +655,34 @@ const ViewerRow = memo(
   }
 )
 
-// AudienceModal — memo evita re-render quando props não mudaram
-const AudienceModal = memo(
+export const AudienceModal = memo(
   ({
-    connectedCount,
-    activeViewersCount,
-    totalUniqueCount,
-    attentionRate,
-    streamStartedAt,
-    roomLocked,
-    viewers,
+    roomState,
     onSetRoomLocked,
     onKickViewer,
     onClose,
   }: {
-    connectedCount: number
-    activeViewersCount: number
-    totalUniqueCount?: number
-    attentionRate: number
-    streamStartedAt?: number | null
-    roomLocked: boolean
-    viewers: RoomState['viewers']
+    roomState: RoomState
     onSetRoomLocked: (locked: boolean) => void
     onKickViewer: (enrollment: string) => void
     onClose: () => void
   }) => {
     const [searchQuery, setSearchQuery] = useState('')
     const [sortMode, setSortMode] = useState<AudienceSortMode>('ranking')
+
+    const { connectedCount, activeViewersCount, totalUniqueCount, streamStartedAt, viewers } =
+      roomState
+    const roomLocked = Boolean(roomState.roomLocked)
+
+    const attentionRate = useMemo(() => {
+      if (typeof roomState.attentionRate === 'number' && Number.isFinite(roomState.attentionRate)) {
+        return clampPercentage(roomState.attentionRate)
+      }
+      if (connectedCount > 0) {
+        return clampPercentage((activeViewersCount / connectedCount) * 100)
+      }
+      return 0
+    }, [roomState.attentionRate, activeViewersCount, connectedCount])
 
     useEffect(() => {
       const onKeyDown = (e: KeyboardEvent) => {
@@ -1089,28 +743,24 @@ const AudienceModal = memo(
     }, [rankedViewers, searchQuery, sortMode])
 
     return (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-        <div className="glass-panel w-full max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ranking e Métricas da Audiência"
+        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      >
+        <div className="bg-[#1a1a1e] w-full max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
           {/* Cabeçalho */}
-          <div
-            className="flex items-center justify-between px-6 py-4 shrink-0"
-            style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-          >
+          <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-white/10">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                style={{
-                  background: 'rgba(168, 199, 250, 0.14)',
-                  color: 'var(--vs-primary)',
-                }}
-              >
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#a8c7fa]/15 text-[#a8c7fa]">
                 <Users className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-[#e3e3e3] truncate">
                   Ranking &amp; Métricas da Audiência
                 </h3>
-                <p className="text-[11px] truncate" style={{ color: 'var(--vs-text-secondary)' }}>
+                <p className="text-[11px] text-[#9aa0a6] truncate">
                   Acompanhamento de atenção, presença e moderação ao vivo
                 </p>
               </div>
@@ -1120,20 +770,11 @@ const AudienceModal = memo(
               <button
                 type="button"
                 onClick={() => onSetRoomLocked(!roomLocked)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer hover:brightness-110 active:scale-95"
-                style={
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer active:scale-95 border ${
                   roomLocked
-                    ? {
-                        background: 'rgba(242, 139, 130, 0.16)',
-                        border: '1px solid rgba(242, 139, 130, 0.35)',
-                        color: 'var(--vs-danger)',
-                      }
-                    : {
-                        background: 'var(--vs-surface-container)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: 'var(--vs-text-primary)',
-                      }
-                }
+                    ? 'bg-[#f28b82]/15 border-[#f28b82]/35 text-[#f28b82]'
+                    : 'bg-[#202025] hover:bg-[#2a2a30] border-white/10 text-[#e3e3e3]'
+                }`}
               >
                 {roomLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
                 <span>{roomLocked ? 'Sala Trancada' : 'Trancar Sala'}</span>
@@ -1142,9 +783,8 @@ const AudienceModal = memo(
               <button
                 type="button"
                 aria-label="Fechar audiência"
-                className="p-1.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
                 onClick={onClose}
-                style={{ color: 'var(--vs-text-secondary)' }}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1152,59 +792,31 @@ const AudienceModal = memo(
           </div>
 
           {/* Resumo + Busca + Ordenação */}
-          <div
-            className="px-6 py-3 space-y-3 shrink-0"
-            style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-          >
+          <div className="px-6 py-3 space-y-3 shrink-0 border-b border-white/10">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span
-                className="px-3 py-1 rounded-full font-medium"
-                style={{
-                  background: 'var(--vs-surface-container)',
-                  color: 'var(--vs-text-secondary)',
-                }}
-              >
+              <span className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10 text-[#9aa0a6]">
                 Conectados: <strong className="text-[#a8c7fa] font-mono">{connectedCount}</strong>
               </span>
-              <span
-                className="px-3 py-1 rounded-full font-medium"
-                style={{
-                  background: 'rgba(70, 211, 120, 0.12)',
-                  color: 'var(--vs-live)',
-                }}
-              >
+              <span className="px-3 py-1 rounded-full font-medium bg-[#46d378]/15 border border-[#46d378]/30 text-[#46d378]">
                 Assistindo: <strong className="font-mono">{activeViewersCount}</strong>
               </span>
-              <span
-                className="px-3 py-1 rounded-full font-medium"
-                style={{
-                  background: 'var(--vs-surface-container)',
-                  color: 'var(--vs-text-secondary)',
-                }}
-              >
+              <span className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10 text-[#9aa0a6]">
                 Únicos:{' '}
                 <strong className="text-[#e3e3e3] font-mono">
                   {totalUniqueCount ?? viewers.length}
                 </strong>
               </span>
               <span
-                className="px-3 py-1 rounded-full font-medium"
-                style={{
-                  background: 'rgba(168, 199, 250, 0.12)',
-                  color: getAttentionColor(attentionRate, connectedCount > 0),
-                }}
+                className="px-3 py-1 rounded-full font-medium bg-[#202025] border border-white/10"
+                style={{ color: getAttentionColor(attentionRate, connectedCount > 0) }}
               >
                 Atenção: <strong className="font-mono">{attentionRate}%</strong>
               </span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              {/* Busca por nome ou matrícula */}
               <div className="relative flex-1 min-w-0">
-                <Search
-                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: 'var(--vs-text-secondary)' }}
-                />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#9aa0a6]" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -1218,53 +830,33 @@ const AudienceModal = memo(
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Limpar busca"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-white/10 cursor-pointer"
-                    style={{ color: 'var(--vs-text-secondary)' }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
 
-              {/* Toggle de ordenação */}
-              <div
-                className="flex items-center p-1 rounded-full shrink-0"
-                style={{
-                  background: 'var(--vs-surface-container)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                }}
-              >
+              <div className="flex items-center p-1 rounded-full shrink-0 bg-[#202025] border border-white/10">
                 <button
                   type="button"
                   onClick={() => setSortMode('ranking')}
-                  className="px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer"
-                  style={
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'ranking'
-                      ? {
-                          background: 'var(--vs-primary)',
-                          color: 'var(--vs-on-primary)',
-                        }
-                      : {
-                          color: 'var(--vs-text-secondary)',
-                        }
-                  }
+                      ? 'bg-[#a8c7fa] text-[#062e6f]'
+                      : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+                  }`}
                 >
                   Ranking (Mais assistiu → Menos assistiu)
                 </button>
                 <button
                   type="button"
                   onClick={() => setSortMode('away-first')}
-                  className="px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer"
-                  style={
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'away-first'
-                      ? {
-                          background: 'rgba(249, 171, 0, 0.22)',
-                          color: 'var(--vs-hand)',
-                        }
-                      : {
-                          color: 'var(--vs-text-secondary)',
-                        }
-                  }
+                      ? 'bg-[#f9ab00]/20 text-[#f9ab00]'
+                      : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+                  }`}
                 >
                   Fora da tela primeiro
                 </button>
@@ -1275,14 +867,7 @@ const AudienceModal = memo(
           {/* Lista de alunos */}
           <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-2.5">
             {visibleViewers.length === 0 ? (
-              <div
-                className="rounded-2xl px-4 py-8 text-center text-xs"
-                style={{
-                  background: 'var(--vs-surface-container)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  color: 'var(--vs-text-secondary)',
-                }}
-              >
+              <div className="rounded-2xl px-4 py-8 text-center text-xs bg-[#202025] border border-white/10 text-[#9aa0a6]">
                 {viewers.length === 0
                   ? 'Nenhum aluno registrado na aula até o momento.'
                   : 'Nenhum aluno encontrado para o filtro informado.'}

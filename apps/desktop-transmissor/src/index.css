@@ -91,20 +91,24 @@
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* ── Superfícies Glassmorphism M3 ────────────────────────────── */
+/* ── Superfícies Sólidas Foscas (Padrão LanView) ──────────────── */
 @layer components {
-  .glass-dock {
-    background: rgba(32, 32, 37, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+  .vs-card,
+  .glass-panel {
+    background-color: var(--vs-surface-container-low);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .glass-panel {
-    background: rgba(26, 26, 30, 0.94);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+  .vs-subcard {
+    background-color: var(--vs-surface-container);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .glass-dock {
+    background-color: rgba(26, 26, 30, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .transition-m3 {

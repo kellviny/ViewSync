@@ -22,6 +22,23 @@ export type SharedFile = {
   downloadCount: number
 }
 
+export type StagedFile = {
+  path: string
+  name: string
+  size: number
+  selected: boolean
+}
+
+export type StudentUpload = {
+  id: string
+  enrollment: string
+  studentName: string
+  fileName: string
+  savedPath?: string
+  size: number
+  uploadedAt: number
+}
+
 export type ViewerPresence = {
   socketId?: string
   enrollment: string
@@ -52,6 +69,8 @@ export type RoomState = {
   chatMode?: ChatMode
   chatPaused?: boolean
   filesEnabled?: boolean
+  studentUploadsEnabled?: boolean
+  maxUploadSizeMb?: number
   pinnedMessage?: ChatMessage | null
   viewers: ViewerPresence[]
 }

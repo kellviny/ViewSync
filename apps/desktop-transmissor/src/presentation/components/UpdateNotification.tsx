@@ -101,7 +101,7 @@ export const UpdateNotification = () => {
     <aside
       role="status"
       aria-live="polite"
-      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-4 shadow-2xl animate-fade-up select-none"
+      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#1a1a1e]/95 backdrop-blur-md border rounded-2xl p-4 shadow-2xl animate-fade-up select-none"
       style={{
         borderColor: accentBorder,
         color: 'var(--vs-text-primary)',

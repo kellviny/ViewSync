@@ -73,9 +73,8 @@ export const ReportModal = ({
     <aside
       role="dialog"
       aria-label="Resumo da aula"
-      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] glass-panel rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3"
+      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-[#1a1a1e]/95 backdrop-blur-md border border-[#a8c7fa]/30 rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3"
       style={{
-        borderColor: 'rgba(168, 199, 250, 0.25)',
         color: 'var(--vs-text-primary)',
       }}
     >
@@ -189,13 +188,7 @@ export const ReportModal = ({
       </div>
 
       {/* Pergunta de salvamento + título opcional */}
-      <div
-        className="rounded-xl p-2.5 space-y-2"
-        style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
-        }}
-      >
+      <div className="rounded-xl p-2.5 space-y-2 bg-[#202025] border border-white/10">
         <p className="text-[11px] font-medium text-[#e3e3e3]">
           Deseja salvar o histórico desta aula?
         </p>
