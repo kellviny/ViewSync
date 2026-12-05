@@ -29,6 +29,13 @@ export type ViewerPresence = {
   isOnline: boolean
   handRaisedAt?: number | null
   reconnectCount?: number
+  firstJoinedAt?: number
+  lastLeftAt?: number | null
+  totalFocusTimeMs?: number
+  watchPercentage?: number
+  focusLossCount?: number
+  awayTimeMs?: number
+  interactionsCount?: number
 }
 
 export type RoomState = {
@@ -36,6 +43,9 @@ export type RoomState = {
   connectedCount: number
   activeViewersCount: number
   totalUniqueCount?: number
+  attentionRate?: number
+  roomLocked?: boolean
+  streamStartedAt?: number | null
   roomMode?: RoomMode
   chatMode?: ChatMode
   chatPaused?: boolean
@@ -48,4 +58,30 @@ export type RoomState = {
   } | null
   hostId?: string | null
   viewers?: ViewerPresence[]
+}
+
+export type StreamReportViewer = {
+  enrollment: string
+  name: string
+  firstJoinedAt?: number
+  lastLeftAt?: number | null
+  totalTimeMs: number
+  watchPercentage?: number
+  focusLossCount?: number
+  awayTimeMs?: number
+  reconnectCount?: number
+  interactionsCount?: number
+}
+
+export type StreamReport = {
+  startedAt?: number
+  endedAt?: number
+  durationMs: number
+  averageTimeMs: number
+  attentionRate?: number
+  totalUniqueCount?: number
+  roomMode?: RoomMode
+  minViewer?: StreamReportViewer | null
+  maxViewer?: StreamReportViewer | null
+  viewers?: StreamReportViewer[]
 }

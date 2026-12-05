@@ -22,6 +22,9 @@ export type SignalingPort = {
   /** Escuta quando o viewer é autorizado a entrar. */
   onAuthorized: (cb: () => void) => () => void
 
+  /** Escuta quando o viewer é removido da sala pelo professor. */
+  onKicked: (cb: (reason?: string) => void) => () => void
+
   /** Escuta quando um novo producer aparece. */
   onNewProducer: (cb: (producerId: string) => void) => () => void
 
