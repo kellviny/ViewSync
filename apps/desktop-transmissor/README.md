@@ -1,22 +1,22 @@
-# ViewSync Studio — Transmissor Desktop
+# ViewSync Transmissor Desktop
 
-Aplicação **Electron** usada pelo professor para capturar e transmitir a tela em tempo real via WebRTC/Mediasoup para qualquer navegador na rede local.
+Aplicação **Electron** usada pelo anfitrião para capturar e transmitir a tela em tempo real via WebRTC/Mediasoup para qualquer navegador na rede local. Interface **Material Design 3 Expressive** com `Google Sans Flex` offline e temas **Auto / Claro / Escuro** (especificação em [`docs/DESIGN_SYSTEM.md`](../../docs/DESIGN_SYSTEM.md)).
 
 ---
 
 ## Visão Geral
 
 ```
-┌─────────────────────────────┐       LAN        ┌────────────────────┐
-│   ViewSync Studio (Electron) │ ────────────────► │  Viewer (Browser)  │
-│  ┌──────────┐  ┌──────────┐  │                  │  http://<IP>:3001  │
-│  │  React UI │  │ Mediasoup│  │  Socket.IO +     └────────────────────┘
-│  │ (Renderer)│  │  Server  │  │  WebRTC (UDP)
-│  └──────────┘  └──────────┘  │
+┌─────────────────────────────┐       LAN        ┌───────────────────────────┐
+│   ViewSync (Electron)       │ ────────────────► │  Viewer (Browser)         │
+│  ┌──────────┐  ┌──────────┐ │                  │  http://viewsync.local:3000│
+│  │  React UI│  │ Mediasoup│ │  Socket.IO +     │  http://<IP>:3000         │
+│  │ (Renderer│  │  Server  │ │  WebRTC (UDP)    └───────────────────────────┘
+│  └──────────┘  └──────────┘ │
 └─────────────────────────────┘
 ```
 
-O Studio inicializa um **servidor HTTP interno** (porta 3001) que:
+O aplicativo inicializa um **servidor HTTP interno** (porta padrão **`3000`**, com fallback automático para **`8080`**, anunciado via mDNS em **`viewsync.local:3000`**) que:
 
 - Expõe sinalização WebRTC via **Socket.IO**
 - Publica o vídeo usando **Mediasoup** (SFU — Selective Forwarding Unit)
@@ -128,7 +128,7 @@ As informações de rede reais (`ip`, `port`, `network`) chegam pelo evento `ser
 ### Iniciando em modo dev (pela raiz do monorepo):
 
 ```bash
-# Inicia o Studio (alterne entre Padrão e Institucional direto na interface)
+# Inicia o transmissor (alterne entre Padrão e Institucional direto na interface)
 npm run dev
 ```
 
@@ -219,7 +219,7 @@ npm run rebuild:native
 
 ### ❌ Viewer não conecta
 
-**Causa:** Firewall bloqueando a porta 3000 ou portas UDP 40000–41000.  
+**Causa:** Firewall bloqueando a porta `3000` (ou fallback `8080`) ou portas UDP 40000–41000.  
 **Solução:** Liberar as portas no firewall do sistema. Ambos os dispositivos devem estar na **mesma rede local**.
 
 ### ❌ `Cannot find module 'mediasoup-client/lib/...'`

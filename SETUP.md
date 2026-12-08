@@ -1,6 +1,8 @@
-﻿# 🚀 Guia de Setup e Build — ViewSync
+﻿# Guia de Setup e Build do ViewSync
 
 Passo a passo completo e prático para configurar o ambiente de desenvolvimento e **gerar os executáveis/instaladores (Build)** no seu computador em qualquer sistema operacional (**Windows**, **macOS** ou **Linux**).
+
+> Para padrões visuais, tokens Material 3 Expressive, tipografia offline (`Google Sans Flex` + `Fira Code`), modos de tema (`Auto`, `Claro`, `Escuro`) e regras de microcopy, consulte [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 
 ---
 
@@ -75,7 +77,7 @@ Você pode rodar toda a aplicação com um único comando na raiz do projeto:
 npm run dev
 ```
 
-*O comando iniciará o servidor de desenvolvimento Vite, compilará o Electron e abrirá a janela do **ViewSync Studio** automaticamente.*
+*O comando iniciará o servidor de desenvolvimento Vite, compilará o Electron e abrirá a janela do **ViewSync** automaticamente. Na rede local, o servidor HTTP/mDNS responde em `http://viewsync.local:3000` (com fallback automático para a porta `8080`).*
 
 ---
 
@@ -98,8 +100,8 @@ npm run build:win
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-Setup-1.7.0-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
-* **`ViewSync-Portable-1.7.0-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
+* **`ViewSync-Setup-1.8.0-win-x64.exe`**: Instalador clássico do Windows com atalhos na Área de Trabalho e Menu Iniciar.
+* **`ViewSync-Portable-1.8.0-win-x64.exe`**: Versão portátil autossuficiente (basta dar dois cliques para rodar, não precisa instalar).
 * **`win-unpacked/ViewSync.exe`**: Versão descompactada para testes imediatos.
 
 > O mesmo instalador reúne os modos **Padrão** e **Institucional**, selecionáveis na interface do aplicativo. O workflow `.github/workflows/build-windows.yml` gera os executáveis no GitHub Actions em tags `v*` ou manualmente.
@@ -122,7 +124,7 @@ npm run build:mac:x64
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-1.7.0-mac-arm64.dmg`** / **`ViewSync-1.7.0-mac-x64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
+* **`ViewSync-1.8.0-mac-arm64.dmg`** / **`ViewSync-1.8.0-mac-x64.dmg`**: imagem de disco padrão do macOS com suporte a arrastar para a pasta *Applications*.
 
 #### 🔐 Permissões exigidas pelo macOS
 
@@ -185,8 +187,8 @@ npm run build:linux
 ```
 
 📁 **Arquivos gerados em `apps/desktop-transmissor/release/`:**
-* **`ViewSync-1.7.0-x86_64.AppImage`**: Executável universal compatível com qualquer distribuição Linux.
-* **`view-sync-desktop_1.7.0_amd64.deb`**: Pacote de instalação para Debian, Ubuntu, Linux Mint, etc.
+* **`ViewSync-1.8.0-x86_64.AppImage`**: Executável universal compatível com qualquer distribuição Linux.
+* **`view-sync-desktop_1.8.0_amd64.deb`**: Pacote de instalação para Debian, Ubuntu, Linux Mint, etc.
 
 ---
 
@@ -205,14 +207,15 @@ npm run build:linux
   cd ../..
   ```
 
-### ❌ Porta 3001 ocupada ("Port 3001 already in use")
+### ❌ Porta 3000 ocupada ("Port 3000 already in use")
+O ViewSync tenta iniciar na porta `3000` (`http://viewsync.local:3000`) e faz fallback automático para a porta `8080` se a `3000` estiver em uso. Caso ambas estejam presas por um processo anterior:
 * **Solução Windows:**
   ```powershell
   Get-Process | Where-Object { $_.ProcessName -like "*electron*" -or $_.ProcessName -like "*node*" } | Stop-Process -Force
   ```
 * **Solução macOS / Linux:**
   ```bash
-  lsof -ti:3001 | xargs kill -9
+  lsof -ti:3000,8080 | xargs kill -9
   ```
 
 ---
