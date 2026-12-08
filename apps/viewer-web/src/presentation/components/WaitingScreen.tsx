@@ -60,20 +60,18 @@ export const WaitingScreen = ({
           />
           <span>
             {!isConnected
-              ? 'Reconectando à sala...'
+              ? 'Reconectando...'
               : isStreaming
-              ? 'Entrando na transmissão...'
-              : 'Aguardando Anfitrião'}
+              ? 'Ao vivo'
+              : 'Aguardando'}
           </span>
         </div>
 
         <h2 className="text-xl font-semibold text-m3-on-surface tracking-tight mb-2">
-          Sala de Transmissão
+          {isStreaming ? 'Entrando na sala' : 'Aguardando transmissão'}
         </h2>
         <p className="text-sm text-m3-on-surface-variant leading-relaxed max-w-xs">
-          {isStreaming
-            ? 'Autenticando sua entrada. O vídeo aparecerá automaticamente em instantes.'
-            : 'O anfitrião ainda não iniciou o compartilhamento da tela. Assim que a transmissão começar, você entrará automaticamente.'}
+          A tela aparece aqui automaticamente
         </p>
 
         {/* Cartão discreto com identificação atual do participante */}
@@ -82,7 +80,7 @@ export const WaitingScreen = ({
             {viewerName ? getInitials(viewerName) : <UserRound className="w-4 h-4" />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-m3-on-surface-variant">Participante</p>
+            <p className="text-[11px] text-m3-on-surface-variant">Você</p>
             <p className="text-sm font-semibold text-m3-on-surface truncate">
               {viewerName || 'Participante'}
             </p>
@@ -103,7 +101,7 @@ export const WaitingScreen = ({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container m3-state-layer text-xs font-semibold active:scale-95 transition-transform cursor-pointer"
             >
               <NotebookPen className="w-3.5 h-3.5" />
-              <span>Abrir Caderno</span>
+              <span>Caderno</span>
             </button>
           )}
 
@@ -113,7 +111,7 @@ export const WaitingScreen = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-m3-container-high text-m3-on-surface border border-m3-outline-variant/50 m3-state-layer text-xs font-medium active:scale-95 transition-transform cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Trocar identificação</span>
+            <span>Trocar nome</span>
           </button>
         </div>
       </div>

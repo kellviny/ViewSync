@@ -299,7 +299,7 @@ export const StreamingPanel = ({
             <div className="px-3.5 py-2 rounded-2xl bg-m3-container border border-m3-outline-variant/40 flex items-center gap-2 text-[11px] text-m3-on-surface-variant">
               <MonitorOff className="w-3.5 h-3.5 text-m3-primary shrink-0" />
               <span>
-                Tela inteira selecionada: ao iniciar, a janela do ViewSync será ocultada da captura e minimizada automaticamente.
+                Tela inteira: esta janela será ocultada ao iniciar
               </span>
             </div>
           )}
@@ -387,7 +387,7 @@ export const LiveMetricsSummary = ({
               Ranking &amp; Métricas
             </span>
             <span className="block text-[11px] font-mono text-m3-primary truncate">
-              {totalUnique} participante(s) na sessão
+              {totalUnique} na sessão
             </span>
           </div>
         </button>
@@ -748,7 +748,7 @@ export const AudienceModal = memo(
                   Ranking &amp; Métricas da Audiência
                 </h3>
                 <p className="text-[11px] text-m3-on-surface-variant truncate">
-                  Acompanhamento de atenção, presença e moderação ao vivo
+                  Presença, atenção e moderação ao vivo
                 </p>
               </div>
             </div>
@@ -835,7 +835,7 @@ export const AudienceModal = memo(
                       : 'text-m3-on-surface-variant hover:text-m3-on-surface'
                   }`}
                 >
-                  Ranking (Mais assistiu → Menos assistiu)
+                  Ranking
                 </button>
                 <button
                   type="button"
@@ -857,8 +857,8 @@ export const AudienceModal = memo(
             {visibleViewers.length === 0 ? (
               <div className="rounded-2xl px-4 py-8 text-center text-xs bg-m3-container border border-m3-outline-variant/40 text-m3-on-surface-variant">
                 {viewers.length === 0
-                  ? 'Nenhum participante registrado na sessão até o momento.'
-                  : 'Nenhum participante encontrado para o filtro informado.'}
+                  ? 'Nenhum participante ainda.'
+                  : 'Nenhum participante encontrado.'}
               </div>
             ) : (
               visibleViewers.map(({ viewer, rank, watchPct }) => (

@@ -161,7 +161,7 @@ export const buildReportTxt = (report: StreamReport, title?: string | null): str
   const rankedViewers = sortReportViewersByRanking(report.viewers, report.durationMs)
   const attentionRate = computeReportAttentionRate(report)
   const uniqueCount = report.totalUniqueCount ?? rankedViewers.length
-  const displayTitle = title?.trim() || 'RELATÓRIO DE TRANSMISSÃO - VIEWSYNC'
+  const displayTitle = title?.trim() || 'RELATÓRIO DA SESSÃO'
 
   const topViewer = rankedViewers[0] ?? report.maxViewer
   const bottomViewer =

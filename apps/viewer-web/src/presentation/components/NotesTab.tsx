@@ -84,12 +84,12 @@ export const NotesTab = ({
     const content =
       format === 'md'
         ? [
-            '# Anotações da Sessão — ViewSync',
+            '# Anotações da Sessão',
             '',
             viewerName ? `- **Participante:** ${viewerName}` : null,
             `- **Exportado em:** ${formattedDate}`,
             '',
-            '## Avisos Fixados pelo Anfitrião',
+            '## Avisos Fixados',
             effectivePins.length > 0
               ? effectivePins
                   .map(
@@ -97,21 +97,21 @@ export const NotesTab = ({
                       `- [${formatPinTime(pin.timestamp)}] **${pin.senderName}:** ${pin.text}`
                   )
                   .join('\n')
-              : '_Nenhum aviso fixado salvo._',
+              : '_Nenhum aviso fixado._',
             '',
             '## Minhas Anotações',
-            notes.trim() ? notes : '_Sem anotações pessoais._',
+            notes.trim() ? notes : '_Sem anotações._',
             '',
           ]
             .filter((line) => line !== null)
             .join('\n')
         : [
-            'ANOTAÇÕES DA SESSÃO - VIEWSYNC',
-            '==============================',
+            'ANOTAÇÕES DA SESSÃO',
+            '===================',
             viewerName ? `Participante: ${viewerName}` : null,
             `Exportado em: ${formattedDate}`,
             '',
-            'AVISOS FIXADOS PELO ANFITRIÃO:',
+            'AVISOS FIXADOS:',
             effectivePins.length > 0
               ? effectivePins
                   .map(
@@ -119,10 +119,10 @@ export const NotesTab = ({
                       `- [${formatPinTime(pin.timestamp)}] ${pin.senderName}: ${pin.text}`
                   )
                   .join('\n')
-              : 'Nenhum aviso fixado salvo.',
+              : 'Nenhum aviso fixado.',
             '',
             'MINHAS ANOTAÇÕES:',
-            notes.trim() ? notes : 'Sem anotações pessoais.',
+            notes.trim() ? notes : 'Sem anotações.',
             '',
           ]
             .filter((line) => line !== null)
@@ -150,7 +150,7 @@ export const NotesTab = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-primary">
             <Pin className="w-3.5 h-3.5" />
-            <span>Avisos Fixados da Sessão</span>
+            <span>Avisos fixados</span>
             <span className="px-1.5 py-0.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[10px] tabular-nums">
               {effectivePins.length}
             </span>
@@ -171,7 +171,7 @@ export const NotesTab = ({
 
         {effectivePins.length === 0 ? (
           <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
-            Mensagens fixadas pelo anfitrião aparecerão e ficarão salvas aqui automaticamente, mesmo após o término da sessão.
+            Avisos fixados aparecem aqui automaticamente
           </p>
         ) : (
           <div className="max-h-32 overflow-y-auto space-y-1.5 pr-0.5">
@@ -202,7 +202,7 @@ export const NotesTab = ({
           <span className="inline-flex items-center gap-1 text-[10px] text-m3-tertiary">
             <Check className="w-3 h-3" />
             <span>
-              {lastSavedAt ? `Salvo às ${lastSavedAt}` : 'Auto-save no navegador'}
+              {lastSavedAt ? `Salvo às ${lastSavedAt}` : 'Salvo no navegador'}
             </span>
           </span>
         </div>
@@ -210,13 +210,13 @@ export const NotesTab = ({
         <textarea
           value={notes}
           onChange={(e) => handleNotesChange(e.target.value)}
-          placeholder="Escreva aqui seus resumos, dúvidas e pontos importantes da sessão... Tudo fica salvo localmente neste navegador."
+          placeholder="Suas anotações da sessão (salvas neste navegador)..."
           className="flex-1 w-full resize-none rounded-2xl bg-m3-container border border-m3-outline-variant p-3 text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant focus:border-m3-primary transition-colors outline-none leading-relaxed selectable"
         />
       </div>
 
       {/* Rodapé com Exportação .MD e .TXT */}
-      <div className="p-4 border-t border-m3-outline-variant/40 bg-m3-surface shrink-0 space-y-2">
+      <div className="p-4 border-t border-m3-outline-variant/40 bg-m3-surface shrink-0">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -238,10 +238,6 @@ export const NotesTab = ({
             <span>Exportar .TXT</span>
           </button>
         </div>
-
-        <p className="text-center text-[10px] text-m3-on-surface-variant">
-          Disponível mesmo após encerrar a transmissão
-        </p>
       </div>
     </div>
   )

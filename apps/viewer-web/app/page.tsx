@@ -190,7 +190,7 @@ export default function ViewerPage() {
         </main>
 
         <footer className="relative z-10 py-4 text-center text-[11px] font-medium text-m3-on-surface-variant px-4">
-          ViewSync • Rede Local 100% Offline
+          ViewSync
         </footer>
 
         <SideDrawer

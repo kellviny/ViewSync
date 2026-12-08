@@ -28,14 +28,9 @@ export const StudioHeader = ({
         <div className="w-9 h-9 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
           <Monitor className="w-4 h-4" />
         </div>
-        <div>
-          <h1 className="text-base font-bold leading-tight tracking-tight text-m3-on-surface">
-            View<span className="text-m3-primary">Sync</span>
-          </h1>
-          <p className="text-[11px] leading-tight text-m3-on-surface-variant">
-            Estúdio do Anfitrião
-          </p>
-        </div>
+        <h1 className="text-base font-bold leading-tight tracking-tight text-m3-on-surface">
+          View<span className="text-m3-primary">Sync</span>
+        </h1>
       </div>
 
       {/* Controles e Status à direita */}

@@ -321,7 +321,7 @@ export const TransmissorPage = () => {
                 <h2 className="text-base font-bold text-m3-on-surface">QR do Participante</h2>
               </div>
               <p className="text-xs text-m3-on-surface-variant">
-                Os participantes podem escanear para entrar rapidamente na sessão
+                Escaneie para entrar
               </p>
             </div>
 
@@ -382,7 +382,7 @@ export const TransmissorPage = () => {
                 <h2 className="text-base font-bold text-m3-on-surface">QR Admin</h2>
               </div>
               <p className="text-xs text-m3-on-surface-variant">
-                Escaneie com seu celular para moderar e acompanhar a sala ({roomMode === 'institutional' ? 'Modo Institucional' : 'Modo Padrão'})
+                Escaneie para moderar pelo celular ({roomMode === 'institutional' ? 'Institucional' : 'Padrão'})
               </p>
             </div>
 
@@ -390,8 +390,8 @@ export const TransmissorPage = () => {
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>
                 {isStreaming
-                  ? 'Escudo de Privacidade ativo: transmissão pausada enquanto visível'
-                  : 'Escudo de Privacidade: token privado, evite exibir em projetor'}
+                  ? 'Privacidade ativa: transmissão pausada'
+                  : 'Token privado: evite exibir na tela'}
               </span>
             </div>
 
@@ -411,7 +411,7 @@ export const TransmissorPage = () => {
               </>
             ) : (
               <p className="text-xs py-6 text-center text-m3-on-surface-variant">
-                Token de administração ainda não disponível. Aguarde conexão com o servidor.
+                Aguardando conexão com o servidor...
               </p>
             )}
 
@@ -473,7 +473,7 @@ export const TransmissorPage = () => {
         className="px-6 py-2 text-center text-[11px] font-medium shrink-0 text-m3-on-surface-variant/80 border-t border-m3-outline-variant/45 bg-m3-bg transition-m3"
         style={{ fontFamily: 'var(--font-mono)' }}
       >
-        © 2026 ViewSync • by Kellviny
+        © 2026 ViewSync
       </footer>
     </div>
   )
