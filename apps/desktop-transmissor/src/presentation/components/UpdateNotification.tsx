@@ -80,29 +80,29 @@ export const UpdateNotification = () => {
   const isDownloading = status.state === 'downloading'
 
   const accentColor = isError
-    ? 'var(--vs-danger)'
+    ? 'var(--m3-error)'
     : isDownloaded
-      ? 'var(--vs-live)'
-      : 'var(--vs-primary)'
+      ? 'var(--m3-tertiary)'
+      : 'var(--m3-primary)'
 
   const iconContainerClass = isError
-    ? 'bg-[#8c1d18] text-[#f9dedc]'
+    ? 'bg-m3-error-container text-m3-on-error-container'
     : isDownloaded
-      ? 'bg-[#28292c] text-[#46d378]'
-      : 'bg-[#004a77] text-[#c2e7ff]'
+      ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+      : 'bg-m3-secondary-container text-m3-on-secondary-container'
 
   return (
     <aside
       role="status"
       aria-live="polite"
-      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-[#1e1f22] border border-white/10 rounded-2xl p-4 shadow-2xl animate-fade-up select-none text-[#e3e3e3]"
+      className="fixed bottom-10 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-m3-surface border border-m3-outline-variant/55 rounded-2xl p-4 shadow-2xl animate-fade-up select-none text-m3-on-surface"
     >
       <button
         type="button"
         onClick={() => setIsDismissed(true)}
         aria-label="Dispensar notificação de atualização"
         title="Fechar"
-        className="absolute top-3 right-3 p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+        className="absolute top-3 right-3 p-1 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -123,7 +123,7 @@ export const UpdateNotification = () => {
         </div>
 
         <div className="flex-1 min-w-0">
-          <h4 className="text-xs font-semibold text-[#e3e3e3] truncate">
+          <h4 className="text-xs font-semibold text-m3-on-surface truncate">
             {status.state === 'available' && 'Atualização disponível'}
             {status.state === 'downloading' && 'Baixando atualização...'}
             {status.state === 'downloaded' && 'Pronta para instalar'}
@@ -140,10 +140,7 @@ export const UpdateNotification = () => {
           )}
 
           {status.state === 'available' && (
-            <p
-              className="mt-1.5 text-xs leading-relaxed line-clamp-3"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
+            <p className="mt-1.5 text-xs leading-relaxed line-clamp-3 text-m3-on-surface-variant">
               {notes || 'Uma nova versão do ViewSync está disponível para download.'}
             </p>
           )}
@@ -151,37 +148,28 @@ export const UpdateNotification = () => {
           {status.state === 'downloading' && (
             <div className="mt-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span style={{ color: 'var(--vs-text-secondary)' }}>Transferindo pacote</span>
-                <span className="font-semibold font-mono" style={{ color: 'var(--vs-primary)' }}>
+                <span className="text-m3-on-surface-variant">Transferindo pacote</span>
+                <span className="font-semibold font-mono text-m3-primary">
                   {percent}%
                 </span>
               </div>
-              <div className="w-full h-1.5 rounded-full overflow-hidden bg-white/10">
+              <div className="w-full h-1.5 rounded-full overflow-hidden bg-m3-container-highest">
                 <div
-                  className="h-full rounded-full transition-all duration-200"
-                  style={{
-                    width: `${percent}%`,
-                    background: 'var(--vs-primary)',
-                  }}
+                  className="h-full rounded-full transition-all duration-200 bg-m3-primary"
+                  style={{ width: `${percent}%` }}
                 />
               </div>
             </div>
           )}
 
           {status.state === 'downloaded' && (
-            <p
-              className="mt-1.5 text-xs leading-relaxed"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
+            <p className="mt-1.5 text-xs leading-relaxed text-m3-on-surface-variant">
               O pacote foi baixado. Reinicie o aplicativo para aplicar a nova versão.
             </p>
           )}
 
           {status.state === 'error' && (
-            <p
-              className="mt-1.5 text-xs leading-relaxed line-clamp-2"
-              style={{ color: 'var(--vs-text-secondary)' }}
-            >
+            <p className="mt-1.5 text-xs leading-relaxed line-clamp-2 text-m3-on-surface-variant">
               {status.message || 'Não foi possível concluir a atualização automática.'}
             </p>
           )}
@@ -191,11 +179,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleDownloadOrOpen}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-m3 hover:brightness-110 active:scale-95"
-                style={{
-                  background: 'var(--vs-primary)',
-                  color: 'var(--vs-on-primary)',
-                }}
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
               >
                 {status.manualUrl ? (
                   <>
@@ -217,11 +201,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleInstall}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer transition-m3 hover:brightness-110 active:scale-95"
-                style={{
-                  background: 'var(--vs-live)',
-                  color: '#052e16',
-                }}
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-tertiary text-m3-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reiniciar e instalar</span>
@@ -234,7 +214,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleOpenFallbackRelease}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] cursor-pointer transition-m3"
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Abrir página de download</span>

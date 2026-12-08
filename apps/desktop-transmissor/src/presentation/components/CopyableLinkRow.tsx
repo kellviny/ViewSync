@@ -22,17 +22,17 @@ export const CopyableLinkRow = ({
 
   return (
     <div
-      className={`rounded-2xl flex items-center justify-between gap-2 w-full text-left bg-[#202124] border border-white/10 ${
+      className={`rounded-2xl flex items-center justify-between gap-2 w-full text-left bg-m3-container border border-m3-outline-variant/45 ${
         isPrimary ? 'p-2.5' : 'px-3 py-2'
       }`}
     >
       <div className="min-w-0 flex-1">
-        <span className="block text-[10px] font-medium text-[#9aa0a6]">
+        <span className="block text-[10px] font-medium text-m3-on-surface-variant">
           {label}
         </span>
         <span
           className={`block font-mono truncate ${
-            isPrimary ? 'text-xs font-semibold text-[#a8c7fa]' : 'text-[11px] text-[#e3e3e3]'
+            isPrimary ? 'text-xs font-semibold text-m3-primary' : 'text-[11px] text-m3-on-surface'
           }`}
         >
           {value}
@@ -42,12 +42,12 @@ export const CopyableLinkRow = ({
       <button
         type="button"
         onClick={onCopy}
-        className={`rounded-full text-[11px] flex items-center gap-1 shrink-0 transition-m3 cursor-pointer active:scale-95 ${
+        className={`rounded-full text-[11px] flex items-center gap-1 shrink-0 m3-state-layer m3-shape-morph cursor-pointer active:scale-95 ${
           copied
-            ? 'px-2.5 py-1.5 font-semibold bg-[#28292c] text-[#46d378]'
+            ? 'px-2.5 py-1.5 font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container'
             : isPrimary
-              ? 'px-2.5 py-1.5 font-semibold bg-[#004a77] hover:bg-[#005a91] text-[#c2e7ff]'
-              : 'px-2.5 py-1 font-medium bg-[#28292c] hover:bg-[#35363a] text-[#e3e3e3]'
+              ? 'px-2.5 py-1.5 font-semibold bg-m3-secondary-container text-m3-on-secondary-container'
+              : 'px-2.5 py-1 font-medium bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface'
         }`}
       >
         {copied ? (

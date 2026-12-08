@@ -156,20 +156,20 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
       role="dialog"
       aria-modal="true"
       aria-label="Histórico de Sessões"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
     >
-      <div className="bg-[#1a1a1e] w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
+      <div className="bg-m3-surface w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-m3-outline-variant/50 shadow-2xl flex flex-col animate-scale-in">
         {/* Cabeçalho do Modal */}
-        <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 border-b border-white/10">
+        <div className="flex items-center justify-between gap-4 px-6 py-4 shrink-0 border-b border-m3-outline-variant/45">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
               <History className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#e3e3e3] truncate">
+              <h2 className="text-base font-bold text-m3-on-surface truncate">
                 Histórico de Sessões
               </h2>
-              <p className="text-[11px] truncate text-[#9aa0a6]">
+              <p className="text-[11px] truncate text-m3-on-surface-variant">
                 {entries.length === 1
                   ? '1 sessão salva'
                   : `${entries.length} sessões salvas`}
@@ -181,9 +181,9 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
             <button
               type="button"
               onClick={handleOpenFolder}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-[#a8c7fa]" />
+              <FolderOpen className="w-3.5 h-3.5 text-m3-primary" />
               <span>Abrir Pasta</span>
             </button>
 
@@ -191,7 +191,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
               type="button"
               onClick={onClose}
               aria-label="Fechar histórico de sessões"
-              className="p-2 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+              className="p-2 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -199,13 +199,13 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
         </div>
 
         {errorMsg && (
-          <div className="px-6 py-2 flex items-center justify-between gap-3 text-xs shrink-0 bg-[#8c1d18] text-[#f9dedc]">
+          <div className="px-6 py-2 flex items-center justify-between gap-3 text-xs shrink-0 bg-m3-error-container text-m3-on-error-container">
             <span>{errorMsg}</span>
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
               aria-label="Dispensar aviso"
-              className="p-1 rounded-full hover:bg-black/20 cursor-pointer"
+              className="p-1 rounded-full hover:bg-black/15 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -217,7 +217,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
           {/* Coluna Esquerda: Lista de Sessões Salvas */}
           <aside
             aria-label="Lista de sessões salvas"
-            className="min-h-0 overflow-y-auto p-3.5 space-y-2 border-b md:border-b-0 md:border-r border-white/10 bg-[#141417]"
+            className="min-h-0 overflow-y-auto p-3.5 space-y-2 border-b md:border-b-0 md:border-r border-m3-outline-variant/45 bg-m3-bg"
           >
             {isLoading ? (
               <div className="space-y-2">
@@ -227,11 +227,11 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
               </div>
             ) : entries.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10 gap-2.5">
-                <History className="w-8 h-8 opacity-30 text-[#a8c7fa]" />
-                <p className="text-xs font-semibold text-[#e3e3e3]/85">
+                <History className="w-8 h-8 opacity-30 text-m3-primary" />
+                <p className="text-xs font-semibold text-m3-on-surface/85">
                   Nenhuma sessão salva ainda
                 </p>
-                <p className="text-[11px] leading-relaxed text-[#9aa0a6]">
+                <p className="text-[11px] leading-relaxed text-m3-on-surface-variant">
                   Ao encerrar uma transmissão, clique em &ldquo;Salvar no Histórico&rdquo; para
                   consultar métricas e rankings aqui.
                 </p>
@@ -256,17 +256,17 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         setSelectedId(entry.id)
                       }
                     }}
-                    className={`rounded-2xl p-3.5 space-y-2.5 transition-m3 cursor-pointer text-left border ${
+                    className={`rounded-2xl p-3.5 space-y-2.5 m3-shape-morph cursor-pointer text-left border ${
                       isSelected
-                        ? 'bg-[#004a77] border-[#a8c7fa]'
-                        : 'bg-[#202124] hover:bg-[#28292c] border-white/10'
+                        ? 'bg-m3-secondary-container border-m3-primary'
+                        : 'bg-m3-surface hover:bg-m3-container-high border-m3-outline-variant/45'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3
                           className={`text-xs font-semibold truncate ${
-                            isSelected ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'
+                            isSelected ? 'text-m3-on-secondary-container' : 'text-m3-on-surface'
                           }`}
                           title={entryTitle}
                         >
@@ -274,7 +274,9 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         </h3>
                         <p
                           className={`text-[11px] mt-0.5 font-mono ${
-                            isSelected ? 'text-[#c2e7ff]/80' : 'text-[#9aa0a6]'
+                            isSelected
+                              ? 'text-m3-on-secondary-container/80'
+                              : 'text-m3-on-surface-variant'
                           }`}
                         >
                           {formatDateTime(entry.startedAt ?? entry.endedAt)}
@@ -292,8 +294,8 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                           aria-label={`Excluir ${entryTitle}`}
                           className={`p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
                             isSelected
-                              ? 'hover:bg-black/20 text-[#f9dedc]'
-                              : 'hover:bg-[#35363a] text-[#f28b82]'
+                              ? 'hover:bg-black/10 text-m3-error'
+                              : 'hover:bg-m3-container-highest text-m3-error'
                           }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -305,8 +307,8 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                       <span
                         className={`px-2 py-0.5 rounded-full ${
                           isSelected
-                            ? 'bg-[#1a1a1e] text-[#e3e3e3]'
-                            : 'bg-[#28292c] text-[#9aa0a6]'
+                            ? 'bg-m3-surface/85 text-m3-on-surface'
+                            : 'bg-m3-container text-m3-on-surface-variant'
                         }`}
                       >
                         {formatDuration(entry.durationMs)}
@@ -314,8 +316,8 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                       <span
                         className={`px-2 py-0.5 rounded-full ${
                           isSelected
-                            ? 'bg-[#1a1a1e] text-[#e3e3e3]'
-                            : 'bg-[#28292c] text-[#9aa0a6]'
+                            ? 'bg-m3-surface/85 text-m3-on-surface'
+                            : 'bg-m3-container text-m3-on-surface-variant'
                         }`}
                       >
                         {entryStudents} participante(s)
@@ -323,8 +325,8 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                       <span
                         className={`px-2 py-0.5 rounded-full font-semibold ${
                           isSelected
-                            ? 'bg-[#1a1a1e] text-[#46d378]'
-                            : 'bg-[#28292c] text-[#46d378]'
+                            ? 'bg-m3-surface/85 text-m3-tertiary'
+                            : 'bg-m3-container text-m3-tertiary'
                         }`}
                       >
                         {entryAttention}% atenção
@@ -334,10 +336,14 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     {/* Confirmação inline de exclusão */}
                     {isConfirming && (
                       <div
-                        className="flex items-center justify-between gap-2 pt-2 border-t border-white/10"
+                        className="flex items-center justify-between gap-2 pt-2 border-t border-m3-outline-variant/40"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <span className="text-[11px] font-medium text-[#f9dedc]">
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            isSelected ? 'text-m3-on-secondary-container' : 'text-m3-error'
+                          }`}
+                        >
                           Excluir sessão?
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -345,7 +351,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             type="button"
                             disabled={deletingId === entry.id}
                             onClick={() => void handleConfirmDelete(entry.id)}
-                            className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] cursor-pointer transition-m3 disabled:opacity-50"
+                            className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-m3-danger text-m3-on-danger m3-state-layer cursor-pointer transition-m3 disabled:opacity-50"
                           >
                             {deletingId === entry.id ? 'Excluindo...' : 'Confirmar'}
                           </button>
@@ -353,7 +359,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
                             aria-label="Cancelar exclusão"
-                            className="p-1 rounded-full hover:bg-[#35363a] text-[#9aa0a6] hover:text-[#e3e3e3] cursor-pointer"
+                            className="p-1 rounded-full hover:bg-m3-container-highest text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -373,11 +379,11 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
           >
             {!selectedEntry ? (
               <div className="h-full flex flex-col items-center justify-center text-center gap-2 py-12">
-                <Trophy className="w-9 h-9 opacity-25 text-[#a8c7fa]" />
-                <p className="text-sm font-medium text-[#e3e3e3]/80">
+                <Trophy className="w-9 h-9 opacity-25 text-m3-primary" />
+                <p className="text-sm font-medium text-m3-on-surface/80">
                   Selecione uma sessão ao lado
                 </p>
-                <p className="text-xs text-[#9aa0a6]">
+                <p className="text-xs text-m3-on-surface-variant">
                   Visualize o resumo de métricas, o ranking completo de participantes e exporte para Excel
                   (.CSV) ou texto (.TXT).
                 </p>
@@ -388,16 +394,16 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-[#e3e3e3] break-words">
+                      <h3 className="text-lg font-bold text-m3-on-surface break-words">
                         {selectedDisplayTitle}
                       </h3>
                       {selectedEntry.roomMode && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#004a77] text-[#c2e7ff]">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-m3-secondary-container text-m3-on-secondary-container">
                           {selectedEntry.roomMode === 'institutional' ? 'Institucional' : 'Normal'}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-[#9aa0a6]">
+                    <p className="text-xs font-mono text-m3-on-surface-variant">
                       Início: {formatDateTime(selectedEntry.startedAt)}
                       {selectedEntry.endedAt != null &&
                         ` • Término: ${formatDateTime(selectedEntry.endedAt)}`}
@@ -408,18 +414,18 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     <button
                       type="button"
                       onClick={() => downloadReportCsv(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-[#46d378]" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-m3-tertiary" />
                       <span>Baixar .CSV (Excel)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => downloadReportTxt(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
                     >
-                      <FileText className="w-3.5 h-3.5 text-[#a8c7fa]" />
+                      <FileText className="w-3.5 h-3.5 text-m3-primary" />
                       <span>Baixar .TXT</span>
                     </button>
                   </div>
@@ -431,19 +437,19 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     icon={<Clock className="w-4 h-4" />}
                     label="Duração Total"
                     value={formatDuration(selectedEntry.durationMs)}
-                    color="var(--vs-primary)"
+                    color="var(--m3-primary)"
                   />
                   <SummaryCard
                     icon={<Users className="w-4 h-4" />}
                     label="Participantes Únicos"
                     value={String(selectedStudentsCount)}
-                    color="var(--vs-live)"
+                    color="var(--m3-tertiary)"
                   />
                   <SummaryCard
                     icon={<Trophy className="w-4 h-4" />}
                     label="Tempo Médio"
                     value={formatDuration(selectedEntry.averageTimeMs)}
-                    color="var(--vs-primary)"
+                    color="var(--m3-primary)"
                   />
                   <SummaryCard
                     icon={<Activity className="w-4 h-4" />}
@@ -451,35 +457,26 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     value={`${selectedAttention}%`}
                     color={
                       selectedAttention >= 75
-                        ? 'var(--vs-live)'
+                        ? 'var(--m3-tertiary)'
                         : selectedAttention >= 40
-                          ? 'var(--vs-hand)'
-                          : 'var(--vs-danger)'
+                          ? 'var(--m3-warning)'
+                          : 'var(--m3-error)'
                     }
                   />
                 </div>
 
                 {/* Tabela / Ranking Completo */}
-                <div
-                  className="rounded-2xl overflow-hidden border border-white/10"
-                  style={{ background: 'var(--vs-surface-container-low)' }}
-                >
-                  <div
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                    style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}
-                  >
+                <div className="rounded-2xl overflow-hidden border border-m3-outline-variant/45 bg-m3-container-low">
+                  <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-m3-outline-variant/40">
                     <div className="flex items-center gap-2">
-                      <Trophy className="w-4 h-4" style={{ color: 'var(--vs-hand)' }} />
-                      <h4 className="text-xs font-bold text-[#e3e3e3]">
+                      <Trophy className="w-4 h-4 text-m3-warning" />
+                      <h4 className="text-xs font-bold text-m3-on-surface">
                         Ranking de Participação (Mais assistiu → Menos assistiu)
                       </h4>
                     </div>
 
                     <div className="relative w-full sm:w-64">
-                      <Search
-                        className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                        style={{ color: 'var(--vs-text-secondary)' }}
-                      />
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-m3-on-surface-variant" />
                       <input
                         type="text"
                         value={studentFilter}
@@ -493,7 +490,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                           type="button"
                           onClick={() => setStudentFilter('')}
                           aria-label="Limpar filtro de participante"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#28292c] cursor-pointer text-[#9aa0a6]"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-m3-container-high cursor-pointer text-m3-on-surface-variant"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -502,7 +499,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                   </div>
 
                   {filteredViewers.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-xs text-[#9aa0a6]">
+                    <div className="px-4 py-8 text-center text-xs text-m3-on-surface-variant">
                       {rankedViewers.length === 0
                         ? 'Nenhum participante registrado nesta transmissão.'
                         : 'Nenhum participante encontrado para o filtro informado.'}
@@ -511,7 +508,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="text-[11px] font-semibold bg-[#202124] text-[#9aa0a6] border-b border-white/10">
+                          <tr className="text-[11px] font-semibold bg-m3-container text-m3-on-surface-variant border-b border-m3-outline-variant/40">
                             <th className="py-2.5 px-3">Pos.</th>
                             <th className="py-2.5 px-3">Participante</th>
                             <th className="py-2.5 px-3 min-w-[160px]">Assistido</th>
@@ -530,83 +527,71 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                             )
                             const barColor =
                               pct >= 75
-                                ? 'var(--vs-live)'
+                                ? 'var(--m3-tertiary)'
                                 : pct >= 40
-                                  ? 'var(--vs-hand)'
-                                  : 'var(--vs-danger)'
+                                  ? 'var(--m3-warning)'
+                                  : 'var(--m3-error)'
                             const hasJoined = viewer.firstJoinedAt != null
 
                             return (
                               <tr
                                 key={`${viewer.enrollment}-${rank}`}
-                                className="hover:bg-[#202124] transition-colors border-b border-white/10"
+                                className="hover:bg-m3-container/80 transition-colors border-b border-m3-outline-variant/35"
                               >
                                 <td className="py-2.5 px-3 font-mono font-bold">
                                   <span
                                     className={`px-2 py-0.5 rounded-lg text-[11px] ${
                                       rank === 1
-                                        ? 'bg-[#332b14] text-[#fdd663]'
-                                        : 'bg-[#28292c] text-[#e3e3e3]'
+                                        ? 'bg-m3-warning-container text-m3-on-warning-container'
+                                        : 'bg-m3-container-high text-m3-on-surface'
                                     }`}
                                   >
                                     #{rank}
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3">
-                                  <div className="font-semibold text-[#e3e3e3]">{viewer.name}</div>
-                                  <div
-                                    className="text-[11px] font-mono"
-                                    style={{ color: 'var(--vs-text-secondary)' }}
-                                  >
+                                  <div className="font-semibold text-m3-on-surface">{viewer.name}</div>
+                                  <div className="text-[11px] font-mono text-m3-on-surface-variant">
                                     {viewer.enrollment}
                                   </div>
                                 </td>
                                 <td className="py-2.5 px-3">
                                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] mb-1">
-                                    <span className="text-[#e3e3e3]">
+                                    <span className="text-m3-on-surface">
                                       {formatDuration(viewer.totalTimeMs)}
                                     </span>
                                     <span className="font-semibold" style={{ color: barColor }}>
                                       {pct}%
                                     </span>
                                   </div>
-                                  <div
-                                    className="h-1.5 w-full rounded-full overflow-hidden"
-                                    style={{ background: 'rgba(255, 255, 255, 0.08)' }}
-                                  >
+                                  <div className="h-1.5 w-full rounded-full overflow-hidden bg-m3-container-highest">
                                     <div
                                       className="h-full rounded-full"
                                       style={{ width: `${pct}%`, background: barColor }}
                                     />
                                   </div>
                                 </td>
-                                <td
-                                  className="py-2.5 px-3 font-mono text-[11px]"
-                                  style={{ color: 'var(--vs-text-secondary)' }}
-                                >
+                                <td className="py-2.5 px-3 font-mono text-[11px] text-m3-on-surface-variant">
                                   {formatTimeOnly(viewer.firstJoinedAt)}
                                 </td>
-                                <td
-                                  className="py-2.5 px-3 font-mono text-[11px]"
-                                  style={{ color: 'var(--vs-text-secondary)' }}
-                                >
+                                <td className="py-2.5 px-3 font-mono text-[11px] text-m3-on-surface-variant">
                                   {formatLastLeftAt(viewer.lastLeftAt, hasJoined)}
                                 </td>
                                 <td className="py-2.5 px-3 font-mono text-[11px]">
-                                  <span className="text-[#e3e3e3] font-semibold">
+                                  <span className="text-m3-on-surface font-semibold">
                                     {viewer.focusLossCount ?? 0}
                                   </span>
                                   {(viewer.awayTimeMs ?? 0) > 0 && (
-                                    <span style={{ color: 'var(--vs-text-secondary)' }}>
+                                    <span className="text-m3-on-surface-variant">
                                       {' '}
                                       ({formatDuration(viewer.awayTimeMs)})
                                     </span>
                                   )}
                                 </td>
-                                <td className="py-2.5 px-3 text-center font-mono text-[#e3e3e3]">
+                                <td className="py-2.5 px-3 text-center font-mono text-m3-on-surface">
                                   {viewer.reconnectCount ?? 0}
                                 </td>
-                                <td className="py-2.5 px-3 text-center font-mono text-[#e3e3e3]">
+                                <td className="py-2.5 px-3 text-center font-mono text-m3-on-surface">
                                   {viewer.interactionsCount ?? 0}
                                 </td>
                               </tr>
@@ -637,17 +622,8 @@ const SummaryCard = ({
   value: string
   color: string
 }) => (
-  <div
-    className="rounded-2xl p-3.5 space-y-1.5"
-    style={{
-      background: 'var(--vs-surface-container)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
-    }}
-  >
-    <div
-      className="flex items-center gap-1.5 text-[11px] font-medium"
-      style={{ color: 'var(--vs-text-secondary)' }}
-    >
+  <div className="rounded-2xl p-3.5 space-y-1.5 bg-m3-container border border-m3-outline-variant/40">
+    <div className="flex items-center gap-1.5 text-[11px] font-medium text-m3-on-surface-variant">
       <span style={{ color }}>{icon}</span>
       <span>{label}</span>
     </div>

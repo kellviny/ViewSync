@@ -127,7 +127,7 @@ export const TransmissorPage = () => {
   }, [isStudentQrModalOpen, isAdminQrModalOpen, handleSetAdminQrModalOpen])
 
   return (
-    <div className="flex flex-col h-screen select-none bg-[#101012] text-[#e3e3e3]">
+    <div className="flex flex-col h-screen select-none bg-m3-bg text-m3-on-surface transition-m3">
       <StudioHeader
         isConnected={isConnected}
         isStreaming={isStreaming}
@@ -142,32 +142,32 @@ export const TransmissorPage = () => {
           {/* Faixa horizontal única de acesso (estilo LanView) */}
           <section
             aria-label="Endereços de acesso da sala"
-            className="bg-[#1a1a1e] border border-white/10 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+            className="bg-m3-surface border border-m3-outline-variant/45 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-m3"
           >
             <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#e3e3e3] shrink-0">
-                <Globe className="w-4 h-4 text-[#a8c7fa]" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-m3-on-surface shrink-0">
+                <Globe className="w-4 h-4 text-m3-primary" />
                 <span>Acesso da Sala:</span>
               </div>
 
               {/* Principal (.local) */}
-              <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-[#202124] border border-white/10 text-xs">
-                <span className="text-[10px] text-[#a8c7fa] font-bold uppercase tracking-wider hidden sm:inline">
+              <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-m3-container border border-m3-outline-variant/45 text-xs">
+                <span className="text-[10px] text-m3-primary font-bold uppercase tracking-wider hidden sm:inline">
                   Principal:
                 </span>
-                <span className="font-mono font-semibold text-[#a8c7fa] text-xs truncate max-w-[220px]">
+                <span className="font-mono font-semibold text-m3-primary text-xs truncate max-w-[220px]">
                   {mdnsHost}
                 </span>
                 <button
                   type="button"
                   onClick={copyUrl}
                   title={`Copiar ${effectiveMdnsUrl}`}
-                  className="px-2.5 py-1 rounded-full bg-[#004a77] hover:bg-[#005a91] text-[#c2e7ff] text-[11px] font-semibold flex items-center gap-1 transition-m3 cursor-pointer ml-1 shrink-0"
+                  className="px-2.5 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[11px] font-semibold flex items-center gap-1 m3-state-layer m3-shape-morph cursor-pointer ml-1 shrink-0"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3 h-3 text-[#46d378]" />
-                      <span className="text-[#46d378]">Copiado</span>
+                      <Check className="w-3 h-3 text-m3-tertiary" />
+                      <span className="text-m3-tertiary">Copiado</span>
                     </>
                   ) : (
                     <>
@@ -179,23 +179,23 @@ export const TransmissorPage = () => {
               </div>
 
               {/* Fallback IP */}
-              <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-[#202124] border border-white/10 text-xs">
-                <span className="text-[10px] text-[#9aa0a6] font-medium hidden md:inline">
+              <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-m3-container border border-m3-outline-variant/45 text-xs">
+                <span className="text-[10px] text-m3-on-surface-variant font-medium hidden md:inline">
                   Fallback IP:
                 </span>
-                <span className="font-mono text-[#e3e3e3] text-xs font-semibold truncate max-w-[210px]">
+                <span className="font-mono text-m3-on-surface text-xs font-semibold truncate max-w-[210px]">
                   {effectiveIpUrl}
                 </span>
                 <button
                   type="button"
                   onClick={copyIpUrl}
                   title={`Copiar endereço alternativo ${effectiveIpUrl}`}
-                  className="px-2.5 py-1 rounded-full bg-[#28292c] hover:bg-[#35363a] text-[#e3e3e3] text-[11px] font-medium flex items-center gap-1 transition-m3 cursor-pointer ml-1 shrink-0"
+                  className="px-2.5 py-1 rounded-full bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface text-[11px] font-medium flex items-center gap-1 m3-state-layer m3-shape-morph cursor-pointer ml-1 shrink-0"
                 >
                   {copiedIp ? (
                     <>
-                      <Check className="w-3 h-3 text-[#46d378]" />
-                      <span className="text-[#46d378]">Copiado</span>
+                      <Check className="w-3 h-3 text-m3-tertiary" />
+                      <span className="text-m3-tertiary">Copiado</span>
                     </>
                   ) : (
                     <>
@@ -212,7 +212,7 @@ export const TransmissorPage = () => {
                 type="button"
                 onClick={() => setIsStudentQrModalOpen(true)}
                 title="Exibir QR Code para acesso dos participantes"
-                className="px-3.5 py-1.5 rounded-full bg-[#004a77] hover:bg-[#005a91] text-[#c2e7ff] text-xs font-semibold flex items-center gap-1.5 transition-m3 cursor-pointer active:scale-95"
+                className="px-3.5 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 <span>QR Participante</span>
@@ -222,9 +222,9 @@ export const TransmissorPage = () => {
                 type="button"
                 onClick={() => handleSetAdminQrModalOpen(true)}
                 title="Revelar QR Code e link protegido do Painel Admin"
-                className="px-3.5 py-1.5 rounded-full bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] text-xs font-semibold flex items-center gap-1.5 transition-m3 cursor-pointer active:scale-95"
+                className="px-3.5 py-1.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
               >
-                <Shield className="w-3.5 h-3.5 text-[#a8c7fa]" />
+                <Shield className="w-3.5 h-3.5 text-m3-primary" />
                 <span>QR Admin</span>
               </button>
             </div>
@@ -303,29 +303,29 @@ export const TransmissorPage = () => {
           role="dialog"
           aria-modal="true"
           aria-label="QR Code de Acesso do Participante"
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="bg-[#1a1a1e] rounded-3xl p-6 border border-white/10 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
+          <div className="bg-m3-surface rounded-3xl p-6 border border-m3-outline-variant/50 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
             <button
               type="button"
               onClick={() => setIsStudentQrModalOpen(false)}
               aria-label="Fechar QR do Participante"
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="text-center space-y-1 pt-1">
               <div className="flex items-center justify-center gap-2">
-                <QrCode className="w-5 h-5 text-[#a8c7fa]" />
-                <h2 className="text-base font-bold text-[#e3e3e3]">QR do Participante</h2>
+                <QrCode className="w-5 h-5 text-m3-primary" />
+                <h2 className="text-base font-bold text-m3-on-surface">QR do Participante</h2>
               </div>
-              <p className="text-xs text-[#9aa0a6]">
+              <p className="text-xs text-m3-on-surface-variant">
                 Os participantes podem escanear para entrar rapidamente na sessão
               </p>
             </div>
 
-            <div className="p-3.5 bg-white rounded-2xl shadow-sm">
+            <div className="p-3.5 bg-white rounded-2xl shadow-sm border border-m3-outline-variant/30">
               <QRCodeSVG value={effectiveIpUrl} size={204} fgColor="#101012" bgColor="#ffffff" />
             </div>
 
@@ -350,7 +350,7 @@ export const TransmissorPage = () => {
             <button
               type="button"
               onClick={() => setIsStudentQrModalOpen(false)}
-              className="w-full py-2.5 rounded-full bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] font-medium text-xs transition-m3 cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer m3-shape-morph cursor-pointer"
             >
               Fechar
             </button>
@@ -364,29 +364,29 @@ export const TransmissorPage = () => {
           role="dialog"
           aria-modal="true"
           aria-label="QR Code do Painel Admin"
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
         >
-          <div className="bg-[#1a1a1e] rounded-3xl p-6 border border-white/10 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
+          <div className="bg-m3-surface rounded-3xl p-6 border border-m3-outline-variant/50 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
             <button
               type="button"
               onClick={() => handleSetAdminQrModalOpen(false)}
               aria-label="Fechar Painel Admin"
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="text-center space-y-1 pt-1">
               <div className="flex items-center justify-center gap-2">
-                <Shield className="w-5 h-5 text-[#a8c7fa]" />
-                <h2 className="text-base font-bold text-[#e3e3e3]">QR Admin</h2>
+                <Shield className="w-5 h-5 text-m3-primary" />
+                <h2 className="text-base font-bold text-m3-on-surface">QR Admin</h2>
               </div>
-              <p className="text-xs text-[#9aa0a6]">
+              <p className="text-xs text-m3-on-surface-variant">
                 Escaneie com seu celular para moderar e acompanhar a sala ({roomMode === 'institutional' ? 'Modo Institucional' : 'Modo Padrão'})
               </p>
             </div>
 
-            <div className="w-full px-3 py-2 rounded-2xl bg-[#332b14] text-[#fdd663] text-[11px] font-medium flex items-center justify-center gap-2 text-center">
+            <div className="w-full px-3 py-2 rounded-2xl bg-m3-warning-container text-m3-on-warning-container text-[11px] font-medium flex items-center justify-center gap-2 text-center">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>
                 {isStreaming
@@ -397,7 +397,7 @@ export const TransmissorPage = () => {
 
             {adminUrl ? (
               <>
-                <div className="p-3.5 bg-white rounded-2xl shadow-sm">
+                <div className="p-3.5 bg-white rounded-2xl shadow-sm border border-m3-outline-variant/30">
                   <QRCodeSVG value={adminUrl} size={192} fgColor="#101012" bgColor="#ffffff" />
                 </div>
 
@@ -410,7 +410,7 @@ export const TransmissorPage = () => {
                 />
               </>
             ) : (
-              <p className="text-xs py-6 text-center text-[#9aa0a6]">
+              <p className="text-xs py-6 text-center text-m3-on-surface-variant">
                 Token de administração ainda não disponível. Aguarde conexão com o servidor.
               </p>
             )}
@@ -418,7 +418,7 @@ export const TransmissorPage = () => {
             <button
               type="button"
               onClick={() => handleSetAdminQrModalOpen(false)}
-              className="w-full py-2.5 rounded-full bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] font-medium text-xs transition-m3 cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer m3-shape-morph cursor-pointer"
             >
               Fechar e retomar
             </button>
@@ -470,7 +470,7 @@ export const TransmissorPage = () => {
       <UpdateNotification />
 
       <footer
-        className="px-6 py-2 text-center text-[11px] font-medium shrink-0 text-[#9aa0a6]/70 border-t border-white/10 bg-[#101012]"
+        className="px-6 py-2 text-center text-[11px] font-medium shrink-0 text-m3-on-surface-variant/80 border-t border-m3-outline-variant/45 bg-m3-bg transition-m3"
         style={{ fontFamily: 'var(--font-mono)' }}
       >
         © 2026 ViewSync • by Kellviny

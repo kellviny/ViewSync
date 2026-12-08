@@ -73,19 +73,19 @@ export const ReportModal = ({
     <aside
       role="dialog"
       aria-label="Resumo da sessão"
-      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-[#1e1f22] border border-white/10 rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3 text-[#e3e3e3]"
+      className="fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] bg-m3-surface border border-m3-outline-variant/55 rounded-2xl p-4 shadow-2xl animate-fade-up select-none space-y-3 text-m3-on-surface"
     >
       {/* Cabeçalho compacto com botão X discreto */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
+          <div className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
             <Trophy className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-[#e3e3e3] truncate">
+            <h3 className="text-xs font-semibold text-m3-on-surface truncate">
               Resumo da sessão
             </h3>
-            <p className="text-[10px] truncate text-[#9aa0a6]">
+            <p className="text-[10px] truncate text-m3-on-surface-variant">
               Transmissão encerrada
             </p>
           </div>
@@ -96,7 +96,7 @@ export const ReportModal = ({
           onClick={onClose}
           aria-label="Fechar resumo da sessão"
           title="Fechar"
-          className="p-1 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer shrink-0"
+          className="p-1 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer shrink-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -104,49 +104,49 @@ export const ReportModal = ({
 
       {/* Resumo compacto 2x2: duração, participantes, tempo médio, atenção */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
-          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
-            <Clock className="w-3 h-3 text-[#a8c7fa]" />
+        <div className="rounded-xl px-2.5 py-2 bg-m3-container border border-m3-outline-variant/40">
+          <span className="flex items-center gap-1 text-[10px] text-m3-on-surface-variant">
+            <Clock className="w-3 h-3 text-m3-primary" />
             Duração
           </span>
-          <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
+          <span className="block mt-0.5 text-xs font-semibold font-mono text-m3-on-surface truncate">
             {formatDuration(report.durationMs)}
           </span>
         </div>
 
-        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
-          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
-            <Users className="w-3 h-3 text-[#46d378]" />
+        <div className="rounded-xl px-2.5 py-2 bg-m3-container border border-m3-outline-variant/40">
+          <span className="flex items-center gap-1 text-[10px] text-m3-on-surface-variant">
+            <Users className="w-3 h-3 text-m3-tertiary" />
             Participantes
           </span>
-          <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
+          <span className="block mt-0.5 text-xs font-semibold font-mono text-m3-on-surface">
             {totalParticipants}
           </span>
         </div>
 
-        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
-          <span className="block text-[10px] truncate text-[#9aa0a6]">
+        <div className="rounded-xl px-2.5 py-2 bg-m3-container border border-m3-outline-variant/40">
+          <span className="block text-[10px] truncate text-m3-on-surface-variant">
             Tempo médio
           </span>
-          <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3] truncate">
+          <span className="block mt-0.5 text-xs font-semibold font-mono text-m3-on-surface truncate">
             {formatDuration(report.averageTimeMs)}
           </span>
         </div>
 
-        <div className="rounded-xl px-2.5 py-2 bg-[#202124] border border-white/10">
-          <span className="flex items-center gap-1 text-[10px] text-[#9aa0a6]">
-            <Activity className="w-3 h-3 text-[#a8c7fa]" />
+        <div className="rounded-xl px-2.5 py-2 bg-m3-container border border-m3-outline-variant/40">
+          <span className="flex items-center gap-1 text-[10px] text-m3-on-surface-variant">
+            <Activity className="w-3 h-3 text-m3-primary" />
             Atenção
           </span>
-          <span className="block mt-0.5 text-xs font-semibold font-mono text-[#e3e3e3]">
+          <span className="block mt-0.5 text-xs font-semibold font-mono text-m3-on-surface">
             {attentionRate}%
           </span>
         </div>
       </div>
 
       {/* Pergunta de salvamento + título opcional */}
-      <div className="rounded-xl p-2.5 space-y-2 bg-[#202124] border border-white/10">
-        <p className="text-[11px] font-medium text-[#e3e3e3]">
+      <div className="rounded-xl p-2.5 space-y-2 bg-m3-container border border-m3-outline-variant/40">
+        <p className="text-[11px] font-medium text-m3-on-surface">
           Deseja salvar o histórico desta sessão?
         </p>
 
@@ -163,10 +163,10 @@ export const ReportModal = ({
           type="button"
           disabled={isSaving || isSaved}
           onClick={handleSaveHistory}
-          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold transition-m3 cursor-pointer active:scale-95 disabled:cursor-default ${
+          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:cursor-default ${
             isSaved
-              ? 'bg-[#28292c] text-[#46d378]'
-              : 'bg-[#a8c7fa] text-[#062e6f] hover:brightness-110'
+              ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+              : 'bg-m3-primary text-m3-on-primary'
           }`}
         >
           {isSaved ? (
@@ -188,7 +188,7 @@ export const ReportModal = ({
         </button>
 
         {saveError && (
-          <p className="text-[11px] text-center text-[#f28b82]">
+          <p className="text-[11px] text-center text-m3-error">
             {saveError}
           </p>
         )}
@@ -199,18 +199,18 @@ export const ReportModal = ({
         <button
           type="button"
           onClick={() => downloadReportCsv(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
         >
-          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-[#46d378]" />
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-m3-tertiary" />
           <span>.CSV (Excel)</span>
         </button>
 
         <button
           type="button"
           onClick={() => downloadReportTxt(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] transition-m3 cursor-pointer active:scale-95"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
         >
-          <FileText className="w-3.5 h-3.5 shrink-0 text-[#a8c7fa]" />
+          <FileText className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
           <span>.TXT</span>
         </button>
       </div>

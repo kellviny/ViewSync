@@ -140,20 +140,20 @@ export const SettingsModal = ({
       role="dialog"
       aria-modal="true"
       aria-label="Configurações da Sala e Transmissão"
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in select-none"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
     >
-      <div className="bg-[#1a1a1e] border border-white/10 rounded-3xl max-w-xl w-full flex flex-col shadow-2xl max-h-[90vh] overflow-hidden animate-scale-in">
+      <div className="bg-m3-surface border border-m3-outline-variant/50 rounded-3xl max-w-xl w-full flex flex-col shadow-2xl max-h-[90vh] overflow-hidden animate-scale-in">
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-m3-outline-variant/45 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-[#004a77] text-[#c2e7ff] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center shrink-0">
               <Settings className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#e3e3e3] truncate">
+              <h2 className="text-base font-bold text-m3-on-surface truncate">
                 Configurações da Sala e Transmissão
               </h2>
-              <p className="text-[11px] text-[#9aa0a6] truncate">
+              <p className="text-[11px] text-m3-on-surface-variant truncate">
                 Personalize o acesso da sala, fluidez do vídeo, rede e entregas
               </p>
             </div>
@@ -163,7 +163,7 @@ export const SettingsModal = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar configurações"
-            className="p-2 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -172,15 +172,15 @@ export const SettingsModal = ({
         {/* Conteúdo rolável */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {isStreaming && (
-            <div className="px-3.5 py-2.5 rounded-2xl bg-[#332b14] text-xs text-[#fdd663]">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-m3-warning-container text-xs text-m3-on-warning-container font-medium">
               Modo da sala, fluidez, senha e interface de rede ficam bloqueados enquanto a transmissão estiver ao vivo.
             </div>
           )}
 
           {/* Modo da Sala */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 text-[#a8c7fa]" />
+            <label className="text-xs font-bold text-m3-on-surface uppercase tracking-wider flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-m3-primary" />
               <span>Modo da Sala</span>
             </label>
 
@@ -193,16 +193,24 @@ export const SettingsModal = ({
                     type="button"
                     disabled={isStreaming}
                     onClick={() => setDraftRoomMode(opt.value)}
-                    className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`p-3 rounded-2xl border text-left m3-shape-morph cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
-                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
-                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
+                        ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
+                        : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
                     }`}
                   >
-                    <div className={`text-xs font-semibold ${active ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'}`}>
+                    <div
+                      className={`text-xs font-semibold ${
+                        active ? 'text-m3-on-secondary-container' : 'text-m3-on-surface'
+                      }`}
+                    >
                       {opt.label}
                     </div>
-                    <div className={`text-[11px] mt-0.5 leading-snug ${active ? 'text-[#c2e7ff]/85' : 'text-[#9aa0a6]'}`}>
+                    <div
+                      className={`text-[11px] mt-0.5 leading-snug ${
+                        active ? 'text-m3-on-secondary-container/85' : 'text-m3-on-surface-variant'
+                      }`}
+                    >
                       {opt.hint}
                     </div>
                   </button>
@@ -216,14 +224,14 @@ export const SettingsModal = ({
             <div className="space-y-2">
               <label
                 htmlFor={`${fieldId}-password`}
-                className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2"
+                className="text-xs font-bold text-m3-on-surface uppercase tracking-wider flex items-center gap-2"
               >
-                <Lock className="w-3.5 h-3.5 text-[#a8c7fa]" />
+                <Lock className="w-3.5 h-3.5 text-m3-primary" />
                 <span>Senha da Sala</span>
               </label>
 
               <div className="relative flex items-center">
-                <Lock className="w-3.5 h-3.5 text-[#9aa0a6] absolute left-3.5 pointer-events-none" />
+                <Lock className="w-3.5 h-3.5 text-m3-on-surface-variant absolute left-3.5 pointer-events-none" />
                 <input
                   id={`${fieldId}-password`}
                   type={showPassword ? 'text' : 'password'}
@@ -241,7 +249,7 @@ export const SettingsModal = ({
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  className="absolute right-2.5 p-1 rounded-full hover:bg-[#2a2a30] text-[#9aa0a6] hover:text-[#e3e3e3] cursor-pointer"
+                  className="absolute right-2.5 p-1 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
@@ -251,8 +259,8 @@ export const SettingsModal = ({
 
           {/* Fluidez da Transmissão */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2">
-              <Zap className="w-3.5 h-3.5 text-[#a8c7fa]" />
+            <label className="text-xs font-bold text-m3-on-surface uppercase tracking-wider flex items-center gap-2">
+              <Zap className="w-3.5 h-3.5 text-m3-primary" />
               <span>Fluidez da Transmissão</span>
             </label>
 
@@ -265,16 +273,24 @@ export const SettingsModal = ({
                     type="button"
                     disabled={isStreaming}
                     onClick={() => setDraftFps(opt.value)}
-                    className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`p-3 rounded-2xl border text-left m3-shape-morph cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
-                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
-                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
+                        ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
+                        : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
                     }`}
                   >
-                    <div className={`text-xs font-semibold ${active ? 'text-[#c2e7ff]' : 'text-[#e3e3e3]'}`}>
+                    <div
+                      className={`text-xs font-semibold ${
+                        active ? 'text-m3-on-secondary-container' : 'text-m3-on-surface'
+                      }`}
+                    >
                       {opt.label}
                     </div>
-                    <div className={`text-[11px] mt-0.5 leading-snug ${active ? 'text-[#c2e7ff]/85' : 'text-[#9aa0a6]'}`}>
+                    <div
+                      className={`text-[11px] mt-0.5 leading-snug ${
+                        active ? 'text-m3-on-secondary-container/85' : 'text-m3-on-surface-variant'
+                      }`}
+                    >
                       {opt.hint}
                     </div>
                   </button>
@@ -287,14 +303,14 @@ export const SettingsModal = ({
           <div className="space-y-2">
             <label
               htmlFor={`${fieldId}-network`}
-              className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2"
+              className="text-xs font-bold text-m3-on-surface uppercase tracking-wider flex items-center gap-2"
             >
-              <Globe className="w-3.5 h-3.5 text-[#a8c7fa]" />
+              <Globe className="w-3.5 h-3.5 text-m3-primary" />
               <span>Interface de Rede</span>
             </label>
 
             <div className="relative flex items-center">
-              <Globe className="w-3.5 h-3.5 text-[#9aa0a6] absolute left-3.5 pointer-events-none" />
+              <Globe className="w-3.5 h-3.5 text-m3-on-surface-variant absolute left-3.5 pointer-events-none" />
               <select
                 id={`${fieldId}-network`}
                 value={draftIp}
@@ -316,14 +332,14 @@ export const SettingsModal = ({
           </div>
 
           {/* Ocultar janela ao espelhar tela inteira */}
-          <div className="rounded-2xl p-3.5 bg-[#202124] border border-white/10 flex items-center justify-between gap-3">
+          <div className="rounded-2xl p-3.5 bg-m3-container border border-m3-outline-variant/45 flex items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
-              <MonitorOff className="w-4 h-4 text-[#a8c7fa] shrink-0 mt-0.5" />
+              <MonitorOff className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <span className="block text-xs font-semibold text-[#e3e3e3]">
+                <span className="block text-xs font-semibold text-m3-on-surface">
                   Ocultar janela ao espelhar tela inteira
                 </span>
-                <span className="block text-[11px] text-[#9aa0a6] mt-0.5 leading-relaxed">
+                <span className="block text-[11px] text-m3-on-surface-variant mt-0.5 leading-relaxed">
                   Esconde da captura e minimiza o Estúdio automaticamente ao iniciar ou trocar para tela inteira.
                 </span>
               </div>
@@ -337,14 +353,16 @@ export const SettingsModal = ({
               onClick={() => setDraftHideOnFullscreen((prev) => !prev)}
               className="w-11 h-6 rounded-full p-0.5 transition-m3 cursor-pointer shrink-0 flex items-center"
               style={{
-                background: draftHideOnFullscreen ? '#46d378' : 'rgba(255, 255, 255, 0.16)',
+                background: draftHideOnFullscreen
+                  ? 'var(--m3-tertiary)'
+                  : 'var(--m3-surface-container-highest)',
                 justifyContent: draftHideOnFullscreen ? 'flex-end' : 'flex-start',
               }}
             >
               <span
                 className="w-5 h-5 rounded-full shadow-sm transition-m3"
                 style={{
-                  background: draftHideOnFullscreen ? '#052e16' : '#e3e3e3',
+                  background: draftHideOnFullscreen ? 'var(--m3-surface)' : 'var(--m3-outline)',
                 }}
               />
             </button>
@@ -352,8 +370,8 @@ export const SettingsModal = ({
 
           {/* Limite de entrega dos participantes */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#e3e3e3] uppercase tracking-wider flex items-center gap-2">
-              <FolderUp className="w-3.5 h-3.5 text-[#a8c7fa]" />
+            <label className="text-xs font-bold text-m3-on-surface uppercase tracking-wider flex items-center gap-2">
+              <FolderUp className="w-3.5 h-3.5 text-m3-primary" />
               <span>Limite de entrega dos participantes</span>
             </label>
 
@@ -365,10 +383,10 @@ export const SettingsModal = ({
                     key={mb}
                     type="button"
                     onClick={() => setDraftMaxUploadSizeMb(mb)}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold font-mono transition-m3 cursor-pointer ${
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold font-mono m3-shape-morph cursor-pointer ${
                       active
-                        ? 'bg-[#004a77] border-[#a8c7fa] text-[#c2e7ff]'
-                        : 'bg-[#202124] border-white/10 text-[#9aa0a6] hover:bg-[#28292c] hover:text-[#e3e3e3]'
+                        ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
+                        : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
                     }`}
                   >
                     {mb} MB
@@ -376,18 +394,18 @@ export const SettingsModal = ({
                 )
               })}
             </div>
-            <p className="text-[11px] text-[#9aa0a6]">
+            <p className="text-[11px] text-m3-on-surface-variant">
               Tamanho máximo permitido por arquivo enviado pelos participantes na aba Arquivos.
             </p>
           </div>
         </div>
 
         {/* Rodapé */}
-        <div className="px-6 py-4 border-t border-white/10 flex items-center justify-end gap-2 shrink-0 bg-[#1a1a1e]">
+        <div className="px-6 py-4 border-t border-m3-outline-variant/45 flex items-center justify-end gap-2 shrink-0 bg-m3-surface">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-full bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#e3e3e3] text-xs font-medium transition-m3 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-medium m3-state-layer m3-shape-morph cursor-pointer"
           >
             Cancelar
           </button>
@@ -395,7 +413,7 @@ export const SettingsModal = ({
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2 rounded-full bg-[#a8c7fa] text-[#062e6f] text-xs font-semibold flex items-center gap-1.5 hover:brightness-110 transition-m3 cursor-pointer active:scale-95"
+            className="px-5 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Salvar</span>

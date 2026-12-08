@@ -38,10 +38,10 @@ const getFpsLabel = (fps: number): string => {
 }
 
 export const getAttentionColor = (rate: number, hasConnected: boolean): string => {
-  if (!hasConnected) return 'var(--vs-primary)'
-  if (rate >= 75) return 'var(--vs-live)'
-  if (rate >= 40) return 'var(--vs-hand)'
-  return 'var(--vs-danger)'
+  if (!hasConnected) return 'var(--m3-primary)'
+  if (rate >= 75) return 'var(--m3-tertiary)'
+  if (rate >= 40) return 'var(--m3-warning)'
+  return 'var(--m3-error)'
 }
 
 const getLiveWatchPercentage = (
@@ -113,16 +113,16 @@ export const StreamingPanel = ({
   return (
     <section
       aria-label="Transmissão de Vídeo"
-      className="bg-[#1a1a1e] border border-white/10 rounded-3xl p-5 space-y-4 animate-fade-up"
+      className="bg-m3-surface border border-m3-outline-variant/45 rounded-3xl p-5 space-y-4 animate-fade-up transition-m3"
     >
       {/* Topo do card com status e botão Iniciar / Encerrar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-m3-outline-variant/40">
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
               isStreaming
-                ? 'bg-[#28292c] text-[#46d378]'
-                : 'bg-[#202124] border border-white/10 text-[#9aa0a6]'
+                ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                : 'bg-m3-container border border-m3-outline-variant/45 text-m3-on-surface-variant'
             }`}
           >
             <Radio className={`w-5 h-5 ${isStreaming ? 'animate-pulse' : ''}`} />
@@ -130,37 +130,37 @@ export const StreamingPanel = ({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-[#e3e3e3] uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-m3-on-surface uppercase tracking-wider">
                 Transmissão de Vídeo
               </h2>
 
               {isStreaming ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#28292c] text-[#e3e3e3] text-[10px] font-bold flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
+                <span className="px-2.5 py-0.5 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] font-bold flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-m3-tertiary animate-pulse" />
                   AO VIVO
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#28292c] text-[#9aa0a6] text-[10px] font-semibold">
+                <span className="px-2.5 py-0.5 rounded-full bg-m3-container-high text-m3-on-surface-variant text-[10px] font-semibold">
                   PRONTO
                 </span>
               )}
 
               {roomLocked && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#8c1d18] text-[#f9dedc] text-[10px] font-semibold inline-flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full bg-m3-error-container text-m3-on-error-container text-[10px] font-semibold inline-flex items-center gap-1">
                   <Lock className="w-3 h-3" />
                   Sala Trancada
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9aa0a6] font-mono mt-1">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-m3-on-surface-variant font-mono mt-1">
               <span>{getFpsLabel(fps)}</span>
               <span>•</span>
               <span>{roomMode === 'institutional' ? 'Modo Institucional' : 'Modo Padrão'}</span>
               {roomMode === 'normal' && password && (
                 <>
                   <span>•</span>
-                  <span className="inline-flex items-center gap-1 text-[#a8c7fa]">
+                  <span className="inline-flex items-center gap-1 text-m3-primary">
                     <Lock className="w-3 h-3" />
                     Com senha
                   </span>
@@ -175,7 +175,7 @@ export const StreamingPanel = ({
             <button
               type="button"
               onClick={onStopStream}
-              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] transition-m3 cursor-pointer active:scale-95"
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-danger text-m3-on-danger m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               <span>Encerrar Transmissão</span>
@@ -185,15 +185,15 @@ export const StreamingPanel = ({
               type="button"
               onClick={onStartStream}
               disabled={!selectedSource || isStarting}
-              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-[#a8c7fa] text-[#062e6f] hover:brightness-110 transition-m3 cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {isStarting ? (
                 <>
                   <span
                     className="w-3.5 h-3.5 rounded-full border-2 animate-spin"
                     style={{
-                      borderColor: 'rgba(6, 46, 111, 0.25)',
-                      borderTopColor: '#062e6f',
+                      borderColor: 'color-mix(in srgb, var(--m3-on-primary) 28%, transparent)',
+                      borderTopColor: 'var(--m3-on-primary)',
                     }}
                   />
                   <span>Iniciando...</span>
@@ -212,8 +212,8 @@ export const StreamingPanel = ({
       {/* Corpo: Seleção de telas/janelas offline OU preview ao vivo + troca rápida */}
       {isStreaming ? (
         <div className="space-y-4">
-          {/* Preview da transmissão */}
-          <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0c0c0e] aspect-video">
+          {/* Preview da transmissão (palco escuro em ambos os temas) */}
+          <div className="relative rounded-2xl overflow-hidden border border-m3-outline-variant/40 bg-m3-stage aspect-video">
             <video
               ref={videoRef}
               className="w-full h-full object-contain"
@@ -221,25 +221,27 @@ export const StreamingPanel = ({
               autoPlay
               playsInline
             />
-            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#28292c] border border-white/10 text-[#e3e3e3]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#46d378] animate-pulse" />
+            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-black/75 border border-white/15 text-[#E3E3E3]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#6DD58C] animate-pulse" />
               <span>Transmitindo</span>
             </div>
           </div>
 
           {/* Bandeja de troca rápida de fonte */}
-          <div className="bg-[#202124] rounded-2xl p-3.5 border border-white/10">
+          <div className="bg-m3-container rounded-2xl p-3.5 border border-m3-outline-variant/40">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <Monitor className="w-4 h-4 text-[#a8c7fa]" />
-                <span className="text-xs font-semibold text-[#e3e3e3]">Troca Rápida de Fonte</span>
+                <Monitor className="w-4 h-4 text-m3-primary" />
+                <span className="text-xs font-semibold text-m3-on-surface">
+                  Troca Rápida de Fonte
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => void handleQuickRefresh()}
                 disabled={isRefreshingQuick}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#28292c] hover:bg-[#35363a] border border-white/10 text-[#a8c7fa] transition-m3 cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-primary m3-state-layer transition-m3 cursor-pointer"
               >
                 <RotateCw className={`w-3 h-3 ${isRefreshingQuick ? 'animate-spin' : ''}`} />
                 <span>Atualizar</span>
@@ -255,25 +257,27 @@ export const StreamingPanel = ({
                     key={source.id}
                     type="button"
                     onClick={() => onSelectSource(source.id)}
-                    className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 border ${
+                    className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left m3-shape-morph cursor-pointer active:scale-95 border ${
                       isActive
-                        ? 'bg-[#1a1a1e] border-[#a8c7fa] opacity-100'
-                        : 'bg-[#1a1a1e] border-white/10 opacity-80 hover:opacity-100 hover:bg-[#28292c]'
+                        ? 'bg-m3-surface border-m3-primary opacity-100'
+                        : 'bg-m3-surface border-m3-outline-variant/45 opacity-85 hover:opacity-100 hover:bg-m3-container-high'
                     }`}
                   >
-                    <div className="relative h-16 bg-[#0c0c0e]">
+                    <div className="relative h-16 bg-m3-stage">
                       <img
                         src={source.thumbnail}
                         alt={source.name}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#101012] border border-white/10 text-[9px] font-semibold text-[#e3e3e3]">
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 border border-white/15 text-[9px] font-semibold text-[#E3E3E3]">
                         {isScreen ? 'Tela' : 'Janela'}
                       </span>
                     </div>
                     <div
-                      className={`px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-white/10 flex items-center gap-1.5 ${
-                        isActive ? 'bg-[#004a77] text-[#c2e7ff]' : 'text-[#9aa0a6]'
+                      className={`px-2.5 py-1.5 text-[11px] font-medium truncate border-t border-m3-outline-variant/35 flex items-center gap-1.5 ${
+                        isActive
+                          ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+                          : 'text-m3-on-surface-variant'
                       }`}
                     >
                       {isScreen ? (
@@ -292,8 +296,8 @@ export const StreamingPanel = ({
       ) : (
         <div className="space-y-3">
           {hideWindowOnFullscreen && isFullscreenSource && (
-            <div className="px-3.5 py-2 rounded-2xl bg-[#202025] border border-white/10 flex items-center gap-2 text-[11px] text-[#9aa0a6]">
-              <MonitorOff className="w-3.5 h-3.5 text-[#a8c7fa] shrink-0" />
+            <div className="px-3.5 py-2 rounded-2xl bg-m3-container border border-m3-outline-variant/40 flex items-center gap-2 text-[11px] text-m3-on-surface-variant">
+              <MonitorOff className="w-3.5 h-3.5 text-m3-primary shrink-0" />
               <span>
                 Tela inteira selecionada: ao iniciar, a janela do ViewSync será ocultada da captura e minimizada automaticamente.
               </span>
@@ -343,21 +347,21 @@ export const LiveMetricsSummary = ({
   return (
     <section
       aria-label="Indicadores ao vivo da sala"
-      className="bg-[#1a1a1e] border border-white/10 rounded-3xl p-4 space-y-3"
+      className="bg-m3-surface border border-m3-outline-variant/45 rounded-3xl p-4 space-y-3 transition-m3"
     >
       <div className="grid grid-cols-3 gap-2.5">
         <MetricCard
           icon={<Radio className="w-3.5 h-3.5" />}
           label="Na rede"
           value={roomState.connectedCount}
-          color="var(--vs-primary)"
+          color="var(--m3-primary)"
           onClick={onOpenAudienceModal}
         />
         <MetricCard
           icon={<Eye className="w-3.5 h-3.5" />}
           label="Assistindo"
           value={roomState.activeViewersCount}
-          color="var(--vs-live)"
+          color="var(--m3-tertiary)"
           onClick={onOpenAudienceModal}
         />
         <MetricCard
@@ -373,16 +377,16 @@ export const LiveMetricsSummary = ({
         <button
           type="button"
           onClick={onOpenAudienceModal}
-          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-[#202124] hover:bg-[#28292c] border border-white/10 transition-m3 cursor-pointer active:scale-[0.98]"
+          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98]"
         >
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
             <Trophy className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <span className="block text-xs font-semibold text-[#e3e3e3] truncate">
+            <span className="block text-xs font-semibold text-m3-on-surface truncate">
               Ranking &amp; Métricas
             </span>
-            <span className="block text-[11px] font-mono text-[#a8c7fa] truncate">
+            <span className="block text-[11px] font-mono text-m3-primary truncate">
               {totalUnique} participante(s) na sessão
             </span>
           </div>
@@ -396,17 +400,17 @@ export const LiveMetricsSummary = ({
               ? 'Sala trancada: clique para permitir novas entradas'
               : 'Trancar sala para bloquear novas entradas'
           }
-          className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border transition-m3 cursor-pointer active:scale-[0.98] ${
+          className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98] ${
             isRoomLocked
-              ? 'bg-[#8c1d18] hover:bg-[#a52714] border-transparent text-[#f9dedc]'
-              : 'bg-[#202124] hover:bg-[#28292c] border-white/10'
+              ? 'bg-m3-error-container border-transparent text-m3-on-error-container'
+              : 'bg-m3-container hover:bg-m3-container-high border-m3-outline-variant/40 text-m3-on-surface'
           }`}
         >
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
               isRoomLocked
-                ? 'bg-[#601410] text-[#f9dedc]'
-                : 'bg-[#28292c] text-[#9aa0a6]'
+                ? 'bg-m3-danger text-m3-on-danger'
+                : 'bg-m3-container-high text-m3-on-surface-variant'
             }`}
           >
             {isRoomLocked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
@@ -414,14 +418,14 @@ export const LiveMetricsSummary = ({
           <div className="min-w-0">
             <span
               className={`block text-xs font-semibold truncate ${
-                isRoomLocked ? 'text-[#f9dedc]' : 'text-[#e3e3e3]'
+                isRoomLocked ? 'text-m3-on-error-container' : 'text-m3-on-surface'
               }`}
             >
               {isRoomLocked ? 'Sala Trancada' : 'Trancar Sala'}
             </span>
             <span
               className={`block text-[11px] truncate ${
-                isRoomLocked ? 'text-[#f9dedc]' : 'text-[#9aa0a6]'
+                isRoomLocked ? 'text-m3-on-error-container/85' : 'text-m3-on-surface-variant'
               }`}
             >
               {isRoomLocked ? 'Entradas bloqueadas' : 'Entradas abertas'}
@@ -449,9 +453,9 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="bg-[#202124] hover:bg-[#28292c] border border-white/10 rounded-2xl p-3 flex flex-col gap-1 text-left transition-m3 cursor-pointer active:scale-[0.98]"
+    className="bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 rounded-2xl p-3 flex flex-col gap-1 text-left m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98]"
   >
-    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#9aa0a6]">
+    <div className="flex items-center gap-1.5 text-[11px] font-medium text-m3-on-surface-variant">
       <span style={{ color }}>{icon}</span>
       <span className="truncate">{label}</span>
     </div>
@@ -466,25 +470,25 @@ type AudienceSortMode = 'ranking' | 'away-first'
 const getRankBadgeStyle = (rank: number) => {
   if (rank === 1) {
     return {
-      background: '#332b14',
-      color: '#fdd663',
+      background: 'var(--m3-warning-container)',
+      color: 'var(--m3-on-warning-container)',
     }
   }
   if (rank === 2) {
     return {
-      background: '#004a77',
-      color: '#c2e7ff',
+      background: 'var(--m3-secondary-container)',
+      color: 'var(--m3-on-secondary-container)',
     }
   }
   if (rank === 3) {
     return {
-      background: '#28292c',
-      color: '#46d378',
+      background: 'var(--m3-tertiary-container)',
+      color: 'var(--m3-on-tertiary-container)',
     }
   }
   return {
-    background: '#28292c',
-    color: '#9aa0a6',
+    background: 'var(--m3-surface-container-high)',
+    color: 'var(--m3-on-surface-variant)',
   }
 }
 
@@ -507,30 +511,30 @@ const ViewerRow = memo(
     const statusBadge = isOffline
       ? {
           label: 'Desconectado',
-          iconColor: 'var(--vs-danger)',
+          iconColor: 'var(--m3-error)',
           icon: <EyeOff className="w-3.5 h-3.5" />,
         }
       : isViewing
         ? {
             label: 'Assistindo',
-            iconColor: 'var(--vs-live)',
+            iconColor: 'var(--m3-tertiary)',
             icon: <Eye className="w-3.5 h-3.5" />,
           }
         : {
             label: 'Fora da tela',
-            iconColor: '#fdd663',
+            iconColor: 'var(--m3-warning)',
             icon: <EyeOff className="w-3.5 h-3.5" />,
           }
 
     const barColor =
       watchPct >= 75
-        ? 'var(--vs-live)'
+        ? 'var(--m3-tertiary)'
         : watchPct >= 40
-          ? 'var(--vs-hand)'
-          : 'var(--vs-danger)'
+          ? 'var(--m3-warning)'
+          : 'var(--m3-error)'
 
     return (
-      <div className="rounded-2xl px-4 py-3 space-y-2.5 bg-[#202124] border border-white/10">
+      <div className="rounded-2xl px-4 py-3 space-y-2.5 bg-m3-container border border-m3-outline-variant/40">
         {/* Linha 1: Posição, Identidade, Status e Ação Remover */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -543,17 +547,17 @@ const ViewerRow = memo(
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-sm font-semibold text-[#e3e3e3] truncate">
+                <span className="text-sm font-semibold text-m3-on-surface truncate">
                   {viewer.name}
                 </span>
                 {viewer.handRaisedAt != null && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[#332b14] text-[#fdd663]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-m3-warning-container text-m3-on-warning-container">
                     <Hand className="w-3 h-3" />
                     Mão levantada
                   </span>
                 )}
               </div>
-              <div className="text-[11px] font-mono text-[#9aa0a6]">
+              <div className="text-[11px] font-mono text-m3-on-surface-variant">
                 {viewer.enrollment}
                 {viewer.isAuthorized === false && ' • Não autenticado'}
               </div>
@@ -561,7 +565,7 @@ const ViewerRow = memo(
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#28292c] text-[#e3e3e3]">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-m3-container-high text-m3-on-surface">
               <span style={{ color: statusBadge.iconColor }}>{statusBadge.icon}</span>
               <span>{statusBadge.label}</span>
             </div>
@@ -571,7 +575,7 @@ const ViewerRow = memo(
               onClick={() => onKickViewer(viewer.enrollment)}
               title={`Remover ${viewer.name} da sala`}
               aria-label={`Remover ${viewer.name}`}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#8c1d18] text-[#f9dedc] hover:bg-[#a52714] transition-m3 cursor-pointer active:scale-95"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-m3-error-container text-m3-on-error-container m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
             >
               <UserX className="w-3 h-3" />
               <span>Remover</span>
@@ -582,9 +586,9 @@ const ViewerRow = memo(
         {/* Linha 2: Barra de tempo assistido + tempo focado */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#9aa0a6]">
+            <span className="text-m3-on-surface-variant">
               Tempo focado:{' '}
-              <strong className="font-mono text-[#e3e3e3]">
+              <strong className="font-mono text-m3-on-surface">
                 {formatDuration(viewer.totalFocusTimeMs ?? 0)}
               </strong>
             </span>
@@ -592,7 +596,7 @@ const ViewerRow = memo(
               {watchPct}% assistido
             </span>
           </div>
-          <div className="h-1.5 w-full rounded-full overflow-hidden bg-white/10">
+          <div className="h-1.5 w-full rounded-full overflow-hidden bg-m3-container-highest">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
@@ -604,16 +608,16 @@ const ViewerRow = memo(
         </div>
 
         {/* Linha 3: Métricas detalhadas */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[11px] text-[#9aa0a6] border-t border-white/10">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[11px] text-m3-on-surface-variant border-t border-m3-outline-variant/35">
           <span>
             1ª entrada:{' '}
-            <strong className="font-mono text-[#e3e3e3]">
+            <strong className="font-mono text-m3-on-surface">
               {formatTimeOnly(viewer.firstJoinedAt)}
             </strong>
           </span>
           <span>
             Saídas da tela:{' '}
-            <strong className="font-mono text-[#e3e3e3]">
+            <strong className="font-mono text-m3-on-surface">
               {viewer.focusLossCount ?? 0}
             </strong>
             {(viewer.awayTimeMs ?? 0) > 0 && (
@@ -622,13 +626,13 @@ const ViewerRow = memo(
           </span>
           <span>
             Reconexões:{' '}
-            <strong className="font-mono text-[#e3e3e3]">
+            <strong className="font-mono text-m3-on-surface">
               {viewer.reconnectCount ?? 0}
             </strong>
           </span>
           <span>
             Interações:{' '}
-            <strong className="font-mono text-[#e3e3e3]">
+            <strong className="font-mono text-m3-on-surface">
               {viewer.interactionsCount ?? 0}
             </strong>
           </span>
@@ -730,20 +734,20 @@ export const AudienceModal = memo(
         role="dialog"
         aria-modal="true"
         aria-label="Ranking e Métricas da Audiência"
-        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
       >
-        <div className="bg-[#1a1a1e] w-full max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col animate-scale-in">
+        <div className="bg-m3-surface w-full max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-m3-outline-variant/50 shadow-2xl flex flex-col animate-scale-in">
           {/* Cabeçalho */}
-          <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-white/10">
+          <div className="flex items-center justify-between px-6 py-4 shrink-0 border-b border-m3-outline-variant/45">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-[#004a77] text-[#c2e7ff]">
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
                 <Users className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-[#e3e3e3] truncate">
+                <h3 className="text-sm font-bold text-m3-on-surface truncate">
                   Ranking &amp; Métricas da Audiência
                 </h3>
-                <p className="text-[11px] text-[#9aa0a6] truncate">
+                <p className="text-[11px] text-m3-on-surface-variant truncate">
                   Acompanhamento de atenção, presença e moderação ao vivo
                 </p>
               </div>
@@ -753,10 +757,10 @@ export const AudienceModal = memo(
               <button
                 type="button"
                 onClick={() => onSetRoomLocked(!roomLocked)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer active:scale-95 border ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold m3-state-layer m3-shape-morph cursor-pointer active:scale-95 border ${
                   roomLocked
-                    ? 'bg-[#8c1d18] hover:bg-[#a52714] border-transparent text-[#f9dedc]'
-                    : 'bg-[#28292c] hover:bg-[#35363a] border-white/10 text-[#e3e3e3]'
+                    ? 'bg-m3-error-container border-transparent text-m3-on-error-container'
+                    : 'bg-m3-container-high hover:bg-m3-container-highest border-m3-outline-variant/45 text-m3-on-surface'
                 }`}
               >
                 {roomLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
@@ -766,7 +770,7 @@ export const AudienceModal = memo(
               <button
                 type="button"
                 aria-label="Fechar audiência"
-                className="p-1.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] hover:text-[#e3e3e3] transition-colors cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
                 onClick={onClose}
               >
                 <X className="w-4 h-4" />
@@ -775,23 +779,23 @@ export const AudienceModal = memo(
           </div>
 
           {/* Resumo + Busca + Ordenação */}
-          <div className="px-6 py-3 space-y-3 shrink-0 border-b border-white/10">
+          <div className="px-6 py-3 space-y-3 shrink-0 border-b border-m3-outline-variant/45">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
-                Conectados: <strong className="text-[#a8c7fa] font-mono">{connectedCount}</strong>
+              <span className="px-3 py-1 rounded-full font-medium bg-m3-container text-m3-on-surface">
+                Conectados: <strong className="text-m3-primary font-mono">{connectedCount}</strong>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#46d378]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-medium bg-m3-container text-m3-on-surface">
+                <span className="w-1.5 h-1.5 rounded-full bg-m3-tertiary" />
                 Assistindo: <strong className="font-mono">{activeViewersCount}</strong>
               </span>
-              <span className="px-3 py-1 rounded-full font-medium bg-[#28292c] text-[#e3e3e3]">
+              <span className="px-3 py-1 rounded-full font-medium bg-m3-container text-m3-on-surface">
                 Únicos:{' '}
-                <strong className="text-[#e3e3e3] font-mono">
+                <strong className="text-m3-on-surface font-mono">
                   {totalUniqueCount ?? viewers.length}
                 </strong>
               </span>
               <span
-                className="px-3 py-1 rounded-full font-medium bg-[#28292c]"
+                className="px-3 py-1 rounded-full font-medium bg-m3-container"
                 style={{ color: getAttentionColor(attentionRate, connectedCount > 0) }}
               >
                 Atenção: <strong className="font-mono">{attentionRate}%</strong>
@@ -800,7 +804,7 @@ export const AudienceModal = memo(
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <div className="relative flex-1 min-w-0">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#9aa0a6]" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-m3-on-surface-variant" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -814,21 +818,21 @@ export const AudienceModal = memo(
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Limpar busca"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#28292c] text-[#9aa0a6] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-m3-container-high text-m3-on-surface-variant cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center p-1 rounded-full shrink-0 bg-[#202124]">
+              <div className="flex items-center p-1 rounded-full shrink-0 bg-m3-container">
                 <button
                   type="button"
                   onClick={() => setSortMode('ranking')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold m3-shape-morph cursor-pointer ${
                     sortMode === 'ranking'
-                      ? 'bg-[#004a77] text-[#c2e7ff]'
-                      : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
                   }`}
                 >
                   Ranking (Mais assistiu → Menos assistiu)
@@ -836,10 +840,10 @@ export const AudienceModal = memo(
                 <button
                   type="button"
                   onClick={() => setSortMode('away-first')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold m3-shape-morph cursor-pointer ${
                     sortMode === 'away-first'
-                      ? 'bg-[#004a77] text-[#c2e7ff]'
-                      : 'text-[#9aa0a6] hover:text-[#e3e3e3]'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
                   }`}
                 >
                   Fora da tela primeiro
@@ -851,7 +855,7 @@ export const AudienceModal = memo(
           {/* Lista de participantes */}
           <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-2.5">
             {visibleViewers.length === 0 ? (
-              <div className="rounded-2xl px-4 py-8 text-center text-xs bg-[#202124] border border-white/10 text-[#9aa0a6]">
+              <div className="rounded-2xl px-4 py-8 text-center text-xs bg-m3-container border border-m3-outline-variant/40 text-m3-on-surface-variant">
                 {viewers.length === 0
                   ? 'Nenhum participante registrado na sessão até o momento.'
                   : 'Nenhum participante encontrado para o filtro informado.'}
