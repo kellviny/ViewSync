@@ -163,7 +163,7 @@ export const ReportModal = ({
           type="button"
           disabled={isSaving || isSaved}
           onClick={handleSaveHistory}
-          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:cursor-default ${
+          className={`w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold m3-state-layer transition-m3 cursor-pointer active:scale-95 disabled:cursor-default ${
             isSaved
               ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
               : 'bg-m3-primary text-m3-on-primary'
@@ -199,7 +199,7 @@ export const ReportModal = ({
         <button
           type="button"
           onClick={() => downloadReportCsv(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-m3-tertiary" />
           <span>.CSV (Excel)</span>
@@ -208,7 +208,7 @@ export const ReportModal = ({
         <button
           type="button"
           onClick={() => downloadReportTxt(report, exportTitle)}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
         >
           <FileText className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
           <span>.TXT</span>

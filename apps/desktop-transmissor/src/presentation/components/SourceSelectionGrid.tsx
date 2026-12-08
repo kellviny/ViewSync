@@ -60,7 +60,7 @@ export const SourceSelectionGrid = ({
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold m3-shape-morph cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'all'
                 ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                 : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -71,7 +71,7 @@ export const SourceSelectionGrid = ({
           <button
             type="button"
             onClick={() => setFilter('screen')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold m3-shape-morph cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'screen'
                 ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                 : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -83,7 +83,7 @@ export const SourceSelectionGrid = ({
           <button
             type="button"
             onClick={() => setFilter('window')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold m3-shape-morph cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-m3 cursor-pointer ${
               filter === 'window'
                 ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                 : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -100,7 +100,7 @@ export const SourceSelectionGrid = ({
             onClick={() => void handleRefresh()}
             disabled={isRefreshing}
             title="Atualizar lista de telas e janelas"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-primary m3-state-layer m3-shape-morph cursor-pointer disabled:opacity-60"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-primary m3-state-layer transition-m3 cursor-pointer disabled:opacity-60"
           >
             <RotateCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Atualizar fontes</span>
@@ -138,7 +138,7 @@ export const SourceSelectionGrid = ({
                 onRequestScreenAccess?.(true)
               }}
               disabled={requested}
-              className="px-4 py-2 rounded-full text-xs font-semibold bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-default"
+              className="px-4 py-2 rounded-full text-xs font-semibold bg-m3-primary text-m3-on-primary m3-state-layer transition-m3 cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-default"
             >
               {requested ? 'Aguardando autorização…' : 'Abrir Ajustes do Sistema'}
             </button>

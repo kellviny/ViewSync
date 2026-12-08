@@ -156,7 +156,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
       role="dialog"
       aria-modal="true"
       aria-label="Histórico de Sessões"
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 animate-fade-in"
     >
       <div className="bg-m3-surface w-full max-w-6xl h-[86vh] max-h-[780px] rounded-3xl overflow-hidden border border-m3-outline-variant/50 shadow-2xl flex flex-col animate-scale-in">
         {/* Cabeçalho do Modal */}
@@ -181,7 +181,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
             <button
               type="button"
               onClick={handleOpenFolder}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
             >
               <FolderOpen className="w-3.5 h-3.5 text-m3-primary" />
               <span>Abrir Pasta</span>
@@ -256,7 +256,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                         setSelectedId(entry.id)
                       }
                     }}
-                    className={`rounded-2xl p-3.5 space-y-2.5 m3-shape-morph cursor-pointer text-left border ${
+                    className={`rounded-2xl p-3.5 space-y-2.5 transition-m3 cursor-pointer text-left border ${
                       isSelected
                         ? 'bg-m3-secondary-container border-m3-primary'
                         : 'bg-m3-surface hover:bg-m3-container-high border-m3-outline-variant/45'
@@ -414,7 +414,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     <button
                       type="button"
                       onClick={() => downloadReportCsv(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-m3-tertiary" />
                       <span>Baixar .CSV (Excel)</span>
@@ -423,7 +423,7 @@ export const LessonHistoryModal = ({ onClose }: LessonHistoryModalProps) => {
                     <button
                       type="button"
                       onClick={() => downloadReportTxt(selectedEntry, selectedDisplayTitle)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
                     >
                       <FileText className="w-3.5 h-3.5 text-m3-primary" />
                       <span>Baixar .TXT</span>

@@ -290,10 +290,10 @@ export const HostInteractionPanel = ({
       {handQueue.length > 0 && (
         <section
           aria-label="Fila de mãos levantadas"
-          className="px-3.5 py-2.5 shrink-0 space-y-2 bg-m3-warning-container/75 border-b border-m3-outline-variant/40"
+          className="px-3.5 py-2.5 shrink-0 space-y-2 bg-m3-secondary-container border-b border-m3-outline-variant/40"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-warning-container">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-on-secondary-container">
               <Hand className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {handQueue.length === 1
@@ -305,7 +305,7 @@ export const HostInteractionPanel = ({
             <button
               type="button"
               onClick={onLowerAllHands}
-              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-m3-surface hover:bg-m3-container-high text-m3-on-warning-container m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-m3-surface hover:bg-m3-container-high text-m3-on-secondary-container m3-state-layer transition-m3 cursor-pointer active:scale-95"
             >
               Abaixar todas
             </button>
@@ -318,7 +318,7 @@ export const HostInteractionPanel = ({
                 className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-m3-surface border border-m3-outline-variant/40"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0 bg-m3-warning-container text-m3-on-warning-container">
+                  <span className="w-5 h-5 rounded-full text-[10px] font-bold font-mono flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -335,7 +335,7 @@ export const HostInteractionPanel = ({
                 <button
                   type="button"
                   onClick={() => onLowerHand(viewer.enrollment)}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
                 >
                   Abaixar
                 </button>
@@ -354,7 +354,7 @@ export const HostInteractionPanel = ({
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-semibold m3-shape-morph cursor-pointer ${
               activeTab === 'chat'
                 ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-                : 'rounded-full text-m3-on-surface-variant hover:text-m3-on-surface'
+                : 'rounded-[20px] text-m3-on-surface-variant hover:text-m3-on-surface'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -372,7 +372,7 @@ export const HostInteractionPanel = ({
             className={`flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-semibold m3-shape-morph cursor-pointer ${
               activeTab === 'files'
                 ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-                : 'rounded-full text-m3-on-surface-variant hover:text-m3-on-surface'
+                : 'rounded-[20px] text-m3-on-surface-variant hover:text-m3-on-surface'
             }`}
           >
             <FolderDown className="w-3.5 h-3.5" />
@@ -408,7 +408,7 @@ export const HostInteractionPanel = ({
                 className={`flex items-center justify-center py-1.5 px-2.5 text-[11px] font-semibold m3-shape-morph cursor-pointer ${
                   chatControlState === 'disabled'
                     ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-                    : 'rounded-full text-m3-on-surface-variant hover:text-m3-on-surface'
+                    : 'rounded-[20px] text-m3-on-surface-variant hover:text-m3-on-surface'
                 }`}
               >
                 <span className="truncate">Desativado</span>
@@ -421,7 +421,7 @@ export const HostInteractionPanel = ({
                 className={`flex items-center justify-center py-1.5 px-2.5 text-[11px] font-semibold m3-shape-morph cursor-pointer ${
                   chatControlState === 'direct'
                     ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-                    : 'rounded-full text-m3-on-surface-variant hover:text-m3-on-surface'
+                    : 'rounded-[20px] text-m3-on-surface-variant hover:text-m3-on-surface'
                 }`}
               >
                 <span className="truncate">Só Anfitrião</span>
@@ -434,7 +434,7 @@ export const HostInteractionPanel = ({
                 className={`flex items-center justify-center py-1.5 px-2.5 text-[11px] font-semibold m3-shape-morph cursor-pointer ${
                   chatControlState === 'all'
                     ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-                    : 'rounded-full text-m3-on-surface-variant hover:text-m3-on-surface'
+                    : 'rounded-[20px] text-m3-on-surface-variant hover:text-m3-on-surface'
                 }`}
               >
                 <span className="truncate">Todos</span>
@@ -489,7 +489,7 @@ export const HostInteractionPanel = ({
                   className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium m3-shape-morph cursor-pointer border ${
                     isSelected
                       ? 'rounded-[14px] bg-m3-secondary-container border-transparent text-m3-on-secondary-container font-semibold'
-                      : 'rounded-full bg-m3-container hover:bg-m3-container-high border-m3-outline-variant/45 text-m3-on-surface'
+                      : 'rounded-[20px] bg-m3-container hover:bg-m3-container-high border-m3-outline-variant/45 text-m3-on-surface'
                   }`}
                 >
                   {ch.id !== 'all' && (
@@ -654,7 +654,7 @@ export const HostInteractionPanel = ({
                 type="submit"
                 disabled={!draftText.trim()}
                 aria-label="Enviar mensagem"
-                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-m3-primary text-m3-on-primary m3-state-layer transition-m3 cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -744,7 +744,7 @@ export const HostInteractionPanel = ({
             <button
               type="button"
               onClick={onPickFilesToStage}
-              className="w-full py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98]"
+              className="w-full py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 bg-m3-primary text-m3-on-primary m3-state-layer transition-m3 cursor-pointer active:scale-[0.98]"
             >
               <FilePlus className="w-4 h-4" />
               <span>Escolher arquivos</span>
@@ -817,7 +817,7 @@ export const HostInteractionPanel = ({
                   type="button"
                   disabled={selectedStagedCount === 0}
                   onClick={onSendSelectedStagedFiles}
-                  className="w-full py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 bg-m3-tertiary text-m3-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full py-2 px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 bg-m3-tertiary text-m3-surface m3-state-layer transition-m3 cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Enviar selecionados ({selectedStagedCount})</span>

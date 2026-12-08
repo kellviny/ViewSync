@@ -42,7 +42,7 @@ export const CopyableLinkRow = ({
       <button
         type="button"
         onClick={onCopy}
-        className={`rounded-full text-[11px] flex items-center gap-1 shrink-0 m3-state-layer m3-shape-morph cursor-pointer active:scale-95 ${
+        className={`rounded-full text-[11px] flex items-center gap-1 shrink-0 m3-state-layer transition-m3 cursor-pointer active:scale-95 ${
           copied
             ? 'px-2.5 py-1.5 font-semibold bg-m3-tertiary-container text-m3-on-tertiary-container'
             : isPrimary
