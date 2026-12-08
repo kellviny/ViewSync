@@ -71,7 +71,7 @@ export const ThemeSwitcher = ({
         aria-expanded={isOpen}
         aria-label={`Aparência: ${activeOption.label}`}
         title={`Tema: ${activeOption.label}`}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
       >
         <TriggerIcon className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
         <span>{activeOption.shortLabel}</span>

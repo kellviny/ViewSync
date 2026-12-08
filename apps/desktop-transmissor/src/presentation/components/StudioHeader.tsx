@@ -58,7 +58,7 @@ export const StudioHeader = ({
             type="button"
             onClick={onOpenHistory}
             title="Abrir histórico de sessões salvas"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
           >
             <History className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
             <span>Histórico de Sessões</span>
@@ -70,7 +70,7 @@ export const StudioHeader = ({
             type="button"
             onClick={onOpenSettings}
             title="Abrir configurações da sala e transmissão"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
           >
             <Settings className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
             <span>Configurações</span>
@@ -81,7 +81,7 @@ export const StudioHeader = ({
           <button
             type="button"
             onClick={onStopStream}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-m3-danger text-m3-on-danger hover:brightness-110 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-m3-danger text-m3-on-danger hover:brightness-110 m3-state-layer transition-m3 cursor-pointer active:scale-95"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
             <span>Encerrar Transmissão</span>

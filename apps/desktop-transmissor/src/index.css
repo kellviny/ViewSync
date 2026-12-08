@@ -126,7 +126,7 @@
   --vs-warning-container: var(--m3-warning-container);
   --vs-on-warning-container: var(--m3-on-warning-container);
   --vs-live: var(--m3-tertiary);
-  --vs-hand: var(--m3-warning);
+  --vs-hand: var(--m3-primary);
   --vs-danger: var(--m3-error);
   --vs-surface-dim: var(--m3-bg);
   --vs-surface-stage: var(--m3-stage);
@@ -140,9 +140,7 @@
   --font-body: 'Google Sans Flex', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Fira Code', monospace;
 
-  --m3-spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
-  --m3-spring-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
-  --m3-easing-effect: cubic-bezier(0.31, 0.94, 0.34, 1);
+  --m3-easing-effect: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ── Base M3 ─────────────────────────────────────────────────── */
@@ -228,7 +226,12 @@
   }
 
   .transition-m3 {
-    transition: all 0.22s var(--m3-easing-effect);
+    transition:
+      background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      color 150ms cubic-bezier(0.2, 0, 0, 1),
+      border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+      transform 160ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   /* M3 State Layer (overlay sutil sobre currentColor em hover/active) */
@@ -241,6 +244,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background-color: currentColor;
     opacity: 0;
     pointer-events: none;
@@ -255,17 +259,13 @@
     opacity: 0.12;
   }
 
-  /* M3 Expressive Shape Morph (transição espacial de forma em botões/abas) */
+  /* M3 Expressive Shape Morph (transição espacial de forma em botões/abas com estados explícitos) */
   .m3-shape-morph {
     transition:
-      border-radius 220ms var(--m3-spring-spatial),
-      background-color 150ms var(--m3-easing-effect),
-      color 150ms var(--m3-easing-effect),
-      transform 200ms var(--m3-spring-spatial-fast);
-  }
-
-  .m3-shape-morph:active:not(:disabled) {
-    border-radius: 14px;
+      border-radius 180ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      color 150ms cubic-bezier(0.2, 0, 0, 1),
+      transform 140ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   /* Inputs & Selects Material 3 */
@@ -360,12 +360,12 @@
 }
 
 @keyframes vs-fade-up {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes vs-scale-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -375,15 +375,15 @@
 }
 
 .animate-fade-in {
-  animation: vs-fade-in 0.2s var(--m3-easing-effect) both;
+  animation: vs-fade-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .animate-fade-up {
-  animation: vs-fade-up 0.28s var(--m3-spring-spatial) both;
+  animation: vs-fade-up 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .animate-scale-in {
-  animation: vs-scale-in 0.22s var(--m3-spring-spatial) both;
+  animation: vs-scale-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 .shimmer {

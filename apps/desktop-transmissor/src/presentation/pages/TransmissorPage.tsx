@@ -162,7 +162,7 @@ export const TransmissorPage = () => {
                   type="button"
                   onClick={copyUrl}
                   title={`Copiar ${effectiveMdnsUrl}`}
-                  className="px-2.5 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[11px] font-semibold flex items-center gap-1 m3-state-layer m3-shape-morph cursor-pointer ml-1 shrink-0"
+                  className="px-2.5 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[11px] font-semibold flex items-center gap-1 m3-state-layer transition-m3 cursor-pointer ml-1 shrink-0"
                 >
                   {copied ? (
                     <>
@@ -190,7 +190,7 @@ export const TransmissorPage = () => {
                   type="button"
                   onClick={copyIpUrl}
                   title={`Copiar endereço alternativo ${effectiveIpUrl}`}
-                  className="px-2.5 py-1 rounded-full bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface text-[11px] font-medium flex items-center gap-1 m3-state-layer m3-shape-morph cursor-pointer ml-1 shrink-0"
+                  className="px-2.5 py-1 rounded-full bg-m3-container-high hover:bg-m3-container-highest text-m3-on-surface text-[11px] font-medium flex items-center gap-1 m3-state-layer transition-m3 cursor-pointer ml-1 shrink-0"
                 >
                   {copiedIp ? (
                     <>
@@ -212,7 +212,7 @@ export const TransmissorPage = () => {
                 type="button"
                 onClick={() => setIsStudentQrModalOpen(true)}
                 title="Exibir QR Code para acesso dos participantes"
-                className="px-3.5 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                className="px-3.5 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-semibold flex items-center gap-1.5 m3-state-layer transition-m3 cursor-pointer active:scale-95"
               >
                 <QrCode className="w-3.5 h-3.5" />
                 <span>QR Participante</span>
@@ -222,7 +222,7 @@ export const TransmissorPage = () => {
                 type="button"
                 onClick={() => handleSetAdminQrModalOpen(true)}
                 title="Revelar QR Code e link protegido do Painel Admin"
-                className="px-3.5 py-1.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                className="px-3.5 py-1.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-semibold flex items-center gap-1.5 m3-state-layer transition-m3 cursor-pointer active:scale-95"
               >
                 <Shield className="w-3.5 h-3.5 text-m3-primary" />
                 <span>QR Admin</span>
@@ -303,7 +303,7 @@ export const TransmissorPage = () => {
           role="dialog"
           aria-modal="true"
           aria-label="QR Code de Acesso do Participante"
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 animate-fade-in"
         >
           <div className="bg-m3-surface rounded-3xl p-6 border border-m3-outline-variant/50 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
             <button
@@ -350,7 +350,7 @@ export const TransmissorPage = () => {
             <button
               type="button"
               onClick={() => setIsStudentQrModalOpen(false)}
-              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer m3-shape-morph cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer transition-m3 cursor-pointer"
             >
               Fechar
             </button>
@@ -364,7 +364,7 @@ export const TransmissorPage = () => {
           role="dialog"
           aria-modal="true"
           aria-label="QR Code do Painel Admin"
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 animate-fade-in"
         >
           <div className="bg-m3-surface rounded-3xl p-6 border border-m3-outline-variant/50 shadow-2xl flex flex-col items-center gap-4 max-w-sm w-full relative animate-scale-in">
             <button
@@ -418,7 +418,7 @@ export const TransmissorPage = () => {
             <button
               type="button"
               onClick={() => handleSetAdminQrModalOpen(false)}
-              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer m3-shape-morph cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface font-medium text-xs m3-state-layer transition-m3 cursor-pointer"
             >
               Fechar e retomar
             </button>

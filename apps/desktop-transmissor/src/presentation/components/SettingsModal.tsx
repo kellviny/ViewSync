@@ -140,7 +140,7 @@ export const SettingsModal = ({
       role="dialog"
       aria-modal="true"
       aria-label="Configurações da Sala e Transmissão"
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 animate-fade-in select-none"
     >
       <div className="bg-m3-surface border border-m3-outline-variant/50 rounded-3xl max-w-xl w-full flex flex-col shadow-2xl max-h-[90vh] overflow-hidden animate-scale-in">
         {/* Cabeçalho */}
@@ -193,7 +193,7 @@ export const SettingsModal = ({
                     type="button"
                     disabled={isStreaming}
                     onClick={() => setDraftRoomMode(opt.value)}
-                    className={`p-3 rounded-2xl border text-left m3-shape-morph cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
                         ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
                         : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
@@ -273,7 +273,7 @@ export const SettingsModal = ({
                     type="button"
                     disabled={isStreaming}
                     onClick={() => setDraftFps(opt.value)}
-                    className={`p-3 rounded-2xl border text-left m3-shape-morph cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`p-3 rounded-2xl border text-left transition-m3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       active
                         ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
                         : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
@@ -383,7 +383,7 @@ export const SettingsModal = ({
                     key={mb}
                     type="button"
                     onClick={() => setDraftMaxUploadSizeMb(mb)}
-                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold font-mono m3-shape-morph cursor-pointer ${
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold font-mono transition-m3 cursor-pointer ${
                       active
                         ? 'bg-m3-secondary-container border-m3-primary text-m3-on-secondary-container'
                         : 'bg-m3-container border-m3-outline-variant/45 text-m3-on-surface-variant hover:bg-m3-container-high hover:text-m3-on-surface'
@@ -405,7 +405,7 @@ export const SettingsModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-medium m3-state-layer m3-shape-morph cursor-pointer"
+            className="px-4 py-2 rounded-full bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-medium m3-state-layer transition-m3 cursor-pointer"
           >
             Cancelar
           </button>
@@ -413,7 +413,7 @@ export const SettingsModal = ({
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-semibold flex items-center gap-1.5 m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+            className="px-5 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-semibold flex items-center gap-1.5 m3-state-layer transition-m3 cursor-pointer active:scale-95"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Salvar</span>

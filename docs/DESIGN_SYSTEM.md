@@ -72,19 +72,20 @@ A paleta segue o sistema tonal do **Material Design 3**, com suporte aos modos *
 | `--m3-on-primary` | `#062E6F` | `#FFFFFF` | Texto/ícone sobre `--m3-primary` |
 | `--m3-primary-container` | `#0842A0` | `#D3E3FD` | Container tonal de ação primária |
 | `--m3-on-primary-container` | `#D3E3FD` | `#041E49` | Conteúdo sobre `--m3-primary-container` |
-| `--m3-secondary-container` | `#004A77` | `#C2E7FF` | Estado selecionado de botões/abas de navegação |
-| `--m3-on-secondary-container` | `#C2E7FF` | `#001D35` | Conteúdo sobre `--m3-secondary-container` |
+| `--m3-secondary-container` | `#004A77` | `#C2E7FF` | Estado selecionado de botões/abas e sinalização de mão levantada |
+| `--m3-on-secondary-container` | `#C2E7FF` | `#001D35` | Conteúdo sobre `--m3-secondary-container` (incluindo badges/fila de mão levantada) |
 | `--m3-tertiary` | `#6DD58C` | `#146C2E` | Indicador de transmissão ao vivo (`AO VIVO`) |
 | `--m3-tertiary-container` | `#0F5223` | `#C4EED0` | Badge tonal positivo/ativo |
 | `--m3-on-tertiary-container` | `#C4EED0` | `#072711` | Conteúdo sobre `--m3-tertiary-container` |
-| `--m3-warning-container` | `#5C4300` | `#FFDF99` | Container de alerta e sinalização de mão levantada |
+| `--m3-warning-container` | `#5C4300` | `#FFDF99` | Container de alerta e avisos (nunca usar para mão levantada) |
 | `--m3-error-container` | `#8C1D18` | `#F9DEDC` | Container de erro e validação crítica |
 | `--m3-danger` | `#DC362E` | `#DC362E` | Botão destrutivo (encerrar sessão, desconectar) |
 | `--m3-stage` | `#0E0E0E` | `#0E0E0E` | **Palco de vídeo (sempre escuro em ambos os temas)** |
 
 ### Regras Visuais Estritas
 1. **Palco sempre escuro (`#0E0E0E`):** Independentemente de o usuário escolher tema Claro ou Escuro, o container do vídeo (`--m3-stage`) permanece `#0E0E0E` para garantir contraste e conforto visual na leitura de telas compartilhadas.
-2. **Proibição de estética "AI Glow" e Glassmorphism pesado:** É terminantemente proibido usar auras translúcidas, glows coloridos/neon atrás de cards, gradientes decorativos difusos ou `backdrop-filter: blur(...)` pesado em superfícies estruturais. Todas as superfícies são **sólidas e opacas**.
+2. **Proibição de estética "AI Glow", Glassmorphism pesado e `backdrop-blur` sobre vídeo:** É terminantemente proibido usar auras translúcidas, glows coloridos/neon atrás de cards, gradientes decorativos difusos ou `backdrop-filter: blur(...)` (`backdrop-blur-*`) em superfícies estruturais ou overlays de modais sobre fluxos de vídeo WebRTC ao vivo. Todas as superfícies são **sólidas e opacas** (backdrops de modais usam apenas `bg-black/60`).
+3. **Mão levantada exclusivamente na paleta azul M3:** Todos os indicadores de **Mão levantada** (fila no anfitrião, contadores, botões e badges em participantes) devem usar exclusivamente `--m3-secondary-container` e `--m3-on-secondary-container`, nunca tons amarelos/âmbar (`--m3-warning-container`).
 
 ---
 
@@ -104,20 +105,20 @@ A paleta segue o sistema tonal do **Material Design 3**, com suporte aos modos *
 | Cápsulas, badges e botões de barra padrão | `9999px` | `rounded-full` |
 
 ### Shape Morph
-- Botões de alternância ativos e controles expressivos aplicam **Shape Morph** (`.m3-shape-morph`), transicionando da cápsula (`9999px`) para **`border-radius: 30%`** (e `14px` no pressionar ativo) com curva mola espacial:
-  - Transição de forma: `cubic-bezier(0.42, 1.67, 0.21, 0.9)` (`220ms`–`350ms`).
-  - No estado selecionado, o botão combina o shape morph com `--m3-secondary-container` e `--m3-on-secondary-container`.
+- Botões de pílula padrão (`rounded-full`) utilizam `.transition-m3` (apenas propriedades compositadas na GPU: `background-color`, `color`, `border-color`, `opacity`, `transform`) e **permanecem circulares ao clicar**.
+- **Nunca** aplicar alteração de `border-radius` em `:active` e **nunca** interpolar `border-radius` a partir de `9999px` (evita botões piscando/ficando quadrados ao pressionar).
+- Quando um controle de alternância com estado persistente (como abas ou segmented buttons) aplicar **Shape Morph** (`.m3-shape-morph`), usar raios explícitos em pixels (ex.: `rounded-[20px]` ↔ `rounded-[14px]` ou `22px` → `14px`) com desaceleração padrão sem overshoot (`cubic-bezier(0.2, 0, 0, 1)`, `180ms`):
+  - No estado selecionado, o controle combina o shape morph com `--m3-secondary-container` e `--m3-on-secondary-container`.
 
 ### State Layer
-- Todo elemento interativo utiliza a camada de estado `.m3-state-layer` (overlay com `background-color: currentColor` sem alterar o preenchimento base):
+- Todo elemento interativo utiliza a camada de estado `.m3-state-layer` (overlay com `background-color: currentColor` e `border-radius: inherit` sem alterar o preenchimento base):
   - **Hover (`:hover:not(:disabled)`):** opacidade **`8%`** (`0.08`)
-  - **Active / Press (`:active:not(:disabled)`):** opacidade **`10%`** (`0.10`)
+  - **Active / Press (`:active:not(:disabled)`):** opacidade **`12%`** (`0.12`)
 - Foco visível por teclado (`:focus-visible`) obrigatório com `outline: 2px solid var(--m3-primary)` e `outline-offset: 2px`.
 
-### Curvas de Movimento e Acessibilidade
-- **Mola espacial rápida:** `cubic-bezier(0.42, 1.67, 0.21, 0.9)`
-- **Mola espacial padrão:** `cubic-bezier(0.38, 1.21, 0.22, 1)`
-- **Curva de efeito (opacidade/cor):** `cubic-bezier(0.31, 0.94, 0.34, 1)`
+### Curvas de Movimento, Performance 60fps e Acessibilidade
+- **Desaceleração padrão M3 (sem overshoot):** `cubic-bezier(0.2, 0, 0, 1)` (`140ms`–`200ms`) para todas as transições, entradas de modais e morphing de forma.
+- **Proibição de `transition: all` / `transition-all` e curvas overshoot:** Nunca usar `transition: all` nem curvas com overshoot (`cubic-bezier(0.42, 1.67, ...)` / `0.38, 1.21, ...`). Animar somente propriedades seguras de GPU (`transform`, `opacity`, `background-color`, `color`, `border-color`) ou propriedades específicas como `transition-[width]`.
 - **Movimento reduzido (`prefers-reduced-motion: reduce`):** reduz automaticamente `animation-duration` e `transition-duration` para `0.01ms` em toda a árvore de elementos.
 
 ---

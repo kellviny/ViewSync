@@ -155,7 +155,7 @@ export const UpdateNotification = () => {
               </div>
               <div className="w-full h-1.5 rounded-full overflow-hidden bg-m3-container-highest">
                 <div
-                  className="h-full rounded-full transition-all duration-200 bg-m3-primary"
+                  className="h-full rounded-full transition-[width] duration-200 bg-m3-primary"
                   style={{ width: `${percent}%` }}
                 />
               </div>
@@ -179,7 +179,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleDownloadOrOpen}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-primary text-m3-on-primary m3-state-layer transition-m3 cursor-pointer active:scale-95"
               >
                 {status.manualUrl ? (
                   <>
@@ -201,7 +201,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleInstall}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-tertiary text-m3-surface m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-m3-tertiary text-m3-surface m3-state-layer transition-m3 cursor-pointer active:scale-95"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reiniciar e instalar</span>
@@ -214,7 +214,7 @@ export const UpdateNotification = () => {
               <button
                 type="button"
                 onClick={handleOpenFallbackRelease}
-                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer m3-shape-morph cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-m3-container-high hover:bg-m3-container-highest border border-m3-outline-variant/45 text-m3-on-surface m3-state-layer transition-m3 cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Abrir página de download</span>

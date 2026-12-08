@@ -175,7 +175,7 @@ export const StreamingPanel = ({
             <button
               type="button"
               onClick={onStopStream}
-              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-danger text-m3-on-danger m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-danger text-m3-on-danger m3-state-layer transition-m3 cursor-pointer active:scale-95"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               <span>Encerrar Transmissão</span>
@@ -185,7 +185,7 @@ export const StreamingPanel = ({
               type="button"
               onClick={onStartStream}
               disabled={!selectedSource || isStarting}
-              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-primary text-m3-on-primary m3-state-layer m3-shape-morph cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+              className="py-2.5 px-5 rounded-full font-semibold text-xs flex items-center gap-2 bg-m3-primary text-m3-on-primary m3-state-layer transition-m3 cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {isStarting ? (
                 <>
@@ -257,7 +257,7 @@ export const StreamingPanel = ({
                     key={source.id}
                     type="button"
                     onClick={() => onSelectSource(source.id)}
-                    className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left m3-shape-morph cursor-pointer active:scale-95 border ${
+                    className={`shrink-0 w-36 rounded-2xl overflow-hidden text-left transition-m3 cursor-pointer active:scale-95 border ${
                       isActive
                         ? 'bg-m3-surface border-m3-primary opacity-100'
                         : 'bg-m3-surface border-m3-outline-variant/45 opacity-85 hover:opacity-100 hover:bg-m3-container-high'
@@ -377,7 +377,7 @@ export const LiveMetricsSummary = ({
         <button
           type="button"
           onClick={onOpenAudienceModal}
-          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98]"
+          className="rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 m3-state-layer transition-m3 cursor-pointer active:scale-[0.98]"
         >
           <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
             <Trophy className="w-4 h-4" />
@@ -400,7 +400,7 @@ export const LiveMetricsSummary = ({
               ? 'Sala trancada: clique para permitir novas entradas'
               : 'Trancar sala para bloquear novas entradas'
           }
-          className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98] ${
+          className={`rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left border m3-state-layer transition-m3 cursor-pointer active:scale-[0.98] ${
             isRoomLocked
               ? 'bg-m3-error-container border-transparent text-m3-on-error-container'
               : 'bg-m3-container hover:bg-m3-container-high border-m3-outline-variant/40 text-m3-on-surface'
@@ -453,7 +453,7 @@ const MetricCard = ({
   <button
     type="button"
     onClick={onClick}
-    className="bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 rounded-2xl p-3 flex flex-col gap-1 text-left m3-state-layer m3-shape-morph cursor-pointer active:scale-[0.98]"
+    className="bg-m3-container hover:bg-m3-container-high border border-m3-outline-variant/40 rounded-2xl p-3 flex flex-col gap-1 text-left m3-state-layer transition-m3 cursor-pointer active:scale-[0.98]"
   >
     <div className="flex items-center gap-1.5 text-[11px] font-medium text-m3-on-surface-variant">
       <span style={{ color }}>{icon}</span>
@@ -551,7 +551,7 @@ const ViewerRow = memo(
                   {viewer.name}
                 </span>
                 {viewer.handRaisedAt != null && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-m3-warning-container text-m3-on-warning-container">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-m3-secondary-container text-m3-on-secondary-container">
                     <Hand className="w-3 h-3" />
                     Mão levantada
                   </span>
@@ -575,7 +575,7 @@ const ViewerRow = memo(
               onClick={() => onKickViewer(viewer.enrollment)}
               title={`Remover ${viewer.name} da sala`}
               aria-label={`Remover ${viewer.name}`}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-m3-error-container text-m3-on-error-container m3-state-layer m3-shape-morph cursor-pointer active:scale-95"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-m3-error-container text-m3-on-error-container m3-state-layer transition-m3 cursor-pointer active:scale-95"
             >
               <UserX className="w-3 h-3" />
               <span>Remover</span>
@@ -598,7 +598,7 @@ const ViewerRow = memo(
           </div>
           <div className="h-1.5 w-full rounded-full overflow-hidden bg-m3-container-highest">
             <div
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
               style={{
                 width: `${watchPct}%`,
                 background: barColor,
@@ -734,7 +734,7 @@ export const AudienceModal = memo(
         role="dialog"
         aria-modal="true"
         aria-label="Ranking e Métricas da Audiência"
-        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 animate-fade-in"
       >
         <div className="bg-m3-surface w-full max-w-4xl max-h-[85vh] rounded-3xl overflow-hidden border border-m3-outline-variant/50 shadow-2xl flex flex-col animate-scale-in">
           {/* Cabeçalho */}
@@ -757,7 +757,7 @@ export const AudienceModal = memo(
               <button
                 type="button"
                 onClick={() => onSetRoomLocked(!roomLocked)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold m3-state-layer m3-shape-morph cursor-pointer active:scale-95 border ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold m3-state-layer transition-m3 cursor-pointer active:scale-95 border ${
                   roomLocked
                     ? 'bg-m3-error-container border-transparent text-m3-on-error-container'
                     : 'bg-m3-container-high hover:bg-m3-container-highest border-m3-outline-variant/45 text-m3-on-surface'
@@ -829,7 +829,7 @@ export const AudienceModal = memo(
                 <button
                   type="button"
                   onClick={() => setSortMode('ranking')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold m3-shape-morph cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'ranking'
                       ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                       : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -840,7 +840,7 @@ export const AudienceModal = memo(
                 <button
                   type="button"
                   onClick={() => setSortMode('away-first')}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold m3-shape-morph cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-m3 cursor-pointer ${
                     sortMode === 'away-first'
                       ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                       : 'text-m3-on-surface-variant hover:text-m3-on-surface'
