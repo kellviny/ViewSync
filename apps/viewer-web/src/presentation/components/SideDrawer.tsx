@@ -15,6 +15,7 @@ interface SideDrawerProps {
   isOpen: boolean
   activeResource: DrawerResource
   onClose: () => void
+  mode?: 'docked' | 'overlay' | 'fullscreen-overlay'
   viewerName?: string
   currentUserIds?: string[]
   // Chat
@@ -33,6 +34,8 @@ interface SideDrawerProps {
   maxUploadSizeMb?: number
   viewerEnrollment?: string
   onUploadStudentFile?: (file: File) => Promise<StudentUploadResult>
+  downloadedFileIds?: string[]
+  onMarkFileDownloaded?: (fileId: string) => void
   // Caderno
   savedPins?: ChatMessage[]
   onClearPins?: () => void
@@ -42,6 +45,7 @@ export const SideDrawer = ({
   isOpen,
   activeResource,
   onClose,
+  mode = 'docked',
   viewerName,
   currentUserIds = [],
   messages = [],
@@ -58,6 +62,8 @@ export const SideDrawer = ({
   maxUploadSizeMb = 10,
   viewerEnrollment,
   onUploadStudentFile,
+  downloadedFileIds = [],
+  onMarkFileDownloaded,
   savedPins,
   onClearPins,
 }: SideDrawerProps) => {
@@ -102,82 +108,104 @@ export const SideDrawer = ({
   }
 
   const currentHeader = headerConfig[activeResource]
+  const isOverlayMode = mode !== 'docked'
 
   return (
-    <aside
-      className="fixed inset-x-0 bottom-0 top-12 sm:top-4 sm:bottom-4 sm:left-auto sm:right-4 w-full sm:w-96 bg-[#202124] rounded-t-3xl sm:rounded-3xl border-t sm:border border-white/10 shadow-2xl flex flex-col z-50 overflow-hidden animate-slide-in-right select-none max-h-[calc(100dvh-3rem)] sm:max-h-none"
-      aria-label={currentHeader.title}
-      onClick={(e) => e.stopPropagation()}
-      onTouchEnd={(e) => e.stopPropagation()}
-    >
-      {/* Puxador visual para mobile (bottom sheet) */}
-      <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
+    <>
+      {/* Scrim clicável: sempre ativo em modo overlay/fullscreen, e em <= 860px no modo docked */}
+      <div
+        aria-hidden="true"
+        onClick={(e) => {
+          e.stopPropagation()
+          onClose()
+        }}
+        className={`vs-side-drawer-backdrop ${
+          isOverlayMode ? 'block' : 'min-[861px]:hidden'
+        }`}
+      />
 
-      {/* Cabeçalho dedicado ao recurso ativo (sem abas duplicadas) */}
-      <div className="flex items-center justify-between px-4 py-3.5 border-b border-white/10 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#004a77] flex items-center justify-center text-[#c2e7ff] shrink-0">
-            {currentHeader.icon}
+      <aside
+        className={`vs-side-drawer ${isOverlayMode ? 'is-overlay-sheet' : ''} select-none animate-fade-in`}
+        aria-label={currentHeader.title}
+        onClick={(e) => e.stopPropagation()}
+        onTouchEnd={(e) => e.stopPropagation()}
+      >
+        {/* Puxador visual para mobile (bottom sheet) */}
+        <div className="w-9 h-1 bg-m3-outline-variant rounded-full mx-auto mt-2.5 hidden max-[600px]:block shrink-0" />
+
+        {/* Cabeçalho M3 Title Large */}
+        <div className="flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-m3-outline-variant/40 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-m3-secondary-container flex items-center justify-center text-m3-on-secondary-container shrink-0">
+              {currentHeader.icon}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[22px] leading-7 font-normal text-m3-on-surface tracking-tight truncate">
+                {currentHeader.title}
+              </h3>
+              <p className="text-xs text-m3-on-surface-variant truncate">
+                {currentHeader.subtitle}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-[#e3e3e3] tracking-wide truncate">
-              {currentHeader.title}
-            </h3>
-            <p className="text-[11px] text-[#9aa0a6] truncate">
-              {currentHeader.subtitle}
-            </p>
-          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            title="Fechar painel"
+            aria-label="Fechar painel"
+            className="w-9 h-9 rounded-full m3-state-layer text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-container flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          title="Fechar painel"
-          aria-label="Fechar painel"
-          className="w-8 h-8 rounded-full bg-[#28292c] hover:bg-[#35373b] text-[#9aa0a6] hover:text-[#e3e3e3] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+        {/* Conteúdo dedicado da visualização ativa */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {activeResource === 'chat' && (
+            <ChatTab
+              messages={messages}
+              pinnedMessage={pinnedMessage}
+              currentUserRole="student"
+              currentUserIds={currentUserIds}
+              currentUserName={viewerName}
+              chatMode={chatMode}
+              chatPaused={chatPaused}
+              onSendMessage={(text, recipient) => onSendMessage?.(text, recipient)}
+              isHandRaised={isHandRaised}
+              onToggleHand={onToggleHand}
+              files={files}
+              filesEnabled={filesEnabled}
+              serverOrigin={serverOrigin}
+              downloadedFileIds={downloadedFileIds}
+              onMarkFileDownloaded={onMarkFileDownloaded}
+            />
+          )}
 
-      {/* Conteúdo dedicado da visualização ativa */}
-      <div className="flex-1 overflow-hidden">
-        {activeResource === 'chat' && (
-          <ChatTab
-            messages={messages}
-            pinnedMessage={pinnedMessage}
-            currentUserRole="student"
-            currentUserIds={currentUserIds}
-            currentUserName={viewerName}
-            chatMode={chatMode}
-            chatPaused={chatPaused}
-            onSendMessage={(text, recipient) => onSendMessage?.(text, recipient)}
-            isHandRaised={isHandRaised}
-            onToggleHand={onToggleHand}
-          />
-        )}
+          {activeResource === 'files' && (
+            <FilesTab
+              files={files}
+              filesEnabled={filesEnabled}
+              serverOrigin={serverOrigin}
+              studentUploadsEnabled={studentUploadsEnabled}
+              maxUploadSizeMb={maxUploadSizeMb}
+              viewerName={viewerName}
+              viewerEnrollment={viewerEnrollment}
+              onUploadStudentFile={onUploadStudentFile}
+              downloadedFileIds={downloadedFileIds}
+              onMarkFileDownloaded={onMarkFileDownloaded}
+            />
+          )}
 
-        {activeResource === 'files' && (
-          <FilesTab
-            files={files}
-            filesEnabled={filesEnabled}
-            serverOrigin={serverOrigin}
-            studentUploadsEnabled={studentUploadsEnabled}
-            maxUploadSizeMb={maxUploadSizeMb}
-            viewerName={viewerName}
-            viewerEnrollment={viewerEnrollment}
-            onUploadStudentFile={onUploadStudentFile}
-          />
-        )}
-
-        {activeResource === 'notes' && (
-          <NotesTab
-            savedPins={savedPins}
-            viewerName={viewerName}
-            onClearPins={onClearPins}
-          />
-        )}
-      </div>
-    </aside>
+          {activeResource === 'notes' && (
+            <NotesTab
+              savedPins={savedPins}
+              viewerName={viewerName}
+              onClearPins={onClearPins}
+            />
+          )}
+        </div>
+      </aside>
+    </>
   )
 }

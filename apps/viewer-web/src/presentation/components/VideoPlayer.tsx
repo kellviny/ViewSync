@@ -9,6 +9,7 @@ interface VideoPlayerProps {
   containerRef: React.RefObject<HTMLDivElement | null>
   isConnected: boolean
   isStreamActive?: boolean
+  viewerCount?: number
   isFullScreen: boolean
   needsForcePlay: boolean
   keepControlsVisible?: boolean
@@ -26,6 +27,7 @@ export const VideoPlayer = ({
   containerRef,
   isConnected,
   isStreamActive = true,
+  viewerCount = 0,
   isFullScreen,
   needsForcePlay,
   keepControlsVisible = false,
@@ -259,8 +261,7 @@ export const VideoPlayer = ({
   }, [handleActivity, onToggleFullScreen])
 
   /**
-   * Auto-hide dos controles, doca e cursor após inatividade do mouse/ponteiro/toque
-   * tanto no modo normal quanto em tela cheia
+   * Auto-hide dos controles e cursor após inatividade do mouse/ponteiro/toque
    */
   useEffect(() => {
     if (keepControlsVisible || needsForcePlay) {
@@ -298,8 +299,10 @@ export const VideoPlayer = ({
       onPointerMove={handleActivity}
       onTouchStart={handleActivity}
       onClick={handleActivity}
-      className={`relative flex-1 w-full h-full bg-vs-surface-stage overflow-hidden flex items-center justify-center select-none ${
-        isFullScreen ? 'rounded-none' : 'rounded-2xl ring-1 ring-white/10'
+      className={`relative flex-1 w-full h-full overflow-hidden flex items-center justify-center select-none ${
+        isFullScreen
+          ? 'bg-black rounded-none'
+          : 'bg-m3-stage rounded-2xl sm:rounded-[28px]'
       } ${!controlsVisible ? 'cursor-none' : ''}`}
     >
       {/* Área do Vídeo WebRTC (duplo clique desktop / duplo toque mobile) */}
@@ -318,18 +321,16 @@ export const VideoPlayer = ({
           onPlaying={() => setIsBuffering(false)}
           onCanPlay={() => setIsBuffering(false)}
           onLoadedData={() => setIsBuffering(false)}
-          className={`w-full h-full object-contain pointer-events-none ${
-            isFullScreen ? 'rounded-none' : 'rounded-2xl'
-          }`}
+          className="w-full h-full object-contain pointer-events-none"
         />
       </div>
 
       {/* Reconexão / Sincronização discreta no topo sem piscar tela preta */}
       {(!isConnected || isBuffering) && !needsForcePlay && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fade-in">
-          <div className="bg-[#202124] px-4 py-2 rounded-full border border-white/10 shadow-md flex items-center gap-2.5">
-            <Loader2 className="w-4 h-4 text-[#a8c7fa] animate-spin shrink-0" />
-            <span className="text-xs font-medium text-[#e3e3e3] tracking-wide">
+          <div className="bg-m3-container px-4 py-2 rounded-full border border-m3-outline-variant/50 shadow-md flex items-center gap-2.5">
+            <Loader2 className="w-4 h-4 text-m3-primary animate-spin shrink-0" />
+            <span className="text-xs font-medium text-m3-on-surface tracking-wide">
               {!isConnected ? 'Reconectando à sala...' : 'Sincronizando transmissão...'}
             </span>
           </div>
@@ -349,52 +350,37 @@ export const VideoPlayer = ({
               onForcePlay()
             }}
             aria-label="Iniciar reprodução da transmissão"
-            className="w-20 h-20 rounded-full bg-[#a8c7fa] text-[#062e6f] flex items-center justify-center shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+            className="w-20 h-20 rounded-full bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
           >
             <Play className="w-8 h-8 fill-current ml-1" />
           </button>
-          <span className="px-4 py-1.5 rounded-full bg-[#202124] border border-white/10 text-xs font-medium text-[#e3e3e3]">
+          <span className="px-4 py-1.5 rounded-full bg-m3-container border border-m3-outline-variant/50 text-xs font-medium text-m3-on-surface">
             Toque para iniciar a transmissão
           </span>
         </div>
       )}
 
-      {/* Botão de Tela Cheia (topo direito no mobile longe da doca; canto inferior direito no desktop) */}
-      <div
-        aria-hidden={!controlsVisible}
-        className={`absolute top-3 right-3 sm:top-auto sm:bottom-5 sm:right-5 z-40 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none [&_*]:!pointer-events-none'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onToggleFullScreen()
-          }}
-          onTouchEnd={(e) => e.stopPropagation()}
-          title={isFullScreen ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'}
-          aria-label={isFullScreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1e1f22] hover:bg-[#28292c] border border-white/10 flex items-center justify-center text-[#e3e3e3] hover:text-white transition-colors shadow-md pointer-events-auto cursor-pointer"
+      {/* Overlay estilo YouTube (Windowed vs Fullscreen) */}
+      {!isFullScreen ? (
+        <div
+          aria-hidden={!controlsVisible}
+          className={`absolute inset-x-0 bottom-0 h-16 pointer-events-none flex items-end justify-end px-3 pb-3 bg-none [@media(hover:hover)]:bg-gradient-to-t [@media(hover:hover)]:from-black/50 [@media(hover:hover)]:to-transparent z-30 transition-opacity duration-300 ${
+            controlsVisible ? 'opacity-100' : 'opacity-0 [&_*]:!pointer-events-none'
+          }`}
         >
-          {isFullScreen ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleFullScreen()
+            }}
+            onTouchEnd={(e) => e.stopPropagation()}
+            title="Tela cheia (F)"
+            aria-label="Tela cheia"
+            className="w-10 h-10 rounded-full bg-transparent text-white hover:bg-white/15 flex items-center justify-center transition-colors pointer-events-auto cursor-pointer"
+          >
             <svg
-              className="w-4 h-4 sm:w-5 sm:h-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 10h4V6" />
-              <path d="M20 10h-4V6" />
-              <path d="M4 14h4v4" />
-              <path d="M20 14h-4v4" />
-            </svg>
-          ) : (
-            <svg
-              className="w-4 h-4 sm:w-5 sm:h-5"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -407,21 +393,66 @@ export const VideoPlayer = ({
               <path d="M7 20H4v-3" />
               <path d="M17 20h3v-3" />
             </svg>
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      ) : (
+        <div
+          aria-hidden={!controlsVisible}
+          className={`absolute inset-x-0 bottom-0 pt-10 pb-[max(14px,env(safe-area-inset-bottom))] px-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-center justify-between gap-3 z-30 transition-opacity duration-300 ${
+            controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none [&_*]:!pointer-events-none'
+          }`}
+        >
+          {/* Esquerda: Indicador ao vivo + participantes sobre gradiente */}
+          <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-white/90 min-w-0 flex-1">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isStreamActive ? 'bg-[#6DD58C]' : 'bg-white/40'
+              }`}
+            />
+            <span className="truncate">
+              {isStreamActive ? 'Ao vivo' : 'Offline'} • {viewerCount}{' '}
+              {viewerCount === 1 ? 'participante' : 'participantes'}
+            </span>
+          </div>
 
-      {/* Camada de controles flutuantes (ActionDock) */}
-      <div
-        aria-hidden={!controlsVisible}
-        className={`absolute inset-0 w-full h-full pointer-events-none z-30 transition-opacity duration-300 ${
-          controlsVisible ? 'opacity-100' : 'opacity-0 [&_*]:!pointer-events-none'
-        }`}
-      >
-        {children}
-      </div>
+          {/* Centro: Cápsula ActionDock compacta */}
+          <div className="flex items-center justify-center mx-auto sm:mx-0">
+            {children}
+          </div>
 
-      {/* Gaveta Lateral (fora da camada de auto-hide, dentro do container fullscreen) */}
+          {/* Direita: Botão Sair da Tela Cheia estilo YouTube */}
+          <div className="flex items-center justify-end sm:flex-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleFullScreen()
+              }}
+              onTouchEnd={(e) => e.stopPropagation()}
+              title="Sair da tela cheia (F)"
+              aria-label="Sair da tela cheia"
+              className="w-10 h-10 rounded-full bg-transparent text-white hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <svg
+                className="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 10h4V6" />
+                <path d="M20 10h-4V6" />
+                <path d="M4 14h4v4" />
+                <path d="M20 14h-4v4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Gaveta Lateral em Fullscreen (fora da camada de auto-hide) */}
       {drawer}
     </div>
   )

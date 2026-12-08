@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -46,6 +46,8 @@ interface FilesTabProps {
   viewerName?: string
   viewerEnrollment?: string
   onUploadStudentFile?: (file: File) => Promise<StudentUploadResult>
+  downloadedFileIds?: string[]
+  onMarkFileDownloaded?: (fileId: string) => void
 }
 
 const getFileExtension = (fileName: string): string => {
@@ -71,15 +73,15 @@ const formatFileSize = (bytes: number): string => {
 const getFileIcon = (fileName: string) => {
   const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
-    return <FileArchive className="w-5 h-5 text-[#fdd663]" />
+    return <FileArchive className="w-5 h-5 text-m3-on-warning-container" />
   }
   if (['js', 'ts', 'jsx', 'tsx', 'rs', 'py', 'c', 'cpp', 'html', 'css', 'json'].includes(ext)) {
-    return <FileCode className="w-5 h-5 text-[#a8c7fa]" />
+    return <FileCode className="w-5 h-5 text-m3-primary" />
   }
   if (['pdf', 'doc', 'docx', 'txt', 'md', 'ppt', 'pptx'].includes(ext)) {
-    return <FileText className="w-5 h-5 text-[#81c995]" />
+    return <FileText className="w-5 h-5 text-m3-tertiary" />
   }
-  return <File className="w-5 h-5 text-[#9aa0a6]" />
+  return <File className="w-5 h-5 text-m3-on-surface-variant" />
 }
 
 export const FilesTab = ({
@@ -91,11 +93,14 @@ export const FilesTab = ({
   viewerName = '',
   viewerEnrollment = '',
   onUploadStudentFile,
+  downloadedFileIds = [],
+  onMarkFileDownloaded,
 }: FilesTabProps) => {
   const resolvedOrigin = (serverOrigin ?? getServerOrigin()).replace(/\/$/, '')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadFeedback, setUploadFeedback] = useState<UploadFeedback | null>(null)
+  const downloadedSet = useMemo(() => new Set(downloadedFileIds), [downloadedFileIds])
 
   const submitUpload = async (file: File): Promise<StudentUploadResult> => {
     if (onUploadStudentFile) {
@@ -168,17 +173,17 @@ export const FilesTab = ({
         {studentUploadsEnabled && (
           <section
             aria-label="Enviar Arquivo ao Anfitrião"
-            className="p-3.5 rounded-2xl bg-[#28292c] border border-white/10 space-y-3 animate-fade-in"
+            className="p-3.5 rounded-2xl bg-m3-container border border-m3-outline-variant/40 space-y-3 animate-fade-in"
           >
             <div className="flex items-start gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#004a77] flex items-center justify-center text-[#c2e7ff] shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-m3-secondary-container flex items-center justify-center text-m3-on-secondary-container shrink-0">
                 <FolderUp className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-xs font-bold text-[#e3e3e3] tracking-wide">
+                <h4 className="text-xs font-bold text-m3-on-surface tracking-wide">
                   Enviar Arquivo ao Anfitrião
                 </h4>
-                <p className="text-[11px] text-[#9aa0a6] mt-0.5">
+                <p className="text-[11px] text-m3-on-surface-variant mt-0.5">
                   Máx. {maxUploadSizeMb} MB • Executáveis bloqueados
                 </p>
               </div>
@@ -197,7 +202,7 @@ export const FilesTab = ({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="w-full py-2.5 px-4 rounded-full bg-[#a8c7fa] text-[#062e6f] text-xs font-semibold flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-2.5 px-4 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isUploading ? (
                 <>
@@ -217,8 +222,8 @@ export const FilesTab = ({
                 role={uploadFeedback.type === 'error' ? 'alert' : 'status'}
                 className={`p-2.5 rounded-xl text-[11px] flex items-start gap-2 animate-fade-in ${
                   uploadFeedback.type === 'success'
-                    ? 'bg-[#1b3a24] text-[#81c995]'
-                    : 'bg-[#3c1e1e] text-[#f2b8b5]'
+                    ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                    : 'bg-m3-error-container text-m3-on-error-container'
                 }`}
               >
                 {uploadFeedback.type === 'success' ? (
@@ -233,7 +238,7 @@ export const FilesTab = ({
                   type="button"
                   onClick={() => setUploadFeedback(null)}
                   aria-label="Fechar aviso"
-                  className="p-0.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                  className="p-0.5 rounded-full m3-state-layer transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -246,11 +251,11 @@ export const FilesTab = ({
         <div className={studentUploadsEnabled ? 'space-y-2.5' : 'h-full space-y-2.5'}>
           {studentUploadsEnabled && (
             <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9aa0a6]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-m3-on-surface-variant">
                 Materiais da Sessão
               </span>
               {filesEnabled && files.length > 0 && (
-                <span className="text-[11px] text-[#9aa0a6] tabular-nums">
+                <span className="text-[11px] text-m3-on-surface-variant tabular-nums">
                   {files.length}
                 </span>
               )}
@@ -259,28 +264,28 @@ export const FilesTab = ({
 
           {!filesEnabled ? (
             studentUploadsEnabled ? (
-              <div className="p-4 rounded-2xl bg-[#28292c] border border-white/10 flex items-center gap-3 text-[#9aa0a6]">
-                <div className="w-9 h-9 rounded-xl bg-[#1e1f22] border border-white/10 flex items-center justify-center shrink-0">
-                  <FolderLock className="w-4 h-4 text-[#9aa0a6]" />
+              <div className="p-4 rounded-2xl bg-m3-container border border-m3-outline-variant/40 flex items-center gap-3 text-m3-on-surface-variant">
+                <div className="w-9 h-9 rounded-xl bg-m3-container-high flex items-center justify-center shrink-0">
+                  <FolderLock className="w-4 h-4 text-m3-on-surface-variant" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#e3e3e3]">
+                  <p className="text-xs font-semibold text-m3-on-surface">
                     Materiais para download desativados
                   </p>
-                  <p className="text-[11px] text-[#9aa0a6] mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-m3-on-surface-variant mt-0.5 leading-relaxed">
                     O envio de arquivos acima continua liberado.
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[#9aa0a6]">
-                <div className="w-14 h-14 rounded-3xl bg-[#28292c] border border-white/10 flex items-center justify-center mb-3">
-                  <FolderLock className="w-7 h-7 text-[#9aa0a6]" />
+              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-m3-on-surface-variant">
+                <div className="w-14 h-14 rounded-3xl bg-m3-container border border-m3-outline-variant/40 flex items-center justify-center mb-3">
+                  <FolderLock className="w-7 h-7 text-m3-on-surface-variant" />
                 </div>
-                <p className="text-sm font-semibold text-[#e3e3e3]">
+                <p className="text-sm font-semibold text-m3-on-surface">
                   Compartilhamento desativado
                 </p>
-                <p className="text-xs text-[#9aa0a6] mt-1 max-w-[250px] leading-relaxed">
+                <p className="text-xs text-m3-on-surface-variant mt-1 max-w-[250px] leading-relaxed">
                   O anfitrião desativou o compartilhamento de materiais para a sala no momento.
                 </p>
               </div>
@@ -289,59 +294,71 @@ export const FilesTab = ({
             <div
               className={`${
                 studentUploadsEnabled ? 'py-8 px-4' : 'h-full p-6'
-              } flex flex-col items-center justify-center text-center text-[#9aa0a6]`}
+              } flex flex-col items-center justify-center text-center text-m3-on-surface-variant`}
             >
-              <div className="w-14 h-14 rounded-3xl bg-[#28292c] border border-white/10 flex items-center justify-center mb-3">
-                <HardDriveDownload className="w-7 h-7 text-[#9aa0a6]" />
+              <div className="w-14 h-14 rounded-3xl bg-m3-container border border-m3-outline-variant/40 flex items-center justify-center mb-3">
+                <HardDriveDownload className="w-7 h-7 text-m3-on-surface-variant" />
               </div>
-              <p className="text-sm font-semibold text-[#e3e3e3]">
+              <p className="text-sm font-semibold text-m3-on-surface">
                 Nenhum arquivo compartilhado
               </p>
-              <p className="text-xs text-[#9aa0a6] mt-1 max-w-[250px] leading-relaxed">
+              <p className="text-xs text-m3-on-surface-variant mt-1 max-w-[250px] leading-relaxed">
                 Os arquivos enviados pelo anfitrião ficam disponíveis aqui para download direto pela rede local.
               </p>
             </div>
           ) : (
-            files.map((file) => (
-              <div
-                key={file.id}
-                className="p-3 rounded-2xl bg-[#28292c] border border-white/10 hover:border-white/20 flex items-center justify-between gap-3 transition-colors group animate-fade-in"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#1e1f22] flex items-center justify-center shrink-0">
-                    {getFileIcon(file.name)}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-semibold text-[#e3e3e3] truncate group-hover:text-[#a8c7fa] transition-colors">
-                      {file.name}
-                    </h4>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#9aa0a6] mt-0.5 tabular-nums">
-                      <span>{formatFileSize(file.size)}</span>
-                      <span>•</span>
-                      <span>Rede Local Direta</span>
+            files.map((file) => {
+              const isNew = !downloadedSet.has(file.id)
+
+              return (
+                <div
+                  key={file.id}
+                  className="p-3 rounded-2xl bg-m3-container border border-m3-outline-variant/40 hover:border-m3-outline flex items-center justify-between gap-3 transition-colors group animate-fade-in"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-m3-container-high flex items-center justify-center shrink-0">
+                      {getFileIcon(file.name)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="text-xs font-semibold text-m3-on-surface truncate group-hover:text-m3-primary transition-colors">
+                          {file.name}
+                        </h4>
+                        {isNew && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[9px] font-semibold shrink-0">
+                            Novo
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-m3-on-surface-variant mt-0.5 tabular-nums">
+                        <span>{formatFileSize(file.size)}</span>
+                        <span>•</span>
+                        <span>Rede Local Direta</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <a
-                  href={`${resolvedOrigin}/api/files/${encodeURIComponent(file.id)}`}
-                  download={file.name}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#004a77] hover:bg-[#a8c7fa] text-[#c2e7ff] hover:text-[#062e6f] text-[11px] font-semibold transition-colors shrink-0"
-                  title={`Baixar ${file.name}`}
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Baixar</span>
-                </a>
-              </div>
-            ))
+                  <a
+                    href={`${resolvedOrigin}/api/files/${encodeURIComponent(file.id)}`}
+                    download={file.name}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onMarkFileDownloaded?.(file.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container m3-state-layer text-[11px] font-semibold transition-colors shrink-0"
+                    title={`Baixar ${file.name}`}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Baixar</span>
+                  </a>
+                </div>
+              )
+            })
           )}
         </div>
       </div>
 
       {/* Rodapé Informativo */}
-      <div className="px-4 py-3 border-t border-white/10 text-center text-[11px] text-white/35 shrink-0">
+      <div className="px-4 py-3 border-t border-m3-outline-variant/40 text-center text-[11px] text-m3-on-surface-variant shrink-0">
         Transferência direta na rede local sem internet
       </div>
     </div>

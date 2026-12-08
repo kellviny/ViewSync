@@ -146,12 +146,12 @@ export const NotesTab = ({
   return (
     <div className="flex flex-col h-full overflow-hidden select-none">
       {/* Avisos Fixados Salvos Automaticamente da Sessão */}
-      <div className="px-3.5 pt-3 pb-2.5 border-b border-white/10 shrink-0 space-y-2">
+      <div className="px-4 pt-3 pb-3 border-b border-m3-outline-variant/40 shrink-0 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#a8c7fa]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-primary">
             <Pin className="w-3.5 h-3.5" />
             <span>Avisos Fixados da Sessão</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-[#004a77] text-[#c2e7ff] text-[10px] tabular-nums">
+            <span className="px-1.5 py-0.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[10px] tabular-nums">
               {effectivePins.length}
             </span>
           </div>
@@ -161,7 +161,7 @@ export const NotesTab = ({
               type="button"
               onClick={handleClearPins}
               title="Limpar avisos salvos"
-              className="inline-flex items-center gap-1 text-[10px] text-[#9aa0a6] hover:text-[#f2b8b5] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[10px] text-m3-on-surface-variant hover:text-m3-error transition-colors cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
               <span>Limpar</span>
@@ -170,7 +170,7 @@ export const NotesTab = ({
         </div>
 
         {effectivePins.length === 0 ? (
-          <p className="text-[11px] text-[#9aa0a6] leading-relaxed">
+          <p className="text-[11px] text-m3-on-surface-variant leading-relaxed">
             Mensagens fixadas pelo anfitrião aparecerão e ficarão salvas aqui automaticamente, mesmo após o término da sessão.
           </p>
         ) : (
@@ -178,15 +178,15 @@ export const NotesTab = ({
             {effectivePins.map((pin) => (
               <div
                 key={pin.id}
-                className="p-2 rounded-xl bg-[#28292c] border border-white/10 text-xs"
+                className="p-2.5 rounded-xl bg-m3-container border border-m3-outline-variant/40 text-xs"
               >
-                <div className="flex items-center justify-between gap-2 text-[10px] text-[#a8c7fa] font-semibold mb-0.5">
+                <div className="flex items-center justify-between gap-2 text-[10px] text-m3-primary font-semibold mb-0.5">
                   <span className="truncate">{pin.senderName}</span>
-                  <span className="text-[#9aa0a6] tabular-nums shrink-0">
+                  <span className="text-m3-on-surface-variant tabular-nums shrink-0">
                     {formatPinTime(pin.timestamp)}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#e3e3e3] break-words selectable leading-snug">
+                <p className="text-[11px] text-m3-on-surface break-words selectable leading-snug">
                   {pin.text}
                 </p>
               </div>
@@ -196,10 +196,10 @@ export const NotesTab = ({
       </div>
 
       {/* Área de Anotações Auto-Salva */}
-      <div className="flex-1 flex flex-col p-3.5 gap-2 min-h-0">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#9aa0a6]">
-          <span className="font-medium text-[#e3e3e3]">Minhas Anotações</span>
-          <span className="inline-flex items-center gap-1 text-[10px] text-[#81c995]">
+      <div className="flex-1 flex flex-col p-4 gap-2 min-h-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-m3-on-surface-variant">
+          <span className="font-medium text-m3-on-surface">Minhas Anotações</span>
+          <span className="inline-flex items-center gap-1 text-[10px] text-m3-tertiary">
             <Check className="w-3 h-3" />
             <span>
               {lastSavedAt ? `Salvo às ${lastSavedAt}` : 'Auto-save no navegador'}
@@ -211,18 +211,18 @@ export const NotesTab = ({
           value={notes}
           onChange={(e) => handleNotesChange(e.target.value)}
           placeholder="Escreva aqui seus resumos, dúvidas e pontos importantes da sessão... Tudo fica salvo localmente neste navegador."
-          className="flex-1 w-full resize-none rounded-2xl bg-[#28292c] border border-white/10 p-3 text-xs text-[#e3e3e3] placeholder-[#9aa0a6] focus:border-[#a8c7fa] focus:bg-[#303134] transition-colors leading-relaxed selectable"
+          className="flex-1 w-full resize-none rounded-2xl bg-m3-container border border-m3-outline-variant p-3 text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant focus:border-m3-primary transition-colors outline-none leading-relaxed selectable"
         />
       </div>
 
       {/* Rodapé com Exportação .MD e .TXT */}
-      <div className="p-3.5 border-t border-white/10 bg-[#1e1f22] shrink-0 space-y-2">
+      <div className="p-4 border-t border-m3-outline-variant/40 bg-m3-surface shrink-0 space-y-2">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => triggerExport('md')}
             disabled={!hasContentToExport}
-            className="py-2 px-3 rounded-full bg-[#a8c7fa] text-[#062e6f] text-xs font-semibold flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className="py-2 px-3 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportar .MD</span>
@@ -232,14 +232,14 @@ export const NotesTab = ({
             type="button"
             onClick={() => triggerExport('txt')}
             disabled={!hasContentToExport}
-            className="py-2 px-3 rounded-full bg-[#28292c] hover:bg-[#35373b] border border-white/10 text-[#e3e3e3] text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+            className="py-2 px-3 rounded-full bg-m3-container-high border border-m3-outline-variant/50 text-m3-on-surface m3-state-layer text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-transform disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Exportar .TXT</span>
           </button>
         </div>
 
-        <p className="text-center text-[10px] text-[#9aa0a6]">
+        <p className="text-center text-[10px] text-m3-on-surface-variant">
           Disponível mesmo após encerrar a transmissão
         </p>
       </div>

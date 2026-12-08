@@ -1,0 +1,16 @@
+{
+  "name": "ViewSync",
+  "short_name": "ViewSync",
+  "description": "Sistema de transmissão de tela em rede local",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1B1B1B",
+  "theme_color": "#1B1B1B",
+  "icons": [
+    {
+      "src": "/logo.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}
