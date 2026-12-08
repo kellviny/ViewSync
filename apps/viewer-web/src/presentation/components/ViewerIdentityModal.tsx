@@ -58,7 +58,7 @@ const OutlinedField = ({
         />
         <label
           htmlFor={id}
-          className={`pointer-events-none absolute left-3 px-1.5 bg-m3-surface transition-all duration-150 ${
+          className={`pointer-events-none absolute left-3 px-1.5 bg-m3-surface transition-[top,font-size,color] duration-150 ${
             hasValue
               ? 'top-0 -translate-y-1/2 text-xs font-medium text-m3-on-surface-variant peer-focus:text-m3-primary'
               : 'top-1/2 -translate-y-1/2 text-[16px] text-m3-on-surface-variant peer-focus:top-0 peer-focus:text-xs peer-focus:font-medium peer-focus:text-m3-primary'
@@ -198,7 +198,7 @@ export const ViewerIdentityModal = ({
           {/* Botão Entrar na Sessão */}
           <button
             type="submit"
-            className="w-full mt-2 h-12 px-6 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
+            className="w-full mt-2 h-12 px-6 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-[transform,filter] duration-150 cursor-pointer"
           >
             <span>Entrar</span>
             <ArrowRight className="w-4 h-4" />

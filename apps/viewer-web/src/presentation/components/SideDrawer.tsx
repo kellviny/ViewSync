@@ -118,7 +118,9 @@ export const SideDrawer = ({
       />
 
       <aside
-        className={`vs-side-drawer ${isOverlayMode ? 'is-overlay-sheet' : ''} select-none animate-fade-in`}
+        className={`vs-side-drawer ${
+          isOverlayMode ? 'is-overlay-sheet animate-slide-in-right' : 'animate-fade-in'
+        } select-none`}
         aria-label={currentHeader.title}
         onClick={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}

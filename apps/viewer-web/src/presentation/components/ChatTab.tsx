@@ -363,8 +363,8 @@ export const ChatTab = ({
               aria-pressed={isHandRaised}
               className={`w-10 h-10 flex items-center justify-center shrink-0 m3-state-layer m3-shape-morph cursor-pointer active:scale-95 ${
                 isHandRaised
-                  ? 'rounded-[13px] bg-m3-warning-container text-m3-on-warning-container font-semibold'
-                  : 'rounded-full bg-m3-container-high text-m3-on-surface'
+                  ? 'rounded-[13px] bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+                  : 'rounded-[20px] bg-m3-container-high text-m3-on-surface'
               }`}
             >
               <Hand className="w-4 h-4" />
@@ -390,7 +390,7 @@ export const ChatTab = ({
               disabled={isInputDisabled || !hasDraftText}
               title="Enviar mensagem"
               aria-label="Enviar mensagem"
-              className={`absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-95 disabled:pointer-events-none ${
+              className={`absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color,transform,opacity] duration-150 cursor-pointer active:scale-95 disabled:pointer-events-none ${
                 hasDraftText && !isInputDisabled
                   ? 'bg-m3-primary text-m3-on-primary m3-state-layer'
                   : 'bg-m3-container-highest text-m3-on-surface-variant/45'
