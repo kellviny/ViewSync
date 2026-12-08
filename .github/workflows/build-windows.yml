@@ -57,7 +57,7 @@ jobs:
           path: |
             apps/desktop-transmissor/release/*.exe
             apps/desktop-transmissor/release/*.blockmap
-            apps/desktop-transmissor/release/*.yml
+            apps/desktop-transmissor/release/latest*.yml
           if-no-files-found: error
           retention-days: 30
 
@@ -68,6 +68,6 @@ jobs:
           files: |
             apps/desktop-transmissor/release/*.exe
             apps/desktop-transmissor/release/*.blockmap
-            apps/desktop-transmissor/release/*.yml
+            apps/desktop-transmissor/release/latest*.yml
           draft: false
           fail_on_unmatched_files: true

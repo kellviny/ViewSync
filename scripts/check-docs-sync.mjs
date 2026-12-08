@@ -81,8 +81,8 @@ checkFile(setupPath, 'SETUP.md', [
 // 3. apps/desktop-transmissor/README.md Checks
 checkFile(desktopReadmePath, 'apps/desktop-transmissor/README.md', [
   {
-    desc: 'Deve apontar para a porta HTTP correta (3001)',
-    test: (c) => c.includes('3001') && !c.includes('porta 3000)'),
+    desc: 'Deve apontar para a porta HTTP correta (3000) com fallback 8080',
+    test: (c) => c.includes('3000') && !c.includes('3001'),
   },
   {
     desc: 'Deve conter comandos de build multi-plataforma unificados',
@@ -93,8 +93,8 @@ checkFile(desktopReadmePath, 'apps/desktop-transmissor/README.md', [
 // 4. apps/viewer-web/README.md Checks
 checkFile(viewerReadmePath, 'apps/viewer-web/README.md', [
   {
-    desc: 'Deve documentar o Viewer Web e a porta 3001',
-    test: (c) => c.includes('Viewer Web') && c.includes('3001'),
+    desc: 'Deve documentar o Viewer Web e a porta 3000',
+    test: (c) => c.includes('Viewer Web') && c.includes('3000') && !c.includes('3001'),
   },
 ])
 
