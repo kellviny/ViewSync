@@ -2,7 +2,7 @@
   "name": "view-sync-desktop",
   "private": true,
   "version": "1.8.0",
-  "description": "ViewSync - Transmissor de Tela",
+  "description": "ViewSync",
   "author": "Kellviny",
   "scripts": {
     "dev": "vite",

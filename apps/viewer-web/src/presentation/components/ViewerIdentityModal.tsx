@@ -131,19 +131,17 @@ export const ViewerIdentityModal = ({
           </h1>
           <p className="text-sm text-m3-on-surface-variant">
             {isInstitutional
-              ? 'Identificação do participante para acessar a sessão'
-              : 'Transmissão de tela em tempo real na rede local'}
+              ? 'Informe matrícula e nome'
+              : 'Entre com seu nome'}
           </p>
         </div>
 
         {/* Formulário */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {isInstitutional && (
-            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-m3-container border border-m3-outline-variant/40 text-xs text-m3-on-surface animate-fade-in">
-              <Info className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
-              <span>
-                O anfitrião exige matrícula institucional e nome completo do participante para acesso à sessão.
-              </span>
+            <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-m3-container border border-m3-outline-variant/40 text-xs text-m3-on-surface animate-fade-in">
+              <Info className="w-4 h-4 text-m3-primary shrink-0" />
+              <span>Matrícula e nome obrigatórios</span>
             </div>
           )}
 
@@ -157,7 +155,7 @@ export const ViewerIdentityModal = ({
                 onChange={onEnrollmentChange}
                 maxLength={15}
                 autoFocus
-                hint="Padrão institucional: Ex. 2024123ABCD1234"
+                hint="Ex: 2024123ABCD1234"
                 inputClassName="font-mono uppercase"
               />
             </div>
@@ -166,7 +164,7 @@ export const ViewerIdentityModal = ({
           {/* Campo Nome */}
           <OutlinedField
             id="viewer-name"
-            label={isInstitutional ? 'Nome Completo do Participante *' : 'Nome do Participante *'}
+            label={isInstitutional ? 'Nome completo *' : 'Seu nome *'}
             value={viewerName}
             onChange={onNameChange}
             maxLength={80}
@@ -202,14 +200,14 @@ export const ViewerIdentityModal = ({
             type="submit"
             className="w-full mt-2 h-12 px-6 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
           >
-            <span>Entrar na Sessão</span>
+            <span>Entrar</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
         {/* Rodapé do card */}
         <div className="mt-6 pt-4 border-t border-m3-outline-variant/40 flex items-center justify-between gap-2 text-xs text-m3-on-surface-variant">
-          <span>Rede Local 100% Offline</span>
+          <span>Rede local</span>
           <div className="flex items-center gap-1.5 truncate">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${

@@ -567,8 +567,8 @@ export default function AdminDashboardPage() {
   const handleDownloadTxtReport = () => {
     if (!report) return
     const text = [
-      'RELATÓRIO DE TRANSMISSÃO - VIEWSYNC',
-      '===================================',
+      'RELATÓRIO DA SESSÃO',
+      '===================',
       `Duração Total: ${formatMs(report.durationMs)}`,
       `Tempo Médio Assistido: ${formatMs(report.averageTimeMs)}`,
       `Taxa de Atenção da Sala: ${reportAttentionRate}%`,
@@ -645,7 +645,7 @@ export default function AdminDashboardPage() {
             <p className="text-sm text-m3-on-surface-variant leading-relaxed">{error}</p>
           </div>
           <p className="text-xs text-m3-on-surface-variant pt-2 border-t border-m3-outline-variant/40">
-            Escaneie novamente o QR Code exibido no aplicativo do anfitrião.
+            Escaneie o QR Code novamente no app do anfitrião.
           </p>
         </div>
       </div>
@@ -658,7 +658,7 @@ export default function AdminDashboardPage() {
         <div className="bg-m3-surface rounded-[28px] border border-m3-outline-variant/40 px-8 py-7 flex flex-col items-center gap-4 shadow-xl animate-fade-in">
           <div className="w-9 h-9 border-[3px] border-m3-primary border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-medium text-m3-on-surface-variant">
-            Conectando ao painel remoto...
+            Conectando...
           </p>
         </div>
       </div>
@@ -674,8 +674,8 @@ export default function AdminDashboardPage() {
       : null
 
   const searchPlaceholder = isInstitutional
-    ? 'Buscar participante por nome ou matrícula...'
-    : 'Buscar participante por nome ou ID...'
+    ? 'Buscar por nome ou matrícula...'
+    : 'Buscar por nome ou ID...'
 
   return (
     <div className="relative min-h-[100dvh] bg-m3-bg text-m3-on-surface">
@@ -702,7 +702,7 @@ export default function AdminDashboardPage() {
                 )}
               </div>
               <p className="text-xs text-m3-on-surface-variant truncate">
-                {report ? 'Sessão encerrada • Relatório final' : 'Monitoramento remoto em tempo real'}
+                {report ? 'Sessão encerrada' : 'Monitoramento ao vivo'}
               </p>
             </div>
           </div>
@@ -776,7 +776,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-m3-on-surface">Relatório Final</h2>
-                    <p className="text-xs text-m3-on-surface-variant">Resumo da sessão transmitida</p>
+                    <p className="text-xs text-m3-on-surface-variant">Resumo da sessão</p>
                   </div>
                 </div>
 
@@ -894,7 +894,7 @@ export default function AdminDashboardPage() {
 
               {rankedReportViewers.length === 0 ? (
                 <div className="py-8 text-center text-sm text-m3-on-surface-variant">
-                  Nenhum participante contabilizado nesta transmissão.
+                  Nenhum participante contabilizado.
                 </div>
               ) : filteredReportViewers.length === 0 ? (
                 <EmptySearchState query={searchQuery} onClear={() => setSearchQuery('')} />
@@ -1068,7 +1068,7 @@ export default function AdminDashboardPage() {
 
               {handsQueue.length === 0 ? (
                 <p className="text-xs text-m3-on-surface-variant px-1 py-2">
-                  Nenhuma mão levantada no momento.
+                  Nenhuma mão levantada.
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -1172,7 +1172,7 @@ export default function AdminDashboardPage() {
               {chatPaused && (
                 <div className="mx-4 mt-3 px-3.5 py-2 rounded-2xl bg-m3-container flex items-center gap-2 text-[11px] font-medium text-m3-on-surface">
                   <MessageSquareOff className="w-3.5 h-3.5 text-m3-on-surface-variant shrink-0" />
-                  <span>Chat desativado para os participantes. Você ainda pode enviar avisos abaixo.</span>
+                  <span>Chat desativado para participantes.</span>
                 </div>
               )}
 
@@ -1206,7 +1206,7 @@ export default function AdminDashboardPage() {
               <div className="p-4 max-h-80 sm:max-h-96 overflow-y-auto space-y-3">
                 {messages.length === 0 ? (
                   <div className="py-8 text-center text-xs text-m3-on-surface-variant">
-                    Nenhuma mensagem enviada nesta sessão ainda.
+                    Sem mensagens ainda.
                   </div>
                 ) : (
                   messages.map((msg) => {
@@ -1342,8 +1342,8 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder={
                       activeRecipientName
-                        ? `Responder em privado para ${activeRecipientName}...`
-                        : 'Escreva um aviso ou resposta para toda a sala...'
+                        ? `Privado para ${activeRecipientName}...`
+                        : 'Escreva para toda a sala...'
                     }
                     maxLength={1000}
                     className="w-full pl-4 pr-11 py-2.5 rounded-full bg-m3-surface border border-m3-outline-variant text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant focus:border-m3-primary transition-colors outline-none"
@@ -1385,8 +1385,8 @@ export default function AdminDashboardPage() {
                     </div>
                     <p className="text-[11px] text-m3-on-surface-variant truncate">
                       {studentUploadsEnabled
-                        ? `Recebimento ativo • Máx. ${maxUploadSizeMb} MB por arquivo`
-                        : 'Recebimento de arquivos desativado'}
+                        ? `Ativo • Máx. ${maxUploadSizeMb} MB`
+                        : 'Desativado'}
                     </p>
                   </div>
                 </div>
@@ -1424,12 +1424,12 @@ export default function AdminDashboardPage() {
               {sortedUploads.length === 0 ? (
                 <div className="py-6 px-4 rounded-2xl bg-m3-container border border-m3-outline-variant/30 text-center space-y-1">
                   <p className="text-xs font-medium text-m3-on-surface">
-                    Nenhuma entrega recebida ainda
+                    Nenhuma entrega ainda
                   </p>
                   <p className="text-[11px] text-m3-on-surface-variant max-w-sm mx-auto leading-relaxed">
                     {studentUploadsEnabled
-                      ? 'Os arquivos enviados pelos participantes pela aba Materiais e Arquivos aparecerão aqui em tempo real.'
-                      : 'Ative a chave acima para liberar o envio de arquivos pelos participantes.'}
+                      ? 'Arquivos enviados pelos participantes aparecem aqui.'
+                      : 'Ative acima para liberar o envio de arquivos.'}
                   </p>
                 </div>
               ) : (
@@ -1472,9 +1472,9 @@ export default function AdminDashboardPage() {
               {viewers.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-center gap-2 text-m3-on-surface-variant">
                   <Users className="w-8 h-8 text-m3-outline" />
-                  <p className="text-sm font-medium text-m3-on-surface">Nenhum participante registrado</p>
+                  <p className="text-sm font-medium text-m3-on-surface">Nenhum participante</p>
                   <p className="text-xs text-m3-on-surface-variant max-w-xs">
-                    Os participantes que entrarem na transmissão aparecerão aqui com status e ranking em tempo real.
+                    Participantes conectados aparecem aqui em tempo real.
                   </p>
                 </div>
               ) : filteredRankedViewers.length === 0 ? (

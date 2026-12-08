@@ -84,25 +84,18 @@ export const SideDrawer = ({
 
   const headerConfig: Record<
     DrawerResource,
-    { title: string; subtitle: string; icon: React.ReactNode }
+    { title: string; icon: React.ReactNode }
   > = {
     chat: {
-      title: 'Chat da Sala',
-      subtitle: viewerName ? `Participando como ${viewerName}` : 'Mensagens em tempo real',
+      title: 'Chat',
       icon: <MessageSquare className="w-4 h-4" />,
     },
     files: {
-      title: 'Materiais e Arquivos',
-      subtitle: !filesEnabled
-        ? studentUploadsEnabled
-          ? 'Envio de arquivos liberado'
-          : 'Compartilhamento desativado'
-        : `${files.length} ${files.length === 1 ? 'arquivo disponível' : 'arquivos disponíveis'}`,
+      title: 'Arquivos',
       icon: <FolderDown className="w-4 h-4" />,
     },
     notes: {
-      title: 'Caderno Local',
-      subtitle: 'Salvo automaticamente no navegador',
+      title: 'Caderno',
       icon: <NotebookPen className="w-4 h-4" />,
     },
   }
@@ -143,9 +136,6 @@ export const SideDrawer = ({
               <h3 className="text-[22px] leading-7 font-normal text-m3-on-surface tracking-tight truncate">
                 {currentHeader.title}
               </h3>
-              <p className="text-xs text-m3-on-surface-variant truncate">
-                {currentHeader.subtitle}
-              </p>
             </div>
           </div>
 

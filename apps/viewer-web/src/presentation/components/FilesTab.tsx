@@ -124,7 +124,7 @@ export const FilesTab = ({
     if (file.size <= 0) {
       setUploadFeedback({
         type: 'error',
-        message: 'O arquivo selecionado está vazio.',
+        message: 'Arquivo vazio.',
       })
       return
     }
@@ -133,7 +133,7 @@ export const FilesTab = ({
     if (file.size > maxBytes) {
       setUploadFeedback({
         type: 'error',
-        message: `Arquivo muito grande (${formatFileSize(file.size)}). O máximo permitido é ${maxUploadSizeMb} MB.`,
+        message: `Arquivo maior que ${maxUploadSizeMb} MB.`,
       })
       return
     }
@@ -142,7 +142,7 @@ export const FilesTab = ({
     if (ext && BLOCKED_EXTENSIONS.has(ext)) {
       setUploadFeedback({
         type: 'error',
-        message: `Extensão ${ext} bloqueada por segurança. Executáveis e scripts não são permitidos.`,
+        message: `Extensão ${ext} bloqueada por segurança.`,
       })
       return
     }
@@ -156,12 +156,12 @@ export const FilesTab = ({
     if (result.ok) {
       setUploadFeedback({
         type: 'success',
-        message: `Arquivo "${file.name}" (${formatFileSize(file.size)}) enviado ao anfitrião.`,
+        message: `"${file.name}" enviado.`,
       })
     } else {
       setUploadFeedback({
         type: 'error',
-        message: result.error || 'Não foi possível concluir o envio do arquivo.',
+        message: result.error || 'Falha ao enviar arquivo.',
       })
     }
   }
@@ -172,7 +172,7 @@ export const FilesTab = ({
         {/* Seção de Entrega de Arquivo pelo Participante */}
         {studentUploadsEnabled && (
           <section
-            aria-label="Enviar Arquivo ao Anfitrião"
+            aria-label="Enviar arquivo"
             className="p-3.5 rounded-2xl bg-m3-container border border-m3-outline-variant/40 space-y-3 animate-fade-in"
           >
             <div className="flex items-start gap-2.5">
@@ -181,10 +181,10 @@ export const FilesTab = ({
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="text-xs font-bold text-m3-on-surface tracking-wide">
-                  Enviar Arquivo ao Anfitrião
+                  Enviar arquivo
                 </h4>
                 <p className="text-[11px] text-m3-on-surface-variant mt-0.5">
-                  Máx. {maxUploadSizeMb} MB • Executáveis bloqueados
+                  Máx. {maxUploadSizeMb} MB
                 </p>
               </div>
             </div>
@@ -270,10 +270,10 @@ export const FilesTab = ({
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-m3-on-surface">
-                    Materiais para download desativados
+                    Arquivos desativados
                   </p>
                   <p className="text-[11px] text-m3-on-surface-variant mt-0.5 leading-relaxed">
-                    O envio de arquivos acima continua liberado.
+                    Envio acima continua liberado
                   </p>
                 </div>
               </div>
@@ -283,10 +283,10 @@ export const FilesTab = ({
                   <FolderLock className="w-7 h-7 text-m3-on-surface-variant" />
                 </div>
                 <p className="text-sm font-semibold text-m3-on-surface">
-                  Compartilhamento desativado
+                  Arquivos desativados
                 </p>
                 <p className="text-xs text-m3-on-surface-variant mt-1 max-w-[250px] leading-relaxed">
-                  O anfitrião desativou o compartilhamento de materiais para a sala no momento.
+                  Compartilhamento pausado pelo anfitrião
                 </p>
               </div>
             )
@@ -300,10 +300,10 @@ export const FilesTab = ({
                 <HardDriveDownload className="w-7 h-7 text-m3-on-surface-variant" />
               </div>
               <p className="text-sm font-semibold text-m3-on-surface">
-                Nenhum arquivo compartilhado
+                Nenhum arquivo ainda
               </p>
               <p className="text-xs text-m3-on-surface-variant mt-1 max-w-[250px] leading-relaxed">
-                Os arquivos enviados pelo anfitrião ficam disponíveis aqui para download direto pela rede local.
+                Os arquivos compartilhados aparecem aqui
               </p>
             </div>
           ) : (
@@ -333,7 +333,7 @@ export const FilesTab = ({
                       <div className="flex items-center gap-1.5 text-[10px] text-m3-on-surface-variant mt-0.5 tabular-nums">
                         <span>{formatFileSize(file.size)}</span>
                         <span>•</span>
-                        <span>Rede Local Direta</span>
+                        <span>Rede local</span>
                       </div>
                     </div>
                   </div>
@@ -355,11 +355,6 @@ export const FilesTab = ({
             })
           )}
         </div>
-      </div>
-
-      {/* Rodapé Informativo */}
-      <div className="px-4 py-3 border-t border-m3-outline-variant/40 text-center text-[11px] text-m3-on-surface-variant shrink-0">
-        Transferência direta na rede local sem internet
       </div>
     </div>
   )

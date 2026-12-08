@@ -13,8 +13,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'ViewSync — Sala de Transmissão',
-  description: 'Sistema de transmissão de tela em rede local',
+  title: 'ViewSync',
+  description: 'Transmissão de tela na rede local',
   icons: { icon: '/logo.ico' },
   manifest: '/manifest.webmanifest',
   appleWebApp: {

@@ -124,7 +124,7 @@ export const UpdateNotification = () => {
 
         <div className="flex-1 min-w-0">
           <h4 className="text-xs font-semibold text-m3-on-surface truncate">
-            {status.state === 'available' && 'Atualização disponível'}
+            {status.state === 'available' && 'Nova versão disponível'}
             {status.state === 'downloading' && 'Baixando atualização...'}
             {status.state === 'downloaded' && 'Pronta para instalar'}
             {status.state === 'error' && 'Falha na atualização'}
@@ -141,7 +141,7 @@ export const UpdateNotification = () => {
 
           {status.state === 'available' && (
             <p className="mt-1.5 text-xs leading-relaxed line-clamp-3 text-m3-on-surface-variant">
-              {notes || 'Uma nova versão do ViewSync está disponível para download.'}
+              {notes || 'Nova versão pronta para baixar.'}
             </p>
           )}
 
@@ -164,13 +164,13 @@ export const UpdateNotification = () => {
 
           {status.state === 'downloaded' && (
             <p className="mt-1.5 text-xs leading-relaxed text-m3-on-surface-variant">
-              O pacote foi baixado. Reinicie o aplicativo para aplicar a nova versão.
+              Reinicie para aplicar a atualização.
             </p>
           )}
 
           {status.state === 'error' && (
             <p className="mt-1.5 text-xs leading-relaxed line-clamp-2 text-m3-on-surface-variant">
-              {status.message || 'Não foi possível concluir a atualização automática.'}
+              {status.message || 'Erro ao atualizar.'}
             </p>
           )}
 
