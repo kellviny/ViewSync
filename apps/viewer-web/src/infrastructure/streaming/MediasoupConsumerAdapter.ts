@@ -1,44 +1,43 @@
-import { Device } from 'mediasoup-client'
+import { Device, type types } from 'mediasoup-client'
 import type { SignalingPort } from '../../application/ports/SignalingPort'
 import type { ConsumerPort } from '../../application/ports/ConsumerPort'
 
 export const createMediasoupConsumerAdapter = (signaling: SignalingPort): ConsumerPort => {
   let device: Device | null = null
-  let transport: ReturnType<Device['createRecvTransport']> | null = null
+  let transport: types.Transport | null = null
 
   const consumeStream = async (producerId: string): Promise<MediaStream> => {
     // 1. Carrega o Device com as capacidades do router
     const rtpCapabilities = await signaling.getRouterRtpCapabilities()
     if (!device) {
       device = new Device()
-      await device.load({ routerRtpCapabilities: rtpCapabilities as any })
+      await device.load({ routerRtpCapabilities: rtpCapabilities as types.RtpCapabilities })
     }
 
     // 2. Cria o transport de recebimento
     const transportParams = await signaling.createWebRtcTransport('recv')
-    transport = device.createRecvTransport(transportParams as any)
+    const recvTransport = device.createRecvTransport(transportParams as types.TransportOptions)
+    transport = recvTransport
 
     // 3. Handler de conexão DTLS
-    transport.on('connect', ({ dtlsParameters }, callback, errback) => {
-      try {
-        signaling.connectWebRtcTransport((transport as any).id, dtlsParameters)
-        callback()
-      } catch (err) {
-        errback(err as Error)
-      }
+    recvTransport.on('connect', ({ dtlsParameters }, callback, errback) => {
+      signaling
+        .connectWebRtcTransport(recvTransport.id, dtlsParameters)
+        .then(() => callback())
+        .catch((err) => errback(err instanceof Error ? err : new Error(String(err))))
     })
 
     // 4. Consome o producer
     const consumerParams = await signaling.consumeStream({
-      transportId: (transport as any).id,
+      transportId: recvTransport.id,
       producerId,
       rtpCapabilities: device.rtpCapabilities,
     })
 
-    const consumer = await transport.consume(consumerParams as any)
+    const consumer = await recvTransport.consume(consumerParams as types.ConsumerOptions)
 
     // 5. Resume — o servidor cria o consumer pausado
-    await signaling.resumeConsumer((transport as any).id, consumer.id)
+    await signaling.resumeConsumer(recvTransport.id, consumer.id)
 
     return new MediaStream([consumer.track])
   }

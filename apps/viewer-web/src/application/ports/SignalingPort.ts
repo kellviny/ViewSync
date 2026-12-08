@@ -64,7 +64,7 @@ export type SignalingPort = {
   /** Métodos de sinalização mediasoup. */
   getRouterRtpCapabilities: () => Promise<unknown>
   createWebRtcTransport: (direction: 'recv') => Promise<unknown>
-  connectWebRtcTransport: (transportId: string, dtlsParameters: unknown) => void
+  connectWebRtcTransport: (transportId: string, dtlsParameters: unknown) => Promise<void>
   consumeStream: (params: { transportId: string; producerId: string; rtpCapabilities: unknown }) => Promise<unknown>
   resumeConsumer: (transportId: string, consumerId: string) => Promise<void>
 

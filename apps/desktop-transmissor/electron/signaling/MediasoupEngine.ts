@@ -212,6 +212,7 @@ export class MediasoupEngine {
     const consumer = this.consumers.get(payload.consumerId)
     if (!consumer || consumer.closed) return
     await consumer.resume()
+    void consumer.requestKeyFrame().catch(() => undefined)
   }
 
   /**
@@ -254,6 +255,7 @@ export class MediasoupEngine {
 
       if (isVisible) {
         await consumer.resume().catch(() => undefined)
+        void consumer.requestKeyFrame().catch(() => undefined)
       } else {
         await consumer.pause().catch(() => undefined)
       }

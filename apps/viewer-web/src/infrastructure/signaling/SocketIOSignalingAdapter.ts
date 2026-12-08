@@ -95,7 +95,9 @@ export const createSocketIOSignalingAdapter = (serverUrl: string): SignalingPort
       new Promise((resolve) => socket.emit('mediasoup:createWebRtcTransport', { direction: 'recv' }, resolve)),
 
     connectWebRtcTransport: (transportId, dtlsParameters) =>
-      socket.emit('mediasoup:connectWebRtcTransport', { transportId, dtlsParameters }, () => {}),
+      new Promise<void>((resolve) => {
+        socket.emit('mediasoup:connectWebRtcTransport', { transportId, dtlsParameters }, () => resolve())
+      }),
 
     consumeStream: (params) =>
       new Promise((resolve) => socket.emit('mediasoup:consume', params, resolve)),
