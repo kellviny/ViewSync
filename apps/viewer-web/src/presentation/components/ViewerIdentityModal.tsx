@@ -1,5 +1,6 @@
-import { ArrowRight, IdCard, Info, Lock, Monitor, Sparkles, UserRound } from 'lucide-react'
+import { ArrowRight, Info, Monitor } from 'lucide-react'
 import type { RoomMode } from '../../domain/models/RoomState'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 interface ViewerIdentityModalProps {
   roomMode: RoomMode
@@ -17,12 +18,60 @@ interface ViewerIdentityModalProps {
   onContinue: () => void
 }
 
-const getInitials = (name: string): string => {
-  const trimmed = name.trim()
-  if (!trimmed) return 'VS'
-  const parts = trimmed.split(/\s+/)
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+interface OutlinedFieldProps {
+  id: string
+  label: string
+  type?: string
+  value: string
+  onChange: (value: string) => void
+  maxLength?: number
+  autoFocus?: boolean
+  hint?: string
+  inputClassName?: string
+}
+
+const OutlinedField = ({
+  id,
+  label,
+  type = 'text',
+  value,
+  onChange,
+  maxLength,
+  autoFocus = false,
+  hint,
+  inputClassName = '',
+}: OutlinedFieldProps) => {
+  const hasValue = value.length > 0
+
+  return (
+    <div className="space-y-1">
+      <div className="relative">
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder=" "
+          maxLength={maxLength}
+          autoFocus={autoFocus}
+          className={`peer w-full h-14 px-4 rounded-xl bg-transparent border border-m3-outline text-[16px] text-m3-on-surface focus:border-2 focus:border-m3-primary focus:px-[15px] transition-colors outline-none ${inputClassName}`}
+        />
+        <label
+          htmlFor={id}
+          className={`pointer-events-none absolute left-3 px-1.5 bg-m3-surface transition-all duration-150 ${
+            hasValue
+              ? 'top-0 -translate-y-1/2 text-xs font-medium text-m3-on-surface-variant peer-focus:text-m3-primary'
+              : 'top-1/2 -translate-y-1/2 text-[16px] text-m3-on-surface-variant peer-focus:top-0 peer-focus:text-xs peer-focus:font-medium peer-focus:text-m3-primary'
+          }`}
+        >
+          {label}
+        </label>
+      </div>
+      {hint && (
+        <p className="text-[11px] text-m3-on-surface-variant px-3">{hint}</p>
+      )}
+    </div>
+  )
 }
 
 export const ViewerIdentityModal = ({
@@ -48,30 +97,41 @@ export const ViewerIdentityModal = ({
   }
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex items-center justify-center p-4 bg-[#131314] overflow-y-auto select-none">
-      {/* Card da Portaria */}
-      <div className="relative my-auto w-full max-w-md bg-[#1e1f22] p-6 sm:p-8 rounded-3xl border border-white/10 shadow-2xl animate-scale-in">
+    <div className="relative min-h-[100dvh] w-full flex items-center justify-center p-4 bg-m3-bg text-m3-on-surface overflow-y-auto select-none">
+      {/* Card da Portaria M3 Expressive */}
+      <div className="relative my-auto w-full max-w-md bg-m3-surface p-6 sm:p-8 rounded-[28px] border border-m3-outline-variant/40 shadow-[0_8px_32px_rgba(0,0,0,0.16)] animate-scale-in">
+        {/* Seletor de Aparência no topo direito */}
+        <div className="absolute top-5 right-5 z-10">
+          <ThemeSwitcher menuPlacement="bottom" align="right" compact />
+        </div>
+
         {/* Cabeçalho */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#004a77] text-[#c2e7ff] flex items-center justify-center mb-4">
+        <div className="flex flex-col items-center text-center mb-6 pt-2">
+          <div className="w-16 h-16 rounded-2xl bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center mb-4">
             <Monitor className="w-8 h-8" />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#28292c] border border-white/10 text-xs font-medium text-[#9aa0a6] mb-2.5">
+          <div
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3 ${
+              isStreaming
+                ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                : 'bg-m3-container text-m3-on-surface-variant'
+            }`}
+          >
             <span
               className={`w-2 h-2 rounded-full ${
-                isStreaming ? 'bg-[#46d378]' : 'bg-[#fdd663]'
+                isStreaming ? 'bg-m3-tertiary' : 'bg-m3-outline'
               }`}
             />
             <span>{isStreaming ? 'Transmissão Ao Vivo' : 'Aguardando Anfitrião'}</span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#e3e3e3] mb-1">
+          <h1 className="text-2xl font-bold tracking-tight text-m3-on-surface mb-1">
             ViewSync
           </h1>
-          <p className="text-sm text-[#9aa0a6]">
+          <p className="text-sm text-m3-on-surface-variant">
             {isInstitutional
-              ? 'Identificação institucional para acessar a sessão'
+              ? 'Identificação do participante para acessar a sessão'
               : 'Transmissão de tela em tempo real na rede local'}
           </p>
         </div>
@@ -79,82 +139,49 @@ export const ViewerIdentityModal = ({
         {/* Formulário */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {isInstitutional && (
-            <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#28292c] border border-white/10 text-xs text-[#e3e3e3] animate-fade-in">
-              <Info className="w-4 h-4 text-[#a8c7fa] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-m3-container border border-m3-outline-variant/40 text-xs text-m3-on-surface animate-fade-in">
+              <Info className="w-4 h-4 text-m3-primary shrink-0 mt-0.5" />
               <span>
-                O anfitrião exige matrícula institucional e nome completo para acesso à sessão.
+                O anfitrião exige matrícula institucional e nome completo do participante para acesso à sessão.
               </span>
             </div>
           )}
 
-          {/* Avatar Preview Dinâmico */}
-          <div className="flex justify-center">
-            <div className="w-14 h-14 rounded-full bg-[#004a77] flex items-center justify-center text-lg font-bold text-[#c2e7ff] transition-m3">
-              {getInitials(viewerName)}
-            </div>
-          </div>
-
           {/* Campo Matrícula (Modo Institucional) */}
           {isInstitutional && (
             <div className="animate-fade-in">
-              <label
-                htmlFor="viewer-enrollment"
-                className="flex items-center gap-1.5 text-xs font-medium text-[#9aa0a6] mb-1.5 ml-1"
-              >
-                <IdCard className="w-3.5 h-3.5 text-[#a8c7fa]" />
-                <span>Matrícula *</span>
-              </label>
-              <input
+              <OutlinedField
                 id="viewer-enrollment"
-                type="text"
+                label="Matrícula *"
                 value={viewerEnrollment}
-                onChange={(event) => onEnrollmentChange(event.target.value)}
-                placeholder="Ex: 2024123ABCD1234"
+                onChange={onEnrollmentChange}
                 maxLength={15}
                 autoFocus
-                className="w-full px-4 py-3 rounded-2xl bg-[#28292c] border border-white/10 text-[#e3e3e3] placeholder-[#9aa0a6]/60 text-sm font-mono uppercase focus:border-[#a8c7fa] focus:bg-[#303134] transition-colors outline-none"
+                hint="Padrão institucional: Ex. 2024123ABCD1234"
+                inputClassName="font-mono uppercase"
               />
             </div>
           )}
 
           {/* Campo Nome */}
-          <div>
-            <label
-              htmlFor="viewer-name"
-              className="flex items-center gap-1.5 text-xs font-medium text-[#9aa0a6] mb-1.5 ml-1"
-            >
-              <UserRound className="w-3.5 h-3.5 text-[#a8c7fa]" />
-              <span>{isInstitutional ? 'Nome Completo *' : 'Seu Nome ou Apelido *'}</span>
-            </label>
-            <input
-              id="viewer-name"
-              type="text"
-              value={viewerName}
-              onChange={(event) => onNameChange(event.target.value)}
-              placeholder={isInstitutional ? 'Ex: Maria Silva' : 'Ex: João Silva'}
-              maxLength={80}
-              autoFocus={!isInstitutional}
-              className="w-full px-4 py-3 rounded-2xl bg-[#28292c] border border-white/10 text-[#e3e3e3] placeholder-[#9aa0a6]/60 text-sm focus:border-[#a8c7fa] focus:bg-[#303134] transition-colors outline-none"
-            />
-          </div>
+          <OutlinedField
+            id="viewer-name"
+            label={isInstitutional ? 'Nome Completo do Participante *' : 'Nome do Participante *'}
+            value={viewerName}
+            onChange={onNameChange}
+            maxLength={80}
+            autoFocus={!isInstitutional}
+          />
 
           {/* Campo Senha da Sala (quando aplicável no modo normal) */}
           {!isInstitutional && roomHasPassword && (
             <div className="animate-fade-in">
-              <label
-                htmlFor="viewer-password"
-                className="flex items-center gap-1.5 text-xs font-medium text-[#9aa0a6] mb-1.5 ml-1"
-              >
-                <Lock className="w-3.5 h-3.5 text-[#a8c7fa]" />
-                <span>Senha da Sala *</span>
-              </label>
-              <input
+              <OutlinedField
                 id="viewer-password"
+                label="Senha da Sessão *"
                 type="password"
                 value={passwordValue}
-                onChange={(event) => onPasswordChange(event.target.value)}
-                placeholder="Digite a senha da sala"
-                className="w-full px-4 py-3 rounded-2xl bg-[#28292c] border border-white/10 text-[#e3e3e3] placeholder-[#9aa0a6]/60 text-sm focus:border-[#a8c7fa] focus:bg-[#303134] transition-colors outline-none"
+                onChange={onPasswordChange}
               />
             </div>
           )}
@@ -163,9 +190,9 @@ export const ViewerIdentityModal = ({
           {error && (
             <div
               role="alert"
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#3c1e1e] text-xs font-medium text-[#f2b8b5] animate-fade-in"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-m3-error-container text-xs font-medium text-m3-on-error-container animate-fade-in"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#f2b8b5] shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-m3-error shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -173,7 +200,7 @@ export const ViewerIdentityModal = ({
           {/* Botão Entrar na Sessão */}
           <button
             type="submit"
-            className="w-full mt-2 py-3.5 px-6 rounded-full bg-[#a8c7fa] text-[#062e6f] font-semibold text-sm flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full mt-2 h-12 px-6 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform cursor-pointer"
           >
             <span>Entrar na Sessão</span>
             <ArrowRight className="w-4 h-4" />
@@ -181,15 +208,12 @@ export const ViewerIdentityModal = ({
         </form>
 
         {/* Rodapé do card */}
-        <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-2 text-xs text-[#9aa0a6]">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#a8c7fa] shrink-0" />
-            <span>Rede Local 100% Offline</span>
-          </div>
+        <div className="mt-6 pt-4 border-t border-m3-outline-variant/40 flex items-center justify-between gap-2 text-xs text-m3-on-surface-variant">
+          <span>Rede Local 100% Offline</span>
           <div className="flex items-center gap-1.5 truncate">
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                isConnected ? 'bg-[#46d378]' : 'bg-[#ea4335]'
+                isConnected ? 'bg-m3-tertiary' : 'bg-m3-danger'
               }`}
             />
             <span className="truncate">

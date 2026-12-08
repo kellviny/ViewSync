@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useViewerController } from '../src/presentation/hooks/useViewerController'
+import { useThemeMode } from '../src/presentation/hooks/useThemeMode'
 import { ViewerHeader } from '../src/presentation/components/ViewerHeader'
 import { WaitingScreen } from '../src/presentation/components/WaitingScreen'
 import { VideoPlayer } from '../src/presentation/components/VideoPlayer'
@@ -10,6 +11,8 @@ import { ActionDock, type DrawerResource } from '../src/presentation/components/
 import { SideDrawer } from '../src/presentation/components/SideDrawer'
 
 export default function ViewerPage() {
+  useThemeMode()
+
   const {
     isClient,
     isConnected,
@@ -65,6 +68,7 @@ export default function ViewerPage() {
   const [waitingNotesOpen, setWaitingNotesOpen] = useState(false)
   const [isDockHovered, setIsDockHovered] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
+  const [downloadedFileIds, setDownloadedFileIds] = useState<string[]>([])
 
   const currentSessionKey =
     roomState?.isStreaming && isAuthenticated
@@ -81,6 +85,10 @@ export default function ViewerPage() {
   useEffect(() => {
     setChatDrawerOpen(activeDrawer === 'chat')
   }, [activeDrawer, setChatDrawerOpen])
+
+  const handleMarkFileDownloaded = useCallback((fileId: string) => {
+    setDownloadedFileIds((prev) => (prev.includes(fileId) ? prev : [...prev, fileId]))
+  }, [])
 
   if (!isClient) return null
 
@@ -111,6 +119,32 @@ export default function ViewerPage() {
     changeIdentity()
   }
 
+  const sharedDrawerProps = {
+    isOpen: activeDrawer !== null,
+    activeResource: activeDrawer ?? 'chat',
+    onClose: () => setDrawerState(null),
+    viewerName,
+    viewerEnrollment,
+    currentUserIds,
+    messages,
+    pinnedMessage,
+    chatMode,
+    chatPaused,
+    onSendMessage: sendMessage,
+    isHandRaised,
+    onToggleHand: toggleHand,
+    files,
+    filesEnabled,
+    serverOrigin,
+    studentUploadsEnabled,
+    maxUploadSizeMb,
+    onUploadStudentFile: uploadStudentFile,
+    downloadedFileIds,
+    onMarkFileDownloaded: handleMarkFileDownloaded,
+    savedPins,
+    onClearPins: clearSavedPins,
+  } as const
+
   // Estado 1: Portaria Material 3 (identificação do participante)
   if (!hasViewerIdentity) {
     return (
@@ -135,8 +169,7 @@ export default function ViewerPage() {
   // Estado 2: Sala de espera calma M3 (aguardando anfitrião ou após encerramento, com acesso ao Caderno)
   if (!roomState?.isStreaming || !isAuthenticated) {
     return (
-      <div className="relative min-h-[100dvh] w-full bg-[#131314] flex flex-col overflow-x-hidden text-[#e3e3e3] select-none">
-
+      <div className="relative min-h-[100dvh] w-full bg-m3-bg flex flex-col overflow-x-hidden text-m3-on-surface select-none">
         <ViewerHeader
           isConnected={isConnected}
           isStreaming={roomState?.isStreaming ?? false}
@@ -156,13 +189,14 @@ export default function ViewerPage() {
           />
         </main>
 
-        <footer className="relative z-10 py-4 text-center text-[11px] font-medium text-white/35 px-4">
+        <footer className="relative z-10 py-4 text-center text-[11px] font-medium text-m3-on-surface-variant px-4">
           ViewSync • Rede Local 100% Offline
         </footer>
 
         <SideDrawer
           isOpen={waitingNotesOpen}
           activeResource="notes"
+          mode="overlay"
           onClose={() => setWaitingNotesOpen(false)}
           viewerName={viewerName}
           savedPins={savedPins}
@@ -172,68 +206,73 @@ export default function ViewerPage() {
     )
   }
 
-  // Estado 3: Palco de vídeo focado estilo Google Meet / LanView
+  // Estado 3: Palco enquadrado + Barra de controle separada + Drawer lado a lado (M3 Expressive)
   return (
-    <div className="fixed inset-0 bg-vs-surface-dim flex flex-col overflow-hidden text-vs-text-primary select-none">
+    <div className="vs-viewer-shell">
       <main
-        className={`relative flex-1 w-full h-full flex overflow-hidden ${
-          isFullScreen ? 'p-0' : 'p-1.5 sm:p-3'
+        className={`vs-viewer-content ${
+          !isFullScreen && activeDrawer !== null ? 'has-side-panel' : ''
         }`}
       >
-        <VideoPlayer
-          videoRef={videoRef}
-          containerRef={containerRef}
-          isConnected={isConnected}
-          isStreamActive={Boolean(roomState?.isStreaming && isAuthenticated)}
-          isFullScreen={isFullScreen}
-          needsForcePlay={needsForcePlay}
-          keepControlsVisible={activeDrawer !== null || effectiveDockHovered}
-          onControlsVisibilityChange={setControlsVisible}
-          onFullScreenChange={setIsFullScreen}
-          onNeedsForcePlayChange={setNeedsForcePlay}
-          onToggleFullScreen={toggleFullScreen}
-          onForcePlay={forcePlay}
-          drawer={
-            <SideDrawer
-              isOpen={activeDrawer !== null}
-              activeResource={activeDrawer ?? 'chat'}
-              onClose={() => setDrawerState(null)}
-              viewerName={viewerName}
-              viewerEnrollment={viewerEnrollment}
-              currentUserIds={currentUserIds}
-              messages={messages}
-              pinnedMessage={pinnedMessage}
-              chatMode={chatMode}
-              chatPaused={chatPaused}
-              onSendMessage={sendMessage}
-              isHandRaised={isHandRaised}
-              onToggleHand={toggleHand}
-              files={files}
-              filesEnabled={filesEnabled}
-              serverOrigin={serverOrigin}
-              studentUploadsEnabled={studentUploadsEnabled}
-              maxUploadSizeMb={maxUploadSizeMb}
-              onUploadStudentFile={uploadStudentFile}
-              savedPins={savedPins}
-              onClearPins={clearSavedPins}
-            />
-          }
-        >
-          <ActionDock
-            isStreaming={roomState?.isStreaming ?? false}
+        <div className="vs-stage-slot">
+          <VideoPlayer
+            videoRef={videoRef}
+            containerRef={containerRef}
+            isConnected={isConnected}
+            isStreamActive={Boolean(roomState?.isStreaming && isAuthenticated)}
             viewerCount={roomState?.connectedCount ?? 0}
-            activeDrawer={activeDrawer}
-            onToggleDrawer={handleToggleDrawer}
-            onSaveSlide={saveCurrentSlide}
-            unreadChatCount={unreadChatCount}
-            filesCount={files.length}
-            filesEnabled={filesEnabled}
-            onLeaveRoom={handleLeaveRoom}
-            visible={controlsVisible}
-            onHoverChange={setIsDockHovered}
-          />
-        </VideoPlayer>
+            isFullScreen={isFullScreen}
+            needsForcePlay={needsForcePlay}
+            keepControlsVisible={activeDrawer !== null || effectiveDockHovered}
+            onControlsVisibilityChange={setControlsVisible}
+            onFullScreenChange={setIsFullScreen}
+            onNeedsForcePlayChange={setNeedsForcePlay}
+            onToggleFullScreen={toggleFullScreen}
+            onForcePlay={forcePlay}
+            drawer={
+              isFullScreen ? (
+                <SideDrawer mode="fullscreen-overlay" {...sharedDrawerProps} />
+              ) : null
+            }
+          >
+            {isFullScreen ? (
+              <ActionDock
+                variant="fullscreen"
+                isStreaming={roomState?.isStreaming ?? false}
+                viewerCount={roomState?.connectedCount ?? 0}
+                viewerName={viewerName}
+                activeDrawer={activeDrawer}
+                onToggleDrawer={handleToggleDrawer}
+                onSaveSlide={saveCurrentSlide}
+                unreadChatCount={unreadChatCount}
+                filesCount={files.length}
+                filesEnabled={filesEnabled}
+                onLeaveRoom={handleLeaveRoom}
+                visible={controlsVisible}
+                onHoverChange={setIsDockHovered}
+              />
+            ) : null}
+          </VideoPlayer>
+        </div>
+
+        {!isFullScreen && <SideDrawer mode="docked" {...sharedDrawerProps} />}
       </main>
+
+      {!isFullScreen && (
+        <ActionDock
+          variant="bar"
+          isStreaming={roomState?.isStreaming ?? false}
+          viewerCount={roomState?.connectedCount ?? 0}
+          viewerName={viewerName}
+          activeDrawer={activeDrawer}
+          onToggleDrawer={handleToggleDrawer}
+          onSaveSlide={saveCurrentSlide}
+          unreadChatCount={unreadChatCount}
+          filesCount={files.length}
+          filesEnabled={filesEnabled}
+          onLeaveRoom={handleLeaveRoom}
+        />
+      )}
     </div>
   )
 }
