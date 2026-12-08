@@ -371,7 +371,11 @@ export const ChatTab = ({
             </button>
           )}
 
-          <div className="relative flex-1 flex items-center">
+          <div
+            className={`flex-1 min-w-0 flex items-center gap-2 rounded-full bg-m3-container border border-m3-outline-variant focus-within:border-m3-primary pl-4 pr-1.5 py-1 transition-colors ${
+              isInputDisabled ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+          >
             <input
               type="text"
               value={inputText}
@@ -383,14 +387,14 @@ export const ChatTab = ({
                   : 'Escreva aqui...'
               }
               maxLength={1000}
-              className="w-full pl-4 pr-11 py-2.5 rounded-full bg-m3-container border border-m3-outline-variant text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant focus:border-m3-primary transition-colors outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 min-w-0 bg-transparent py-1.5 text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant outline-none disabled:cursor-not-allowed"
             />
             <button
               type="submit"
               disabled={isInputDisabled || !hasDraftText}
               title="Enviar mensagem"
               aria-label="Enviar mensagem"
-              className={`absolute right-1.5 w-8 h-8 rounded-full flex items-center justify-center transition-[background-color,color,transform,opacity] duration-150 cursor-pointer active:scale-95 disabled:pointer-events-none ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-[background-color,color,transform,opacity] duration-150 cursor-pointer active:scale-95 disabled:pointer-events-none ${
                 hasDraftText && !isInputDisabled
                   ? 'bg-m3-primary text-m3-on-primary m3-state-layer'
                   : 'bg-m3-container-highest text-m3-on-surface-variant/45'

@@ -907,8 +907,8 @@ export default function AdminDashboardPage() {
                         key={`${v.enrollment}-${v.name}`}
                         className="p-3.5 rounded-2xl bg-m3-container-high border border-m3-outline-variant/30 space-y-2.5"
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
                             <span
                               className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${getRankBadgeStyle(rank)}`}
                             >
@@ -1124,14 +1124,14 @@ export default function AdminDashboardPage() {
                   <div
                     role="group"
                     aria-label="Modo de envio do chat"
-                    className="inline-flex items-center rounded-full border border-m3-outline-variant bg-m3-surface overflow-hidden divide-x divide-m3-outline-variant"
+                    className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center rounded-full border border-m3-outline-variant bg-m3-surface overflow-hidden divide-x divide-m3-outline-variant"
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectChatPolicy('off')}
                       disabled={!isSocketConnected}
                       aria-pressed={activeChatPolicy === 'off'}
-                      className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-medium text-center transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
                         activeChatPolicy === 'off'
                           ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                           : 'text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-container'
@@ -1144,7 +1144,7 @@ export default function AdminDashboardPage() {
                       onClick={() => handleSelectChatPolicy('direct')}
                       disabled={!isSocketConnected}
                       aria-pressed={activeChatPolicy === 'direct'}
-                      className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-medium text-center transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
                         activeChatPolicy === 'direct'
                           ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                           : 'text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-container'
@@ -1157,7 +1157,7 @@ export default function AdminDashboardPage() {
                       onClick={() => handleSelectChatPolicy('all')}
                       disabled={!isSocketConnected}
                       aria-pressed={activeChatPolicy === 'all'}
-                      className={`px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-medium text-center transition-colors cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${
                         activeChatPolicy === 'all'
                           ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                           : 'text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-container'
@@ -1312,7 +1312,7 @@ export default function AdminDashboardPage() {
                       id="admin-chat-recipient"
                       value={replyRecipient}
                       onChange={(e) => setReplyRecipient(e.target.value)}
-                      className="flex-1 min-w-0 max-w-xs px-3 py-1.5 rounded-full bg-m3-surface border border-m3-outline-variant text-xs text-m3-on-surface focus:border-m3-primary outline-none"
+                      className="flex-1 min-w-0 max-w-xs px-3 py-1.5 rounded-full bg-m3-surface border border-m3-outline-variant text-[16px] sm:text-xs text-m3-on-surface focus:border-m3-primary outline-none"
                     >
                       <option value="all">Todos da sala</option>
                       {viewers.map((v) => (
@@ -1327,15 +1327,15 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setReplyRecipient('all')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-m3-secondary-container text-[11px] font-semibold text-m3-on-secondary-container cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-m3-secondary-container text-[11px] font-semibold text-m3-on-secondary-container cursor-pointer max-w-full"
                     >
-                      <span>Privado: {activeRecipientName}</span>
-                      <X className="w-3 h-3" />
+                      <span className="truncate">Privado: {activeRecipientName}</span>
+                      <X className="w-3 h-3 shrink-0" />
                     </button>
                   )}
                 </div>
 
-                <div className="relative flex items-center">
+                <div className="flex items-center gap-2 rounded-full bg-m3-surface border border-m3-outline-variant focus-within:border-m3-primary pl-4 pr-1.5 py-1 transition-colors">
                   <input
                     type="text"
                     value={chatInput}
@@ -1346,16 +1346,16 @@ export default function AdminDashboardPage() {
                         : 'Escreva para toda a sala...'
                     }
                     maxLength={1000}
-                    className="w-full pl-4 pr-11 py-2.5 rounded-full bg-m3-surface border border-m3-outline-variant text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant focus:border-m3-primary transition-colors outline-none"
+                    className="flex-1 min-w-0 bg-transparent py-1.5 text-[16px] sm:text-xs text-m3-on-surface placeholder-m3-on-surface-variant outline-none"
                   />
                   <button
                     type="submit"
                     disabled={!chatInput.trim()}
                     title="Enviar mensagem"
                     aria-label="Enviar mensagem"
-                    className="absolute right-1.5 w-8 h-8 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-transform cursor-pointer"
+                    className="w-9 h-9 rounded-full bg-m3-primary text-m3-on-primary m3-state-layer flex items-center justify-center shrink-0 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-[opacity,transform] duration-150 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5 ml-0.5" />
+                    <Send className="w-4 h-4 ml-0.5" />
                   </button>
                 </div>
               </form>

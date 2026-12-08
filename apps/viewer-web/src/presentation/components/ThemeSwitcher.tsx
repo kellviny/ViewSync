@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { type ThemeMode, useThemeMode } from '../hooks/useThemeMode'
 
@@ -20,6 +20,9 @@ const THEME_OPTIONS: Array<{
   { value: 'dark', label: 'Escuro', icon: Moon },
 ]
 
+const MENU_WIDTH = 176
+const MENU_HEIGHT = 152
+
 export const ThemeSwitcher = ({
   menuPlacement = 'bottom',
   align = 'right',
@@ -27,10 +30,48 @@ export const ThemeSwitcher = ({
 }: ThemeSwitcherProps) => {
   const { mode, resolvedTheme, setMode } = useThemeMode()
   const [open, setOpen] = useState(false)
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
+
+  const updateMenuPosition = useCallback(() => {
+    const btn = buttonRef.current
+    if (!btn) return
+    const rect = btn.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const pad = 8
+
+    let top =
+      menuPlacement === 'top'
+        ? rect.top - MENU_HEIGHT - 8
+        : rect.bottom + 8
+    if (menuPlacement === 'top' && top < pad && rect.bottom + MENU_HEIGHT + 8 <= vh - pad) {
+      top = rect.bottom + 8
+    } else if (
+      menuPlacement === 'bottom' &&
+      top + MENU_HEIGHT > vh - pad &&
+      rect.top - MENU_HEIGHT - 8 >= pad
+    ) {
+      top = rect.top - MENU_HEIGHT - 8
+    }
+    top = Math.max(pad, Math.min(top, vh - MENU_HEIGHT - pad))
+
+    let left = align === 'left' ? rect.left : rect.right - MENU_WIDTH
+    if (left + MENU_WIDTH > vw - pad) {
+      left = vw - MENU_WIDTH - pad
+    }
+    if (left < pad) {
+      left = pad
+    }
+
+    setMenuPos({ top, left })
+  }, [align, menuPlacement])
 
   useEffect(() => {
     if (!open) return
+
+    updateMenuPosition()
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -44,16 +85,22 @@ export const ThemeSwitcher = ({
       }
     }
 
+    const handleReposition = () => updateMenuPosition()
+
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('touchstart', handlePointerDown)
     window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleReposition)
+    window.addEventListener('scroll', handleReposition, true)
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('touchstart', handlePointerDown)
       window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', handleReposition)
+      window.removeEventListener('scroll', handleReposition, true)
     }
-  }, [open])
+  }, [open, updateMenuPosition])
 
   const ActiveIcon =
     mode === 'auto' ? (resolvedTheme === 'dark' ? Moon : Sun) : mode === 'dark' ? Moon : Sun
@@ -61,16 +108,16 @@ export const ThemeSwitcher = ({
   const currentLabel =
     THEME_OPTIONS.find((opt) => opt.value === mode)?.label ?? 'Automático'
 
-  const placementClass =
-    menuPlacement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
-  const alignClass = align === 'left' ? 'left-0' : 'right-0'
-
   return (
     <div ref={containerRef} className="relative inline-flex items-center shrink-0">
       <button
+        ref={buttonRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation()
+          if (!open) {
+            updateMenuPosition()
+          }
           setOpen((prev) => !prev)
         }}
         aria-haspopup="menu"
@@ -88,11 +135,12 @@ export const ThemeSwitcher = ({
         <ActiveIcon className="w-[18px] h-[18px]" />
       </button>
 
-      {open && (
+      {open && menuPos && (
         <div
           role="menu"
           aria-label="Selecionar aparência"
-          className={`absolute ${placementClass} ${alignClass} min-w-[172px] p-1.5 rounded-2xl bg-m3-surface border border-m3-outline-variant/60 shadow-[0_10px_30px_rgba(0,0,0,0.28)] z-[70] animate-scale-in`}
+          style={{ top: menuPos.top, left: menuPos.left, width: MENU_WIDTH }}
+          className="fixed p-1.5 rounded-2xl bg-m3-surface border border-m3-outline-variant/60 shadow-[0_10px_30px_rgba(0,0,0,0.28)] z-[90] animate-scale-in"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-m3-on-surface-variant">

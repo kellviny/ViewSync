@@ -92,7 +92,7 @@ jobs:
           path: |
             apps/desktop-transmissor/release/*.dmg
             apps/desktop-transmissor/release/*.zip
-            apps/desktop-transmissor/release/*.yml
+            apps/desktop-transmissor/release/latest*.yml
           if-no-files-found: error
           retention-days: 30
 
@@ -103,6 +103,6 @@ jobs:
           files: |
             apps/desktop-transmissor/release/*.dmg
             apps/desktop-transmissor/release/*.zip
-            apps/desktop-transmissor/release/*.yml
+            apps/desktop-transmissor/release/latest*.yml
           draft: false
           fail_on_unmatched_files: true

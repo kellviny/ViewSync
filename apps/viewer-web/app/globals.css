@@ -213,45 +213,47 @@
   background: color-mix(in srgb, var(--m3-on-surface) 32%, transparent);
 }
 
-/* M3 State Layer & Expressive Shape Morph */
-.m3-state-layer {
-  position: relative;
-}
+/* M3 State Layer & Expressive Shape Morph (em @layer components para nunca sobrescrever utilitários Tailwind) */
+@layer components {
+  .m3-state-layer {
+    position: relative;
+  }
 
-.m3-state-layer::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms cubic-bezier(.31, .94, .34, 1);
-}
+  .m3-state-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms cubic-bezier(.31, .94, .34, 1);
+  }
 
-.m3-state-layer:hover:not(:disabled)::before {
-  opacity: 0.08;
-}
+  .m3-state-layer:hover:not(:disabled)::before {
+    opacity: 0.08;
+  }
 
-.m3-state-layer:active:not(:disabled)::before {
-  opacity: 0.10;
-}
+  .m3-state-layer:active:not(:disabled)::before {
+    opacity: 0.10;
+  }
 
-.m3-shape-morph {
-  transition:
-    border-radius 180ms cubic-bezier(0.2, 0, 0, 1),
-    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
-    color 150ms cubic-bezier(0.2, 0, 0, 1),
-    transform 140ms cubic-bezier(0.2, 0, 0, 1);
-}
+  .m3-shape-morph {
+    transition:
+      border-radius 180ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      color 150ms cubic-bezier(0.2, 0, 0, 1),
+      transform 140ms cubic-bezier(0.2, 0, 0, 1);
+  }
 
-.transition-m3 {
-  transition:
-    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
-    color 150ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 160ms cubic-bezier(0.2, 0, 0, 1),
-    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  .transition-m3 {
+    transition:
+      background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      color 150ms cubic-bezier(0.2, 0, 0, 1),
+      border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+      transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 
 /* ============================================================
@@ -328,6 +330,12 @@
   align-items: center;
   gap: 8px;
   justify-self: end;
+}
+
+/* Transparente fora de landscape para preservar grade 3 colunas e barra portrait */
+.vs-rail-scroll-wrap,
+.vs-rail-scroll {
+  display: contents;
 }
 
 .vs-side-drawer {
@@ -446,27 +454,62 @@
   }
 
   .vs-control-bar {
-    width: calc(64px + env(safe-area-inset-right));
+    width: calc(68px + env(safe-area-inset-right));
     height: 100%;
     padding: max(10px, env(safe-area-inset-top))
-      max(8px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-right))
       max(10px, env(safe-area-inset-bottom))
-      8px;
+      4px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 6px;
+    overflow: hidden;
   }
 
-  .vs-bar-left,
-  .vs-bar-center,
-  .vs-bar-right {
+  .vs-bar-left {
+    flex-shrink: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
     width: 100%;
+  }
+
+  .vs-rail-scroll-wrap {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .vs-rail-scroll {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px 10px;
+  }
+
+  .vs-bar-center,
+  .vs-bar-right {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    flex-shrink: 0;
   }
 
   .vs-landscape-hide {

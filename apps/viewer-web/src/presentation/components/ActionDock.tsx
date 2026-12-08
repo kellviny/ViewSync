@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   FolderDown,
   ImageDown,
   LogOut,
   MessageSquare,
   NotebookPen,
-  Users,
 } from 'lucide-react'
 import { DockButton } from './DockButton'
 import { ThemeSwitcher } from './ThemeSwitcher'
@@ -45,6 +46,52 @@ export const ActionDock = ({
   onHoverChange,
 }: ActionDockProps) => {
   const [captureSaved, setCaptureSaved] = useState(false)
+  const [canScrollUp, setCanScrollUp] = useState(false)
+  const [canScrollDown, setCanScrollDown] = useState(false)
+  const railScrollRef = useRef<HTMLDivElement | null>(null)
+
+  const syncRailScrollIndicators = useCallback(() => {
+    const el = railScrollRef.current
+    if (!el) return
+    const hasOverflow = el.scrollHeight > el.clientHeight + 4
+    if (!hasOverflow) {
+      setCanScrollUp(false)
+      setCanScrollDown(false)
+      return
+    }
+    setCanScrollUp(el.scrollTop > 4)
+    setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 4)
+  }, [])
+
+  useEffect(() => {
+    if (variant !== 'bar') return
+    const el = railScrollRef.current
+    if (!el) return
+
+    syncRailScrollIndicators()
+
+    const handleScroll = () => syncRailScrollIndicators()
+    el.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('resize', syncRailScrollIndicators)
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => syncRailScrollIndicators())
+        : null
+    observer?.observe(el)
+
+    return () => {
+      el.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', syncRailScrollIndicators)
+      observer?.disconnect()
+    }
+  }, [variant, syncRailScrollIndicators, filesEnabled, filesCount, unreadChatCount])
+
+  const scrollRailBy = (delta: number) => {
+    const el = railScrollRef.current
+    if (!el) return
+    el.scrollBy({ top: delta, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     if (!captureSaved) return
@@ -175,15 +222,6 @@ export const ActionDock = ({
           </span>
         </div>
 
-        {/* Chip extra super compacto só para rail paisagem */}
-        <div
-          className="hidden vs-landscape-only items-center gap-1 text-[10px] font-medium text-m3-on-surface-variant"
-          title={`${viewerCount} ${viewerCount === 1 ? 'participante' : 'participantes'}`}
-        >
-          <Users className="w-3 h-3" />
-          <span className="tabular-nums">{viewerCount}</span>
-        </div>
-
         {viewerName && (
           <>
             <div className="hidden md:block w-px h-4 bg-m3-outline-variant shrink-0 vs-landscape-hide" />
@@ -194,75 +232,114 @@ export const ActionDock = ({
         )}
       </div>
 
-      {/* Centro: Botões de Ação M3 Expressive + Pill Vermelho Google Meet */}
-      <div className="vs-bar-center">
-        <DockButton
-          icon={<MessageSquare className="w-[18px] h-[18px]" />}
-          label="Chat da sala"
-          onClick={() => onToggleDrawer('chat')}
-          active={activeDrawer === 'chat'}
-          badge={unreadChatCount > 0 && activeDrawer !== 'chat' ? unreadChatCount : undefined}
-          badgeTone="danger"
-          variant="primary"
-        />
+      {/* Área rolável em rail paisagem no mobile (display:contents fora de landscape) */}
+      <div className="vs-rail-scroll-wrap">
+        {canScrollUp && (
+          <div className="hidden vs-landscape-only pointer-events-none absolute top-0 inset-x-0 z-10 flex-col items-center justify-start pt-0.5 pb-2 bg-gradient-to-b from-m3-bg via-m3-bg/90 to-transparent">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                scrollRailBy(-96)
+              }}
+              aria-label="Rolar ações para cima"
+              title="Rolar para cima"
+              className="pointer-events-auto w-7 h-5 rounded-full bg-m3-container-high border border-m3-outline-variant/60 text-m3-on-surface flex items-center justify-center shadow-sm cursor-pointer active:scale-95"
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
-        <DockButton
-          icon={<FolderDown className="w-[18px] h-[18px]" />}
-          label="Materiais e Arquivos"
-          onClick={() => onToggleDrawer('files')}
-          active={activeDrawer === 'files'}
-          badge={filesEnabled && filesCount > 0 && activeDrawer !== 'files' ? filesCount : undefined}
-          badgeTone="neutral"
-          variant="default"
-        />
+        <div ref={railScrollRef} className="vs-rail-scroll no-scrollbar">
+          {/* Centro: Botões de Ação M3 Expressive + Pill Vermelho Google Meet */}
+          <div className="vs-bar-center">
+            <DockButton
+              icon={<MessageSquare className="w-[18px] h-[18px]" />}
+              label="Chat da sala"
+              onClick={() => onToggleDrawer('chat')}
+              active={activeDrawer === 'chat'}
+              badge={unreadChatCount > 0 && activeDrawer !== 'chat' ? unreadChatCount : undefined}
+              badgeTone="danger"
+              variant="primary"
+            />
 
-        <DockButton
-          icon={<NotebookPen className="w-[18px] h-[18px]" />}
-          label="Caderno Local"
-          onClick={() => onToggleDrawer('notes')}
-          active={activeDrawer === 'notes'}
-          variant="default"
-        />
+            <DockButton
+              icon={<FolderDown className="w-[18px] h-[18px]" />}
+              label="Materiais e Arquivos"
+              onClick={() => onToggleDrawer('files')}
+              active={activeDrawer === 'files'}
+              badge={filesEnabled && filesCount > 0 && activeDrawer !== 'files' ? filesCount : undefined}
+              badgeTone="neutral"
+              variant="default"
+            />
 
-        <DockButton
-          icon={
-            captureSaved ? (
-              <Check className="w-[18px] h-[18px]" />
-            ) : (
-              <ImageDown className="w-[18px] h-[18px]" />
-            )
-          }
-          label={captureSaved ? 'Captura salva!' : 'Captura de tela'}
-          onClick={handleSaveSlide}
-          active={captureSaved}
-          variant={captureSaved ? 'success' : 'default'}
-        />
+            <DockButton
+              icon={<NotebookPen className="w-[18px] h-[18px]" />}
+              label="Caderno Local"
+              onClick={() => onToggleDrawer('notes')}
+              active={activeDrawer === 'notes'}
+              variant="default"
+            />
 
-        <div className="w-px h-6 bg-m3-outline-variant mx-0.5 shrink-0 vs-divider-rail" />
+            <DockButton
+              icon={
+                captureSaved ? (
+                  <Check className="w-[18px] h-[18px]" />
+                ) : (
+                  <ImageDown className="w-[18px] h-[18px]" />
+                )
+              }
+              label={captureSaved ? 'Captura salva!' : 'Captura de tela'}
+              onClick={handleSaveSlide}
+              active={captureSaved}
+              variant={captureSaved ? 'success' : 'default'}
+            />
 
-        <div className="relative group flex items-center justify-center shrink-0">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onLeaveRoom()
-            }}
-            aria-label="Sair da Sessão"
-            title="Sair da Sessão"
-            className="w-10 h-10 sm:w-[58px] sm:h-11 rounded-full bg-m3-danger text-m3-on-danger m3-state-layer flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-          >
-            <LogOut className="w-[18px] h-[18px]" />
-          </button>
+            <div className="w-px h-6 bg-m3-outline-variant mx-0.5 shrink-0 vs-divider-rail" />
 
-          <div className="hidden sm:block absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 shadow-md z-50">
-            Sair da Sessão
+            <div className="relative group flex items-center justify-center shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onLeaveRoom()
+                }}
+                aria-label="Sair da Sessão"
+                title="Sair da Sessão"
+                className="w-10 h-10 sm:w-[58px] sm:h-11 rounded-full bg-m3-danger text-m3-on-danger m3-state-layer flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              >
+                <LogOut className="w-[18px] h-[18px]" />
+              </button>
+
+              <div className="hidden sm:block absolute -top-10 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-lg bg-m3-container-highest border border-m3-outline-variant/50 text-m3-on-surface text-xs font-medium whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 shadow-md z-50">
+                Sair da Sessão
+              </div>
+            </div>
+          </div>
+
+          {/* Direita: Seletor de Aparência M3 */}
+          <div className="vs-bar-right">
+            <ThemeSwitcher menuPlacement="top" align="right" compact />
           </div>
         </div>
-      </div>
 
-      {/* Direita: Seletor de Aparência M3 */}
-      <div className="vs-bar-right">
-        <ThemeSwitcher menuPlacement="top" align="right" compact />
+        {canScrollDown && (
+          <div className="hidden vs-landscape-only pointer-events-none absolute bottom-0 inset-x-0 z-10 flex-col items-center justify-end pb-0.5 pt-3 bg-gradient-to-t from-m3-bg via-m3-bg/90 to-transparent">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                scrollRailBy(96)
+              }}
+              aria-label="Ver mais opções abaixo"
+              title="Mais opções"
+              className="pointer-events-auto w-7 h-5 rounded-full bg-m3-container-high border border-m3-outline-variant/60 text-m3-on-surface flex items-center justify-center shadow-sm cursor-pointer active:scale-95"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </footer>
   )
