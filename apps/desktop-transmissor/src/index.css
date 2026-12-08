@@ -1,43 +1,148 @@
 /* ============================================================
    ViewSync — Design System
-   Style: Material Design 3 Puro (Google Meet / ViewSync)
-   Fonts: Inter (body) + Fira Code (mono/data) — 100% offline
+   Style: Material Design 3 Expressive (Google Meet / AulaCast)
+   Fonts: Google Sans Flex (body) + Fira Code (mono/data) — 100% offline
    ============================================================ */
 
-/* Fontes locais carregadas em main.tsx (@fontsource/inter + @fontsource/fira-code) */
 @import "tailwindcss";
 
-/* ── Material Design 3 Puro Tokens ───────────────────────────── */
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url('./assets/fonts/GoogleSansFlex.ttf') format('truetype');
+  font-weight: 1 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Material Design 3 Expressive Tokens ────────────────────── */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --m3-bg: #1B1B1B;
+  --m3-surface: #131314;
+  --m3-surface-container-low: #18191B;
+  --m3-surface-container: #1E1F20;
+  --m3-surface-container-high: #282A2C;
+  --m3-surface-container-highest: #333537;
+  --m3-on-surface: #E3E3E3;
+  --m3-on-surface-variant: #C4C7C5;
+  --m3-outline: #8E918F;
+  --m3-outline-variant: #444746;
+  --m3-primary: #A8C7FA;
+  --m3-on-primary: #062E6F;
+  --m3-primary-container: #0842A0;
+  --m3-on-primary-container: #D3E3FD;
+  --m3-secondary-container: #004A77;
+  --m3-on-secondary-container: #C2E7FF;
+  --m3-tertiary: #6DD58C;
+  --m3-tertiary-container: #0F5223;
+  --m3-on-tertiary-container: #C4EED0;
+  --m3-warning: #FDD663;
+  --m3-warning-container: #5C4300;
+  --m3-on-warning-container: #FFDF99;
+  --m3-error: #F2B8B5;
+  --m3-error-container: #8C1D18;
+  --m3-on-error-container: #F9DEDC;
+  --m3-danger: #DC362E;
+  --m3-on-danger: #FFFFFF;
+  --m3-stage: #0E0E0E;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --m3-bg: #F8FAFD;
+  --m3-surface: #FFFFFF;
+  --m3-surface-container-low: #F8FAFD;
+  --m3-surface-container: #F0F4F9;
+  --m3-surface-container-high: #E9EEF6;
+  --m3-surface-container-highest: #DDE3EA;
+  --m3-on-surface: #1F1F1F;
+  --m3-on-surface-variant: #444746;
+  --m3-outline: #747775;
+  --m3-outline-variant: #C4C7C5;
+  --m3-primary: #0B57D0;
+  --m3-on-primary: #FFFFFF;
+  --m3-primary-container: #D3E3FD;
+  --m3-on-primary-container: #041E49;
+  --m3-secondary-container: #C2E7FF;
+  --m3-on-secondary-container: #001D35;
+  --m3-tertiary: #146C2E;
+  --m3-tertiary-container: #C4EED0;
+  --m3-on-tertiary-container: #072711;
+  --m3-warning: #8C5E00;
+  --m3-warning-container: #FFDF99;
+  --m3-on-warning-container: #261A00;
+  --m3-error: #B3261E;
+  --m3-error-container: #F9DEDC;
+  --m3-on-error-container: #410E0B;
+  --m3-danger: #DC362E;
+  --m3-on-danger: #FFFFFF;
+  --m3-stage: #0E0E0E;
+}
+
+/* ── Tailwind v4 Theme Mapping ───────────────────────────────── */
+@theme inline {
+  --color-m3-bg: var(--m3-bg);
+  --color-m3-surface: var(--m3-surface);
+  --color-m3-container-low: var(--m3-surface-container-low);
+  --color-m3-container: var(--m3-surface-container);
+  --color-m3-container-high: var(--m3-surface-container-high);
+  --color-m3-container-highest: var(--m3-surface-container-highest);
+  --color-m3-on-surface: var(--m3-on-surface);
+  --color-m3-on-surface-variant: var(--m3-on-surface-variant);
+  --color-m3-outline: var(--m3-outline);
+  --color-m3-outline-variant: var(--m3-outline-variant);
+  --color-m3-primary: var(--m3-primary);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-primary-container: var(--m3-primary-container);
+  --color-m3-on-primary-container: var(--m3-on-primary-container);
+  --color-m3-secondary-container: var(--m3-secondary-container);
+  --color-m3-on-secondary-container: var(--m3-on-secondary-container);
+  --color-m3-tertiary: var(--m3-tertiary);
+  --color-m3-tertiary-container: var(--m3-tertiary-container);
+  --color-m3-on-tertiary-container: var(--m3-on-tertiary-container);
+  --color-m3-warning: var(--m3-warning);
+  --color-m3-warning-container: var(--m3-warning-container);
+  --color-m3-on-warning-container: var(--m3-on-warning-container);
+  --color-m3-error: var(--m3-error);
+  --color-m3-error-container: var(--m3-error-container);
+  --color-m3-on-error-container: var(--m3-on-error-container);
+  --color-m3-danger: var(--m3-danger);
+  --color-m3-on-danger: var(--m3-on-danger);
+  --color-m3-stage: var(--m3-stage);
+}
+
+/* ── Variáveis de compatibilidade ViewSync (--vs-*) ──────────── */
 :root {
-  /* Superfícies & Palco */
-  --vs-surface-dim: #101012;
-  --vs-surface-stage: #0c0c0e;
-  --vs-surface-container-low: #1a1a1e;
-  --vs-surface-container-toast: #1e1f22;
-  --vs-surface-container: #202124;
-  --vs-surface-container-high: #28292c;
+  --vs-primary: var(--m3-primary);
+  --vs-on-primary: var(--m3-on-primary);
+  --vs-primary-container: var(--m3-primary-container);
+  --vs-secondary-container: var(--m3-secondary-container);
+  --vs-on-secondary-container: var(--m3-on-secondary-container);
+  --vs-error-container: var(--m3-error-container);
+  --vs-on-error-container: var(--m3-on-error-container);
+  --vs-warning-container: var(--m3-warning-container);
+  --vs-on-warning-container: var(--m3-on-warning-container);
+  --vs-live: var(--m3-tertiary);
+  --vs-hand: var(--m3-warning);
+  --vs-danger: var(--m3-error);
+  --vs-surface-dim: var(--m3-bg);
+  --vs-surface-stage: var(--m3-stage);
+  --vs-surface-container-low: var(--m3-surface);
+  --vs-surface-container-toast: var(--m3-surface-container-high);
+  --vs-surface-container: var(--m3-surface-container);
+  --vs-surface-container-high: var(--m3-surface-container-high);
+  --vs-text-primary: var(--m3-on-surface);
+  --vs-text-secondary: var(--m3-on-surface-variant);
 
-  /* Cores de Destaque M3 */
-  --vs-primary: #a8c7fa;
-  --vs-on-primary: #062e6f;
-  --vs-primary-container: #0842a0;
-  --vs-secondary-container: #004a77;
-  --vs-on-secondary-container: #c2e7ff;
-  --vs-error-container: #8c1d18;
-  --vs-on-error-container: #f9dedc;
-  --vs-warning-container: #332b14;
-  --vs-on-warning-container: #fdd663;
-
-  /* Estados e Sinais */
-  --vs-live: #46d378;
-  --vs-hand: #fdd663;
-  --vs-danger: #f28b82;
-
-  /* Texto e Tipografia */
-  --vs-text-primary: #e3e3e3;
-  --vs-text-secondary: #9aa0a6;
-  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Google Sans Flex', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Fira Code', monospace;
+
+  --m3-spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --m3-spring-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --m3-easing-effect: cubic-bezier(0.31, 0.94, 0.34, 1);
 }
 
 /* ── Base M3 ─────────────────────────────────────────────────── */
@@ -52,8 +157,8 @@
     padding: 0;
     height: 100%;
     width: 100%;
-    background-color: var(--vs-surface-dim);
-    color: var(--vs-text-primary);
+    background-color: var(--m3-bg);
+    color: var(--m3-on-surface);
     font-family: var(--font-body);
     font-size: 14px;
     overflow: hidden;
@@ -67,85 +172,130 @@
   }
 
   ::selection {
-    background: rgba(168, 199, 250, 0.24);
-    color: var(--vs-text-primary);
+    background: color-mix(in srgb, var(--m3-primary) 24%, transparent);
+    color: var(--m3-on-surface);
   }
 
   button:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--vs-primary);
+    outline: 2px solid var(--m3-primary);
     outline-offset: 2px;
   }
 }
 
-/* ── Custom Scrollbars (padrão Google Meet) ──────────────────── */
+/* ── Custom Scrollbars adaptativas (Light & Dark) ────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.28) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(128, 128, 128, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(128, 128, 128, 0.45);
 }
 
-/* ── Superfícies Sólidas M3 ──────────────────────────────────── */
+/* ── Superfícies Tonais & Expressive Utilities M3 ────────────── */
 @layer components {
   .vs-card,
   .glass-panel {
-    background-color: var(--vs-surface-container-low);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--m3-surface);
+    border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 42%, transparent);
   }
 
   .vs-subcard {
-    background-color: var(--vs-surface-container);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--m3-surface-container);
+    border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 35%, transparent);
   }
 
   .glass-dock {
-    background-color: var(--vs-surface-container-toast);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--m3-surface-container-high);
+    border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 45%, transparent);
   }
 
   .transition-m3 {
-    transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+    transition: all 0.22s var(--m3-easing-effect);
+  }
+
+  /* M3 State Layer (overlay sutil sobre currentColor em hover/active) */
+  .m3-state-layer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .m3-state-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s var(--m3-easing-effect);
+  }
+
+  .m3-state-layer:hover:not(:disabled)::after {
+    opacity: 0.08;
+  }
+
+  .m3-state-layer:active:not(:disabled)::after {
+    opacity: 0.12;
+  }
+
+  /* M3 Expressive Shape Morph (transição espacial de forma em botões/abas) */
+  .m3-shape-morph {
+    transition:
+      border-radius 220ms var(--m3-spring-spatial),
+      background-color 150ms var(--m3-easing-effect),
+      color 150ms var(--m3-easing-effect),
+      transform 200ms var(--m3-spring-spatial-fast);
+  }
+
+  .m3-shape-morph:active:not(:disabled) {
+    border-radius: 14px;
   }
 
   /* Inputs & Selects Material 3 */
   .vs-input {
     width: 100%;
-    background-color: var(--vs-surface-container);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--m3-surface-container);
+    border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 65%, transparent);
     border-radius: 0.75rem;
-    color: var(--vs-text-primary);
+    color: var(--m3-on-surface);
     padding: 0.5rem 0.875rem;
     font-family: var(--font-body);
     font-size: 0.8125rem;
     outline: none;
-    transition: border-color 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+    transition:
+      border-color 0.2s var(--m3-easing-effect),
+      background-color 0.2s var(--m3-easing-effect);
   }
 
   .vs-input:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--m3-outline);
   }
 
   .vs-input:focus {
-    border-color: var(--vs-primary);
-    background-color: var(--vs-surface-container-high);
+    border-color: var(--m3-primary);
+    background-color: var(--m3-surface-container-high);
   }
 
   .vs-input::placeholder {
-    color: var(--vs-text-secondary);
-    opacity: 0.65;
+    color: var(--m3-on-surface-variant);
+    opacity: 0.7;
   }
 
   .vs-input:disabled {
@@ -157,24 +307,26 @@
     width: 100%;
     appearance: none;
     -webkit-appearance: none;
-    background: var(--vs-surface-container) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--m3-surface-container) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23747775' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
+    border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 65%, transparent);
     border-radius: 0.75rem;
-    color: var(--vs-text-primary);
+    color: var(--m3-on-surface);
     padding: 0.5rem 2.25rem 0.5rem 0.875rem;
     font-family: var(--font-body);
     font-size: 0.8125rem;
     outline: none;
     cursor: pointer;
-    transition: border-color 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+    transition:
+      border-color 0.2s var(--m3-easing-effect),
+      background-color 0.2s var(--m3-easing-effect);
   }
 
   .vs-select:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--m3-outline);
   }
 
   .vs-select:focus {
-    border-color: var(--vs-primary);
+    border-color: var(--m3-primary);
   }
 
   .vs-select:disabled {
@@ -183,8 +335,8 @@
   }
 
   .vs-select option {
-    background-color: var(--vs-surface-container);
-    color: var(--vs-text-primary);
+    background-color: var(--m3-surface-container);
+    color: var(--m3-on-surface);
   }
 }
 
@@ -223,23 +375,23 @@
 }
 
 .animate-fade-in {
-  animation: vs-fade-in 0.2s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: vs-fade-in 0.2s var(--m3-easing-effect) both;
 }
 
 .animate-fade-up {
-  animation: vs-fade-up 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: vs-fade-up 0.28s var(--m3-spring-spatial) both;
 }
 
 .animate-scale-in {
-  animation: vs-scale-in 0.22s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: vs-scale-in 0.22s var(--m3-spring-spatial) both;
 }
 
 .shimmer {
   background: linear-gradient(
     90deg,
-    var(--vs-surface-container-low) 25%,
-    var(--vs-surface-container-high) 50%,
-    var(--vs-surface-container-low) 75%
+    var(--m3-surface-container) 25%,
+    var(--m3-surface-container-high) 50%,
+    var(--m3-surface-container) 75%
   );
   background-size: 200% 100%;
   animation: vs-shimmer 1.5s ease-in-out infinite;
