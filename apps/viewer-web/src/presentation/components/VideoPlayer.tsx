@@ -350,7 +350,7 @@ export const VideoPlayer = ({
               onForcePlay()
             }}
             aria-label="Iniciar reprodução da transmissão"
-            className="w-20 h-20 rounded-full bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+            className="w-20 h-20 rounded-full bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg hover:brightness-110 active:scale-95 transition-[transform,filter] duration-150 cursor-pointer"
           >
             <Play className="w-8 h-8 fill-current ml-1" />
           </button>

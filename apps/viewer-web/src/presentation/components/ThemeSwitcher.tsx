@@ -81,8 +81,8 @@ export const ThemeSwitcher = ({
           compact ? 'w-9 h-9' : 'w-10 h-10'
         } m3-state-layer m3-shape-morph ${
           open
-            ? 'rounded-[14px] bg-m3-secondary-container text-m3-on-secondary-container'
-            : 'rounded-full bg-m3-container-high text-m3-on-surface hover:bg-m3-container-highest'
+            ? `${compact ? 'rounded-[12px]' : 'rounded-[14px]'} bg-m3-secondary-container text-m3-on-secondary-container`
+            : `${compact ? 'rounded-[18px]' : 'rounded-[20px]'} bg-m3-container-high text-m3-on-surface hover:bg-m3-container-highest`
         } flex items-center justify-center cursor-pointer active:scale-95`}
       >
         <ActiveIcon className="w-[18px] h-[18px]" />
@@ -111,7 +111,7 @@ export const ThemeSwitcher = ({
                   setMode(option.value)
                   setOpen(false)
                 }}
-                className={`w-full px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 m3-state-layer transition-colors cursor-pointer ${
+                className={`w-full px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 m3-state-layer transition-colors duration-150 cursor-pointer ${
                   isSelected
                     ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
                     : 'text-m3-on-surface hover:bg-m3-container'

@@ -939,7 +939,7 @@ export default function AdminDashboardPage() {
                           </div>
                           <div className="h-1.5 w-full rounded-full bg-m3-container-highest overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(watchPct)}`}
+                              className={`h-full rounded-full transition-[width] duration-300 ${getProgressBarColor(watchPct)}`}
                               style={{ width: `${watchPct}%` }}
                             />
                           </div>
@@ -1022,7 +1022,7 @@ export default function AdminDashboardPage() {
                   </span>
                   <div className="h-1.5 w-full rounded-full bg-m3-container-highest overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(liveAttentionRate)}`}
+                      className={`h-full rounded-full transition-[width] duration-300 ${getProgressBarColor(liveAttentionRate)}`}
                       style={{ width: `${liveAttentionRate}%` }}
                     />
                   </div>
@@ -1037,7 +1037,7 @@ export default function AdminDashboardPage() {
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center ${
                       handsQueue.length > 0
-                        ? 'bg-m3-warning-container text-m3-on-warning-container'
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                         : 'bg-m3-container text-m3-on-surface-variant'
                     }`}
                   >
@@ -1047,7 +1047,7 @@ export default function AdminDashboardPage() {
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
                       handsQueue.length > 0
-                        ? 'bg-m3-warning-container text-m3-on-warning-container'
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                         : 'bg-m3-container text-m3-on-surface-variant'
                     }`}
                   >
@@ -1078,7 +1078,7 @@ export default function AdminDashboardPage() {
                       className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-m3-container border border-m3-outline-variant/40 animate-fade-in"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-7 h-7 rounded-full bg-m3-warning-container text-m3-on-warning-container text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        <span className="w-7 h-7 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
                           #{index + 1}
                         </span>
                         <div className="min-w-0">
@@ -1093,7 +1093,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleLowerHand(student.enrollment)}
-                        className="px-3 py-1.5 rounded-full bg-m3-warning-container text-m3-on-warning-container m3-state-layer text-xs font-semibold transition-colors cursor-pointer shrink-0 active:scale-95"
+                        className="px-3 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container m3-state-layer text-xs font-semibold transition-colors cursor-pointer shrink-0 active:scale-95"
                       >
                         Abaixar
                       </button>
@@ -1406,7 +1406,7 @@ export default function AdminDashboardPage() {
                     aria-label="Alternar recebimento de entregas dos participantes"
                     disabled={!isSocketConnected}
                     onClick={handleToggleStudentUploads}
-                    className={`w-11 h-6 rounded-full p-0.5 transition-all cursor-pointer flex items-center disabled:opacity-40 disabled:pointer-events-none ${
+                    className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-150 cursor-pointer flex items-center disabled:opacity-40 disabled:pointer-events-none ${
                       studentUploadsEnabled
                         ? 'bg-m3-tertiary justify-end'
                         : 'bg-m3-container-highest justify-start'
@@ -1504,7 +1504,7 @@ export default function AdminDashboardPage() {
                                 <p className="text-sm font-semibold text-m3-on-surface truncate">{v.name}</p>
                                 {v.handRaisedAt != null && (
                                   <span
-                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-m3-warning-container text-m3-on-warning-container text-[10px] font-semibold shrink-0"
+                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-[10px] font-semibold shrink-0"
                                     title="Mão levantada"
                                   >
                                     <Hand className="w-2.5 h-2.5" />
@@ -1564,7 +1564,7 @@ export default function AdminDashboardPage() {
                           </div>
                           <div className="h-1.5 w-full rounded-full bg-m3-container-highest overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${getProgressBarColor(watchPct)}`}
+                              className={`h-full rounded-full transition-[width] duration-300 ${getProgressBarColor(watchPct)}`}
                               style={{ width: `${watchPct}%` }}
                             />
                           </div>

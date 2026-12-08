@@ -63,7 +63,7 @@ export const ActionDock = ({
     return (
       <div
         aria-hidden={!visible}
-        className={`select-none transition-all duration-200 ${
+        className={`select-none transition-[opacity,transform] duration-200 ${
           visible
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-2 pointer-events-none [&_*]:!pointer-events-none'
@@ -81,7 +81,7 @@ export const ActionDock = ({
         onClick={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#141416]/90 backdrop-blur-md border border-white/10 rounded-full px-2.5 py-1.5 flex items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.5)]">
+        <div className="bg-[#1b1b1e]/95 border border-white/10 rounded-full px-2.5 py-1.5 flex items-center gap-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.5)]">
           <DockButton
             icon={<MessageSquare className="w-4 h-4" />}
             label="Chat"

@@ -58,7 +58,7 @@
   --vs-on-primary: var(--m3-on-primary);
   --vs-primary-container: var(--m3-primary-container);
   --vs-live: var(--m3-tertiary);
-  --vs-hand: var(--m3-on-warning-container);
+  --vs-hand: var(--m3-on-secondary-container);
   --vs-danger: var(--m3-danger);
   --vs-text-primary: var(--m3-on-surface);
   --vs-text-secondary: var(--m3-on-surface-variant);
@@ -239,14 +239,19 @@
 
 .m3-shape-morph {
   transition:
-    border-radius 350ms cubic-bezier(.42, 1.67, .21, .9),
-    background-color 150ms cubic-bezier(.31, .94, .34, 1),
-    color 150ms cubic-bezier(.31, .94, .34, 1),
-    transform 200ms cubic-bezier(.42, 1.67, .21, .9);
+    border-radius 180ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    color 150ms cubic-bezier(0.2, 0, 0, 1),
+    transform 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .transition-m3 {
-  transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    color 150ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms cubic-bezier(0.2, 0, 0, 1),
+    transform 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ============================================================
@@ -508,7 +513,7 @@
 @keyframes vs-fade-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -519,7 +524,7 @@
 @keyframes vs-scale-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -529,23 +534,28 @@
 
 @keyframes vs-slide-in-right {
   from {
-    transform: translateX(100%);
+    opacity: 0;
+    transform: translateX(24px);
   }
   to {
+    opacity: 1;
     transform: translateX(0);
   }
 }
 
 .animate-fade-in {
-  animation: vs-fade-in 0.2s cubic-bezier(0, 0, 0.2, 1) both;
+  animation: vs-fade-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+  will-change: transform, opacity;
 }
 
 .animate-scale-in {
-  animation: vs-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: vs-scale-in 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  will-change: transform, opacity;
 }
 
 .animate-slide-in-right {
-  animation: vs-slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: vs-slide-in-right 200ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

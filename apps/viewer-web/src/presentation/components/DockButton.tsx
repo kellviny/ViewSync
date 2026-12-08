@@ -39,8 +39,8 @@ export const DockButton = ({
       switch (variant) {
         case 'warning':
           return active
-            ? 'bg-m3-warning-container text-m3-on-warning-container font-semibold'
-            : 'bg-white/10 hover:bg-white/20 text-[#FFDF99]'
+            ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
+            : 'bg-white/10 hover:bg-white/20 text-white'
         case 'primary':
         case 'default':
           return active
@@ -58,7 +58,7 @@ export const DockButton = ({
     switch (variant) {
       case 'warning':
         return active
-          ? 'bg-m3-warning-container text-m3-on-warning-container font-semibold'
+          ? 'bg-m3-secondary-container text-m3-on-secondary-container font-semibold'
           : 'bg-m3-container-highest text-m3-on-surface'
 
       case 'primary':
@@ -77,7 +77,13 @@ export const DockButton = ({
     }
   }
 
-  const shapeClass = active ? 'rounded-[14px]' : 'rounded-full'
+  const shapeClass = inFullscreen
+    ? active
+      ? 'rounded-[12px]'
+      : 'rounded-[18px]'
+    : active
+    ? 'rounded-[14px]'
+    : 'rounded-[22px]'
   const sizeClass = inFullscreen ? 'w-9 h-9' : 'w-9 h-9 sm:w-11 sm:h-11'
   const badgeColorClass =
     badgeTone === 'neutral'
