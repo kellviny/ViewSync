@@ -98,7 +98,7 @@ const sanitizePersonNameForFile = (name: string): string => {
     .trim()
     .replace(/\s+/g, '_')
     .replace(/^_+|_+$/g, '')
-  return cleaned || 'Aluno'
+  return cleaned || 'Participante'
 }
 
 const formatLocalDateFolder = (date = new Date()): string => {
@@ -605,11 +605,11 @@ const startServer = async () => {
         res.send(`
           <!DOCTYPE html>
           <html lang="pt-BR">
-          <head><meta charset="UTF-8"><title>ViewSync – Dev Mode</title>
+          <head><meta charset="UTF-8"><title>ViewSync</title>
           <style>body{font-family:monospace;background:#0a0a0f;color:#a0a0b0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;flex-direction:column;gap:16px;}</style>
           </head>
           <body>
-            <p style="color:#6366F1;font-size:1.2em;font-weight:bold;">ViewSync — Modo Dev</p>
+            <p style="color:#6366F1;font-size:1.2em;font-weight:bold;">ViewSync</p>
             <p>Viewer web não buildado. Rode em outro terminal:</p>
             <pre style="background:#111;padding:12px;border-radius:8px;color:#22D3EE;">cd apps/viewer-web && npm run build</pre>
             <p style="font-size:0.8em;color:#555;">Ou acesse o Next.js diretamente se estiver rodando.</p>
@@ -621,9 +621,26 @@ const startServer = async () => {
   }
   expressApp.use('/studio', express.static(RENDERER_DIST))
 
-  const broadcastState = () => {
+  const STATE_BROADCAST_COALESCE_MS = 120
+  let broadcastTimer: ReturnType<typeof setTimeout> | null = null
+
+  const broadcastStateImmediate = () => {
+    if (broadcastTimer) {
+      clearTimeout(broadcastTimer)
+      broadcastTimer = null
+    }
     const state = roomSessionState.buildPublicState()
     io.emit('room:state_update', state)
+  }
+
+  const broadcastState = () => {
+    if (broadcastTimer) return
+    broadcastTimer = setTimeout(() => {
+      broadcastTimer = null
+      const state = roomSessionState.buildPublicState()
+      io.emit('room:state_update', state)
+    }, STATE_BROADCAST_COALESCE_MS)
+    broadcastTimer.unref?.()
   }
 
   let currentNet: { ip: string; network: string } = await getNetworkDetails()
@@ -687,7 +704,7 @@ const startServer = async () => {
       socket.emit('chat:history', roomSessionState.getAllMessages())
       socket.emit('files:update', buildFilesPayloadForSocket(socket))
       socket.emit('uploads:update', roomSessionState.getStudentUploads())
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     socket.on('host:stop_stream', () => {
@@ -702,7 +719,7 @@ const startServer = async () => {
         io.emit('server:info', buildServerInfo())
         socket.emit('uploads:update', roomSessionState.getStudentUploads())
         broadcastFilesUpdate()
-        broadcastState()
+        broadcastStateImmediate()
       }
     })
 
@@ -712,7 +729,7 @@ const startServer = async () => {
         return
       }
       roomSessionState.setRoomMode(mode)
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     socket.on('host:set_network', (payload: { ip: string; network: string }) => {
@@ -729,7 +746,7 @@ const startServer = async () => {
       const locked = typeof payload === 'boolean' ? payload : payload?.locked
       if (locked === undefined) return
       roomSessionState.setRoomLocked(Boolean(locked))
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     socket.on('host:kick_viewer', (payload: { enrollment?: string } | string) => {
@@ -747,7 +764,7 @@ const startServer = async () => {
           targetSocket.disconnect(true)
         }
       }
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     socket.on('admin:join', (payload: { token?: string }, callback?: (res: unknown) => void) => {
@@ -963,7 +980,7 @@ const startServer = async () => {
       const mode = typeof payload === 'string' ? payload : payload?.mode
       if (mode !== 'all' && mode !== 'direct') return
       roomSessionState.setChatMode(mode)
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     socket.on('chat:set_paused', (payload: boolean | { paused?: boolean }) => {
@@ -971,7 +988,7 @@ const startServer = async () => {
       const paused = typeof payload === 'boolean' ? payload : payload?.paused
       if (typeof paused !== 'boolean') return
       roomSessionState.setChatPaused(paused)
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     // ── Fila de Mão Levantada ──
@@ -1039,7 +1056,7 @@ const startServer = async () => {
       if (typeof enabled !== 'boolean') return
       roomSessionState.setFilesEnabled(enabled)
       broadcastFilesUpdate()
-      broadcastState()
+      broadcastStateImmediate()
     })
 
     // ── Entregas de Arquivos dos Alunos (Host ou Admin autenticado) ──
@@ -1050,7 +1067,7 @@ const startServer = async () => {
         const enabled = typeof payload === 'boolean' ? payload : payload?.enabled
         if (typeof enabled !== 'boolean') return
         roomSessionState.setStudentUploadsEnabled(enabled)
-        broadcastState()
+        broadcastStateImmediate()
       }
     )
 

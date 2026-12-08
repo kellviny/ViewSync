@@ -20,7 +20,7 @@ export const createMainWindow = ({
     // Evita o flash branco enquanto o renderer carrega — no macOS a janela
     // vazia dava a impressão de que o app não tinha aberto.
     show: false,
-    backgroundColor: '#0b0f19',
+    backgroundColor: '#1B1B1B',
     webPreferences: {
       preload: path.join(currentDir, 'preload.js'),
       backgroundThrottling: false,
